@@ -1,0 +1,105 @@
+import * as cheerio from 'cheerio';
+import { getArgs, logger } from '../../src/util/index.js';
+import { msg } from '../../src/wa/index.js';
+import { plugin } from '../../src/core/plugin.js';
+
+export default plugin('tiktokprofile', 'ttprofile', 'ttstalk')
+    .in('tools')
+    .desc('Check/search TikTok profile (followers, following, likes, bio, etc.)')
+    .prefixOnly()
+    .ai({
+        trigger: 'User asks to check/stalk a TikTok profile by username',
+        examples: ['ttprofile jokowi', 'check tiktok profile @user', 'stalk tiktok user'],
+        args: { username: 'TikTok username without @' },
+    })
+    .run(async (sock, { body, reply, typing }) => {
+        const username = getArgs(body).replace('@', '').trim();
+        if (!username) return reply(msg('need.username'));
+
+        await typing();
+        await reply(msg('wait.profile', { user: username }));
+
+        try {
+            const html = await fetchTikmatrixProfile(username);
+            const data = parseHTMLtoJSON(html);
+
+            if (!data.profile.username) {
+                return reply(msg('fail.profile', { user: username }));
+            }
+
+            const { profile, statistics, account_details } = data;
+            const caption =
+                `👤 *${profile.name || profile.username}*\n` +
+                `🔗 @${profile.username}\n` +
+                `📝 ${profile.bio || '-'}\n\n` +
+                `👥 Followers: ${statistics.followers.toLocaleString('en-US')}\n` +
+                `➡️ Following: ${statistics.following.toLocaleString('en-US')}\n` +
+                `❤️ Hearts: ${statistics.hearts.toLocaleString('en-US')}\n` +
+                `🎬 Videos: ${statistics.videos.toLocaleString('en-US')}\n` +
+                `🧑‍🤝‍🧑 Friends: ${statistics.friends.toLocaleString('en-US')}\n\n` +
+                `🆔 User ID: ${account_details.user_id || '-'}\n` +
+                `📅 Created: ${account_details.created_at}`;
+
+            if (profile.avatar_url) {
+                await reply({ image: { url: profile.avatar_url }, caption });
+            } else {
+                await reply(caption);
+            }
+        } catch (e) {
+            logger.error(`[ttprofile] ${e.message}`);
+            await reply(msg('fail.generic', { msg: e.message }));
+        }
+    });
+
+async function fetchTikmatrixProfile(username) {
+    const url = `https://user.tikmatrix.com/?username=${encodeURIComponent(username)}`;
+
+    const headers = new Headers({
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+        'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+        'Connection': 'keep-alive',
+        'Referer': 'https://user.tikmatrix.com/',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
+        'sec-ch-ua': '"Chromium";v="137", "Not/A)Brand";v="24"',
+        'sec-ch-ua-platform': '"Android"'
+    });
+
+    const response = await fetch(url, { method: 'GET', headers });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.text();
+}
+
+function parseHTMLtoJSON(html) {
+    const $ = cheerio.load(html);
+    const parseNumber = (text) => parseInt(text.replace(/,/g, '')) || 0;
+
+    let createdAt = 'N/A';
+    $('.detail-item').each((i, el) => {
+        const label = $(el).find('.detail-label').text().trim();
+        if (label.includes('Account Created')) {
+            createdAt = $(el).find('.detail-value').text().trim();
+        }
+    });
+
+    return {
+        profile: {
+            name: $('.user-name').text().trim(),
+            username: $('.user-handle').text().trim().replace('@', ''),
+            bio: $('.user-bio p').first().text().trim(),
+            avatar_url: $('.user-avatar').attr('src'),
+            language: $('.meta-item').text().replace('🌐', '').trim()
+        },
+        statistics: {
+            followers: parseNumber($('.stat-card').eq(0).find('.stat-number').text()),
+            following: parseNumber($('.stat-card').eq(1).find('.stat-number').text()),
+            hearts: parseNumber($('.stat-card').eq(2).find('.stat-number').text()),
+            videos: parseNumber($('.stat-card').eq(3).find('.stat-number').text()),
+            friends: parseNumber($('.stat-card').eq(4).find('.stat-number').text())
+        },
+        account_details: {
+            user_id: $('.userid-text').text().trim(),
+            sec_uid: $('.secuid-text').text().trim(),
+            created_at: createdAt
+        }
+    };
+}
