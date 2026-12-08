@@ -300,7 +300,7 @@ export function CommandDeck({ status, onReplay, showReplay = true }) {
       "footer",
       { className: "bottom" },
       e("span", null, s.hostname, " · syncs every 3 seconds"),
-      e("span", null, "LEVATAIN command deck"),
+      e("span", null, `${document.title.split(" — ")[0]} command deck`),
     ),
   );
 }

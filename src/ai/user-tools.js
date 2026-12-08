@@ -2,6 +2,7 @@ import { jidNumber } from '../wa/jid.js';
 import { getGroupMeta } from '../wa/groupCache.js';
 import { getAvatarUrl, getAbout } from '../wa/profile.js';
 import { getUserMemory } from './memory.js';
+import { config } from '../config.js';
 
 const TYPE_LABEL = {
     conversation: 'teks',
@@ -111,7 +112,7 @@ export const USER_TOOL_DEFS = [
             const wantPic = PIC_WORDS.test(opt);
 
             const t = resolveTarget(ctx, target, !!ctx.isOwner);
-            if (t.isBot) return '🤖 Itu pesan dari bot ini sendiri (Levatain).';
+            if (t.isBot) return `🤖 Itu pesan dari bot ini sendiri (${config.bot.persona}).`;
 
             const found = findDbUser(global.db, t.ids);
             const { jids } = await candidateJids(ctx.sock, ctx.from, t.ids);

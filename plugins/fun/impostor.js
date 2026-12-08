@@ -131,8 +131,6 @@ export default plugin('impostor', 'wordwolf')
                 p.word = p.isImpostor ? impostorWord : majorityWord;
             }
 
-            const dmFailed = [];
-
             game.status = 'discussion';
             game.timer = setTimeout(() => startVotingPhase(sock, from), DISKUSI_MS);
 

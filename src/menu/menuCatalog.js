@@ -1,6 +1,7 @@
 import { plugins } from '../core/loader.js';
 import { formatUptime, pick } from '../util/utils.js';
 import { registerSlots, pickText } from './menuText.js';
+import { config } from '../config.js';
 
 export const TAG_META = {
     ai: { emoji: '🤖', label: 'AI & Assistant' },
@@ -163,7 +164,7 @@ export function buildAllMenuText(pushname, isOwner) {
     body += `│ • ${totalShown} commands available\n`;
     body += `│ • Uptime ${formatUptime(process.uptime())}\n`;
     body += `│ • Media limit *15MB* (upload & download)\n`;
-    body += `│ • Usage limit reset every *3 hours*\n`;
+    body += `│ • Usage limit reset every *${config.limits.resetHours} hours*\n`;
     body += `│ • .limit · .register · .plan\n`;
     body += `┗────────────────··\n\n`;
     body += `_${pickText('hint_end', 'Type *.menu* to pick a category.')}_`;

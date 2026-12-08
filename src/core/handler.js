@@ -127,7 +127,7 @@ async function handleStickerCommand(sock, ctx) {
 }
 
 export async function handler(sock, m) {
-    const { from, sender, pushname, raw } = m;
+    const { from, pushname, raw } = m;
     const waMsg = raw.message;
     const body = extractText(m, waMsg);
 

@@ -15,11 +15,8 @@ export default plugin('testhtml', 'sendhtml')
         from,
         body,
         message,
-        db,
-        primaryId,
         reply
     }) => {
-        const _i18n = { db, primaryId };
         let html = body.replace(/^\S+\s*/, '');
 
         if (!html.trim() && message.quoted?.text) {

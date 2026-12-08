@@ -1,6 +1,7 @@
 import { getStatus } from '../../src/dashboard/dashboard.js';
 import { sendInlineWebUI, renderInfoCard, htmlEscape } from '../../src/wa/index.js';
 import { plugin } from '../../src/core/plugin.js';
+import { config } from '../../src/config.js';
 
 export default plugin('infobot')
     .in('main')
@@ -27,7 +28,7 @@ export default plugin('infobot')
             title: `🤖 ${s.botName}`,
             subtitle: 'Bot Info',
             rows,
-            footer: 'Levatain-MD',
+            footer: config.bot.name,
         });
 
         await sendInlineWebUI(sock, from, html, `${s.botName} — Info`);

@@ -23,8 +23,8 @@ async function sendMoodSticker(sock, from, mood, raw) {
 
         const out = await makeSticker(buffer, {
             type: 'image',
-            pack: global.botName || 'Levatain',
-            author: 'Levatain',
+            pack: config.bot.stickerPack,
+            author: config.bot.stickerAuthor,
             mode: 'orig',
         });
         await sock.sendMessage(from, { sticker: out }, { quoted: raw });
@@ -184,7 +184,7 @@ export async function handleAI(sock, m, ctx) {
             foldHistoryIfNeeded(primaryId, (prev, msgs) => api.summarizeChat(prev, msgs)).catch(e => logger.warn(`[AI fold] ${e.message}`));
             const ranCmd = aiCmd && aiCmd !== 'chat' && aiCmd !== 'reset_memory';
             const historyText = textChunks.join('\n')
-                || (ranCmd ? `[Lev sudah menjalankan fitur ${aiCmd}${args ? `: ${String(args).slice(0, 120)}` : ''}]` : '');
+                || (ranCmd ? `[${config.bot.persona} sudah menjalankan fitur ${aiCmd}${args ? `: ${String(args).slice(0, 120)}` : ''}]` : '');
             if (historyText) await addHistory(primaryId, 'assistant', historyText);
         }
 

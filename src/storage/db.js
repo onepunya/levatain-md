@@ -70,10 +70,13 @@ export async function saveDb() {
 
 export async function flushDb() {
     if (!_db) return;
-    await _write(true);
+    await _writeLocal();
+    clearTimeout(_remoteTimer);
+    _remoteTimer = null;
+    await pushRemoteDb(_db, _remoteSha);
 }
 
-async function _write(forceRemote = false) {
+async function _writeLocal() {
     try {
         await fs.mkdir('./database', { recursive: true });
         const tmp = DB_PATH + '.tmp';
@@ -82,7 +85,10 @@ async function _write(forceRemote = false) {
     } catch (e) {
         logger.error(`[DB] Save failed: ${e.message}`);
     }
+}
 
+async function _write(forceRemote = false) {
+    await _writeLocal();
     scheduleRemotePush(forceRemote);
 }
 

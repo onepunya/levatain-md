@@ -20,6 +20,7 @@ const MAX_FAST_RETRIES = 5;
 const silentLogger = pino({ level: 'silent' });
 
 let retryCount = 0;
+let booted = false;
 
 async function resolveWaVersion() {
     try {
@@ -102,10 +103,13 @@ async function onConnectionOpen(sock) {
     global.botConnected = true;
     logger.success('✅ Bot connected!');
 
-    await initDb();
-    await loadPlugins();
-    scheduleAutoReset();
-    startScheduler();
+    if (!booted) {
+        await initDb();
+        await loadPlugins();
+        scheduleAutoReset();
+        startScheduler();
+        booted = true;
+    }
     await resolveOwnerLid(sock);
 
     logger.info(`${plugins.size} commands | Owner: ${global.owner || '(not set)'}`);

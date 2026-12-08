@@ -1,5 +1,6 @@
 import fs from 'fs/promises';
 import { logger } from '../util/logger.js';
+import { config } from '../config.js';
 
 const FILE = './database/schedules.json';
 const TICK_MS = 15_000;
@@ -24,10 +25,8 @@ let db = null;
 let saveTimer = null;
 let timer = null;
 let ticking = false;
-let taskRunner = null;
-export const setTaskRunner = (fn) => { taskRunner = fn; };
 
-export const getTimezone = () => process.env.BOT_TIMEZONE || 'Asia/Jakarta';
+export const getTimezone = () => config.timezone;
 const tz = getTimezone;
 
 async function load() {
@@ -172,8 +171,8 @@ async function deliver(item) {
     const tag = item.mention && item.chat.endsWith('@g.us') ? `@${item.mention.split('@')[0]} ` : '';
 
     if (item.type === 'task') {
-        const run = taskRunner || (await import('../ai/scheduled.js')).runScheduledTask;
-        const out = await run(item);
+        const { runScheduledTask } = await import('../ai/scheduled.js');
+        const out = await runScheduledTask(item);
         const header = item.lang === 'id' ? `🗓️ *Tugas terjadwal #${item.id}*` : `🗓️ *Scheduled task #${item.id}*`;
         await sock.sendMessage(item.chat, { text: `${tag}${header}\n\n${out}`, mentions });
         return true;
@@ -230,10 +229,3 @@ export function startScheduler() {
     tick();
     logger.info('[scheduler] started');
 }
-
-export function stopScheduler() {
-    if (timer) clearInterval(timer);
-    timer = null;
-}
-
-export const _internal = { tick, load, reset: () => { db = null; } };

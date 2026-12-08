@@ -199,7 +199,7 @@ Levatain's AI is an agent: it can call tools in a loop, several at once when the
 
 Safety: web content is untrusted. After the agent reads the web, file-changing, code-running, posting and scheduling tools are locked for the rest of that run. Regular users have a smaller step budget and an hourly cap.
 
-Setup: set `GEMINI_API_KEY` (free tier) as a fallback for the cookie, and `BOT_TIMEZONE` for reminders. Tests: `npm run test:agent`.
+Setup: set `GEMINI_API_KEY` (free tier) as a fallback for the cookie, and `BOT_TIMEZONE` for reminders.
 
 ## Plugin Checker
 

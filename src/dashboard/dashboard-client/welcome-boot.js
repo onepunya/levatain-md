@@ -35,13 +35,13 @@ export function WelcomeBoot({ onDone }) {
 
   return e(
     "div",
-    { className: "boot", role: "dialog", "aria-label": "Animasi sambutan LEVATAIN", "aria-live": "polite" },
+    { className: "boot", role: "dialog", "aria-label": `Animasi sambutan ${document.title.split(" — ")[0]}`, "aria-live": "polite" },
     e("p", { className: "kicker" }, "sys / boot"),
     e(HudMark, null),
     e(
       "h1",
       null,
-      "LEVATAIN".split("").map((ch, i) => e("span", { key: `${ch}-${i}`, className: "boot-letter" }, ch)),
+      document.title.split(" — ")[0].toUpperCase().split("").map((ch, i) => e("span", { key: `${ch}-${i}`, className: "boot-letter" }, ch)),
     ),
     e("p", { className: "sub" }, "dek komando"),
     e(

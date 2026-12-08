@@ -1,5 +1,5 @@
-import chalk from 'chalk';
 import fs from 'fs';
+import chalk from 'chalk';
 import { config } from '../config.js';
 
 try { fs.mkdirSync('./logs', { recursive: true }); } catch {}

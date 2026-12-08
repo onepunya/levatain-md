@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assertPublicUrl, safeFetch } from './web.js';
+import { config } from '../config.js';
 
 const NAV_TIMEOUT_MS = 25_000;
 const TOTAL_TIMEOUT_MS = 50_000;
@@ -70,9 +71,9 @@ async function defaultLauncher() {
         throw new Error(INSTALL_HINT);
     }
 
-    if (process.env.CHROMIUM_PATH) {
+    if (config.browser.chromiumPath) {
         return puppeteer.launch({
-            executablePath: process.env.CHROMIUM_PATH,
+            executablePath: config.browser.chromiumPath,
             userDataDir: ensureProfileDir(),
             headless: 'shell',
             args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
@@ -425,7 +426,7 @@ async function screenshotJob(opts, ctx) {
 }
 
 
-const remoteTemplate = () => String(process.env.BROWSER_REMOTE_URL || '').trim();
+const remoteTemplate = () => config.browser.remoteUrl;
 
 async function remoteRead(opts, ctx) {
     const template = remoteTemplate();
@@ -433,7 +434,7 @@ async function remoteRead(opts, ctx) {
     await assertPublicUrl(opts.url);
 
     const headers = { accept: 'text/plain' };
-    if (process.env.BROWSER_REMOTE_KEY) headers.authorization = `Bearer ${process.env.BROWSER_REMOTE_KEY}`;
+    if (config.browser.remoteKey) headers.authorization = `Bearer ${config.browser.remoteKey}`;
     const res = await safeFetch(template.replace('{url}', opts.url), { headers, timeoutMs: 40_000 });
     if (!res.ok) throw new Error(`Layanan render remote membalas HTTP ${res.status}.`);
 
@@ -452,7 +453,7 @@ async function remoteRead(opts, ctx) {
     return `🌐 ${title || opts.url} — ${opts.url} [render remote]\n${UNTRUSTED_NOTE}${ignored}\n\n${slice}${next}`;
 }
 
-const ownerOnly = String(process.env.BROWSER_OWNER_ONLY ?? 'true').toLowerCase() !== 'false';
+const ownerOnly = config.browser.ownerOnly;
 
 export const BROWSER_TOOL_DEFS = [
     {

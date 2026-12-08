@@ -1,4 +1,3 @@
-import yts from 'yt-search';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -6,6 +5,7 @@ import http from 'http';
 import https from 'https';
 import crypto from 'crypto';
 import { pipeline } from 'stream/promises';
+import yts from 'yt-search';
 import ffmpeg from 'fluent-ffmpeg';
 import { logger } from '../util/logger.js';
 import { MAX_MEDIA_BYTES } from '../media/mediaLimit.js';

@@ -1,5 +1,7 @@
+import { config } from '../config.js';
+
 const UPLOAD_URL = 'https://push.clients6.google.com/upload/';
-const PUSH_ID = process.env.GEMINI_PUSH_ID || 'feeds/mcudyrk2a4khkz';
+const PUSH_ID = config.geminiPushId;
 const TENANT_ID = 'bard-storage';
 const USER_AGENT = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
 const FORM_TYPE = 'application/x-www-form-urlencoded;charset=utf-8';

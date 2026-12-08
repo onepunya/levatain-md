@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { CLASSES } from './schema.js';
 import { formatAether } from './currency.js';
+import { config } from '../config.js';
 
 export async function generateLevelUpImage(char, { oldLevel, newLevel }) {
     const cls = CLASSES[char.class];
@@ -49,7 +50,7 @@ export async function generateLevelUpImage(char, { oldLevel, newLevel }) {
   <text x="400" y="340" text-anchor="middle" font-family="Arial, sans-serif"
         font-size="22" fill="#f6d365">${escapeXml(aether)}</text>
   <text x="400" y="400" text-anchor="middle" font-family="Arial, sans-serif"
-        font-size="14" fill="#7070a0">Levatain RPG · Aether</text>
+        font-size="14" fill="#7070a0">${config.bot.persona.replace(/[<>&]/g, '')} RPG · Aether</text>
 </svg>`;
 
     return sharp(Buffer.from(svg))

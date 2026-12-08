@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import CryptoJS from 'crypto-js';
 import { createRequire } from 'module';
+import CryptoJS from 'crypto-js';
 import { getArgs, downloadMedia, sleep } from '../../src/util/index.js';
 import { msg, ProgressMessage } from '../../src/wa/index.js';
 import { plugin } from '../../src/core/plugin.js';

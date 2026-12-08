@@ -3,6 +3,7 @@ import { makeSticker } from '../../src/util/sticker.js';
 import { downloadMedia, getArgs } from '../../src/util/index.js';
 import { msg } from '../../src/wa/index.js';
 import { plugin } from '../../src/core/plugin.js';
+import { config } from '../../src/config.js';
 
 function escapeXml(text) {
     return text
@@ -105,7 +106,7 @@ export default plugin('smeme')
             const buffer = await makeSticker(composed, {
                 type: 'image',
                 pack: global.botName,
-                author: pushname || 'Levatain',
+                author: pushname || config.bot.stickerAuthor,
                 mode: 'orig',
             });
             await send({ sticker: buffer });

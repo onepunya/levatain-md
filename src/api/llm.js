@@ -24,7 +24,7 @@ const langName = (code) => LANG_NAMES[String(code || '').toLowerCase()] || null;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROMPTS_DIR = path.join(__dirname, '..', 'ai', 'prompts');
-const loadPrompt = (name) => fs.readFileSync(path.join(PROMPTS_DIR, name), 'utf8').trim();
+const loadPrompt = (name) => fs.readFileSync(path.join(PROMPTS_DIR, name), 'utf8').replaceAll('{{persona}}', config.bot.persona).trim();
 const PERSONALITY_OWNER = loadPrompt('personality-owner.txt');
 const PERSONALITY_GENERAL = loadPrompt('personality-general.txt');
 const OWNER_BLOCK = loadPrompt('owner-block.txt');
@@ -36,34 +36,6 @@ const JSON_SCHEMA = loadPrompt('json-schema.txt');
 const stripMarkdownLinks = (str) => {
     if (typeof str !== 'string' || !str.includes('](')) return str;
     return str.replace(/\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '$2').trim();
-};
-
-const extractJson = (str) => {
-    const start = str.indexOf('{');
-    if (start === -1) return null;
-    let depth = 0, inString = false, escape = false;
-    for (let i = start; i < str.length; i++) {
-        const ch = str[i];
-        if (escape) {
-            escape = false;
-            continue;
-        }
-        if (ch === '\\') {
-            escape = true;
-            continue;
-        }
-        if (ch === '"') {
-            inString = !inString;
-            continue;
-        }
-        if (inString) continue;
-        if (ch === '{') depth++;
-        else if (ch === '}') {
-            depth--;
-            if (depth === 0) return str.slice(start, i + 1);
-        }
-    }
-    return null;
 };
 
 const scanObject = (str, start) => {

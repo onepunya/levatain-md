@@ -3,6 +3,13 @@
 Format based on [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
+### Maintenance
+- All bot settings (identity, triggers, sticker, plans, limits, praise gate) are configurable in `.env`.
+- Fixed `.give` crashing after a successful transfer (`displayName` not imported).
+- Reconnects no longer reload the database or stack extra daily-reset timers.
+- Shutdown now waits for the GitHub database sync.
+- Removed test scripts, the one-off site patch and dead code; sorted imports.
+
 ### Added (agent)
 - Agent for everyone, not only the owner: regular users get safe tools (`web_search`, `web_read`, `calc`, `time_now`, `note_*`, `remind*`, `run_plugin`) with a smaller step budget and an hourly cap (`AGENT_USER_STEPS_PER_HOUR`). Owner-only tools stay owner-only.
 - Web tools without API keys: `web_search` (DuckDuckGo → DDG Lite → Bing fallback) and `web_read` (readable text, paging, SSRF protection: private/local IPs, redirects and DNS are checked on every hop).
@@ -13,7 +20,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com).
 - Official Gemini API as fallback (`GEMINI_API_KEY`) when the cookie provider is empty or fails.
 - Prompt injection guard: after `web_search`, `web_read` or `httpget` in a run, tools that write files, run code, post data, run privileged plugins or schedule tasks are blocked until the next message. Web output is tagged as untrusted for the model.
 - `NOW` line (bot timezone) in the system prompt; `BOT_TIMEZONE` setting.
-- `scripts/test-agent-v2.js` (156 checks); `npm run test:agent` runs both suites.
 
 ### Changed (agent)
 - JSON reply parser picks the outermost object (needed for batched tool calls).
@@ -24,7 +30,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com).
 - `resolveTarget(ctx)` in `core/identity.js` and `normalizeJid / findParticipant / jidTag` in `wa/jid.js`, replacing eight hand-written copies.
 - `wa/group.js` (`kick`, `promote`, `demote`, `addMember`, `inviteLink`, …) and `wa/profile.js` (`getAbout`, `getAvatarUrl`, `getBusiness`).
 - `plugin().botAdmin()` guard (works for both prefix commands and AI-triggered runs).
-- `npm test` with unit tests for the helpers and the group plugins.
 - Menu thumbnail can be a video (`BOT_THUMB` with `.mp4`), sent as a looping GIF-style clip.
 - MIT license, Docker, pm2 and systemd deploy files, CI workflow, community files.
 

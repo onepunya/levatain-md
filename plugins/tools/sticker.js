@@ -2,6 +2,7 @@ import { downloadMedia, getArgs } from '../../src/util/index.js';
 import { makeSticker, parseStickerMode } from '../../src/util/sticker.js';
 import { msg } from '../../src/wa/index.js';
 import { plugin } from '../../src/core/plugin.js';
+import { config } from '../../src/config.js';
 
 export default plugin('sticker', 's')
     .in('tools')
@@ -26,7 +27,7 @@ export default plugin('sticker', 's')
                 type: result.type,
                 mimetype: result.mimetype || '',
                 pack: global.botName,
-                author: pushname || 'Levatain',
+                author: pushname || config.bot.stickerAuthor,
                 mode: parseStickerMode(getArgs(body || '')),
             });
             await send({ sticker: buffer });

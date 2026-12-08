@@ -1,7 +1,7 @@
 import { api } from '../api/index.js';
 import { logger } from '../util/index.js';
+import { config } from '../config.js';
 
-const DEFAULT_TARGET = '6281330917465';
 const PENDING_TTL = 3 * 60_000;
 const MIN_WORDS = 5;
 const LLM_TIMEOUT = 12_000;
@@ -22,7 +22,7 @@ const digits = (v) => String(v || '').replace(/\D/g, '');
 
 function settings() {
     const s = (global.db?.settings ?? {});
-    s.praiseGate ??= { enabled: true, target: DEFAULT_TARGET };
+    s.praiseGate ??= { enabled: !!config.praise.target, target: config.praise.target };
     return s.praiseGate;
 }
 

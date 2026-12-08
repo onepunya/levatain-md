@@ -2,7 +2,8 @@ import { logger } from '../util/index.js';
 import { flushDb } from '../storage/db.js';
 
 async function shutdown() {
-    try { await flushDb(); } catch {}
+    const timeout = new Promise((resolve) => setTimeout(resolve, 8000));
+    try { await Promise.race([flushDb(), timeout]); } catch {}
     process.exit(0);
 }
 

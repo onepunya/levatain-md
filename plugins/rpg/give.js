@@ -6,6 +6,7 @@ import {
     transferItem,
     resolveTargetId,
     findUserInDb,
+    displayName,
 } from '../../src/rpg/index.js';
 
 export default plugin('give', 'kasih', 'beri')

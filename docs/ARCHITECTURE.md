@@ -69,7 +69,3 @@ Plugins should not call `sock.*` for routine work. Use, in this order:
 4. `plugin().botAdmin()` instead of an `isBotAdmin` check inside `run`.
 
 Only `src/runtime/` (connection), `src/wa/` and `src/util/utils.js` import from `@whiskeysockets/baileys`.
-
-```bash
-npm test    # helpers + the kick/promote/demote and warn plugins, no network or session needed
-```

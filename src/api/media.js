@@ -1,7 +1,7 @@
 import { logger } from '../util/logger.js';
 import { config } from '../config.js';
 import { sleep, uploadToUrl } from '../util/utils.js';
-import { curlRequest, curlMultipart, curlMultipartFile } from './http.js';
+import { curlRequest, curlMultipart } from './http.js';
 import { ytHandler } from './youtube.js';
 
 const FLUX_BASE_URL = 'https://www.techgrapple.com';

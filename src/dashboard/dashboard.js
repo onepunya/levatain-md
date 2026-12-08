@@ -7,6 +7,7 @@ import { logger, recentCommands, recentLogs } from '../util/logger.js';
 import { getLocalIps, getHostname, getCachedIpInfo, lookupPublicIp } from '../api/iplookup.js';
 import { getTunnelUrl } from './tunnel.js';
 import { formatUptimeFull } from '../util/utils.js';
+import { config } from '../config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIR = path.join(__dirname, 'dashboard-client');
@@ -86,10 +87,21 @@ const MIME = {
     '.svg': 'image/svg+xml',
 };
 
-function serveStatic(req, res) {
+function sendIndex(res) {
+    fs.readFile(path.join(CLIENT_DIR, 'index.html'), 'utf8', (err, html) => {
+        res.writeHead(err ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(err ? 'Not found' : html.replaceAll('{{persona}}', config.bot.persona.replace(/[<>&]/g, '')));
+    });
+}
 
+function serveStatic(req, res) {
     const urlPath = req.url === '/' ? '/dashboard-client/index.html' : req.url.split('?')[0];
     if (!urlPath.startsWith('/dashboard-client/')) return false;
+
+    if (urlPath === '/dashboard-client/index.html') {
+        sendIndex(res);
+        return true;
+    }
 
     const rel = urlPath.replace('/dashboard-client/', '');
     const full = path.join(CLIENT_DIR, rel);
@@ -126,10 +138,7 @@ export function startDashboard(port) {
 
         if (serveStatic(req, res)) return;
 
-        fs.readFile(path.join(CLIENT_DIR, 'index.html'), (err, data) => {
-            res.writeHead(err ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(err ? 'Not found' : data);
-        });
+        sendIndex(res);
     });
 
     server.listen(port, '0.0.0.0', () => {

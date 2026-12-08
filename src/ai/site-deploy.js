@@ -5,13 +5,14 @@ import { spawn } from 'node:child_process';
 import { SANDBOX_ROOT } from './sandbox.js';
 import { ensureBinary } from '../dashboard/tunnel.js';
 import { logger } from '../util/logger.js';
+import { config } from '../config.js';
 
 export const SITES_ROOT = path.join(SANDBOX_ROOT, 'sites');
 
 const NAME_RX = /^[a-z0-9][a-z0-9-]{0,30}$/;
 const URL_RX = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/i;
-const MAX_SITES = Math.max(1, Number(process.env.SITE_MAX) || 3);
-const DEFAULT_TTL_MIN = Math.max(1, Number(process.env.SITE_TTL_MIN) || 60);
+const MAX_SITES = config.site.max;
+const DEFAULT_TTL_MIN = config.site.ttlMin;
 const MAX_TTL_MIN = 360;
 const TUNNEL_TIMEOUT_MS = 60_000;
 const REGISTER_GRACE_MS = 10_000;

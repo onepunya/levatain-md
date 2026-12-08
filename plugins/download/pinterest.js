@@ -1,7 +1,7 @@
-import axios from 'axios';
 import https from 'https';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import axios from 'axios';
 import { getArgs, sendMediaBatch, sendAnyMedia } from '../../src/util/index.js';
 import { msg } from '../../src/wa/index.js';
 import { plugin } from '../../src/core/plugin.js';

@@ -1,6 +1,7 @@
 import { plugin } from '../../src/core/plugin.js';
 import { getLimitInfo, buildLimitCard } from '../../src/limits/limit.js';
 import { config } from '../../src/config.js';
+import { PLANS } from '../../src/limits/limit.js';
 
 export default plugin('plan', 'harga')
     .in('limit')
@@ -19,23 +20,13 @@ export default plugin('plan', 'harga')
         const waLink = ownerNum ? `https://wa.me/${ownerNum}` : 'owner';
 
         const text = [
-            `💎 *Levatain Limit Packages*`,
+            `💎 *${config.bot.persona} Limit Packages*`,
             ``,
-            `┌─ *Free* (no login)`,
-            `│  Limit *100%* · resets every 3 hours`,
-            `│  Price: free`,
-            `├─ *Registered* (.register user age province)`,
-            `│  Limit *200%* · resets every 3 hours`,
-            `│  Price: free`,
-            `├─ *Basic* · 7 days`,
-            `│  Limit *300%* · resets every 3 hours`,
-            `│  Price: *Rp 5.000*`,
-            `├─ *Pro* · 16 days`,
-            `│  Limit *500%* · resets every 3 hours`,
-            `│  Price: *Rp 10.000*`,
-            `└─ *Max* · 30 days`,
-            `   Limit *1000%* · resets every 3 hours`,
-            `   Price: *Rp 20.000*`,
+            ...Object.entries(PLANS).map(([key, p]) => [
+                `• *${p.label}*${p.days ? ` · ${p.days} days` : ''}${key === 'registered' ? ' (.register user age province)' : ''}`,
+                `  Limit *${p.max}%* · resets every ${config.limits.resetHours} hours`,
+                `  Price: ${p.price ? `*Rp ${p.price.toLocaleString('id-ID')}*` : 'free'}`,
+            ].join('\n')),
             ``,
             `📌 *How to buy*`,
             `1. Transfer the package price`,
@@ -46,7 +37,7 @@ export default plugin('plan', 'harga')
             ``,
             info ? buildLimitCard(info, user?.name || pushname || 'User') : '',
             ``,
-            `_Limit resets automatically every 3 hours, even if the bot restarts._`,
+            `_Limit resets automatically every ${config.limits.resetHours} hours, even if the bot restarts._`,
         ].filter(Boolean).join('\n');
 
         await reply(text);

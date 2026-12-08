@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import https from 'https';
 import { logger } from '../util/logger.js';
+import { config } from '../config.js';
 
 const URL_RE = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/i;
 const GH_BASE = 'https://github.com/cloudflare/cloudflared/releases/latest/download';
@@ -96,7 +97,7 @@ export async function ensureBinary() {
     const existing = findBinary();
     if (existing) return existing;
 
-    if (process.env.CLOUDFLARE_TUNNEL_DOWNLOAD === 'false') {
+    if (!config.tunnel.download) {
         throw new Error('cloudflared missing and auto-download disabled');
     }
     if (installing) throw new Error('cloudflared download already in progress');
@@ -153,7 +154,7 @@ export function getTunnelUrl() {
 }
 
 export async function startCloudflaredTunnel(port, { force = false } = {}) {
-    const enabled = process.env.CLOUDFLARE_TUNNEL !== 'false' && process.env.TUNNEL_ENABLED !== 'false';
+    const enabled = config.tunnel.enabled;
     if (!enabled) {
         logger.info('Cloudflare tunnel disabled (CLOUDFLARE_TUNNEL=false)');
         return;

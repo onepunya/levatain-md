@@ -1,12 +1,8 @@
-const RESET_MS = 3 * 60 * 60 * 1000;
+import { config } from '../config.js';
 
-export const PLANS = {
-    free: { max: 100, days: 0, price: 0, label: 'Free' },
-    registered: { max: 200, days: 0, price: 0, label: 'Registered' },
-    basic: { max: 300, days: 7, price: 5000, label: 'Basic' },
-    pro: { max: 500, days: 16, price: 10000, label: 'Pro' },
-    max: { max: 1000, days: 30, price: 20000, label: 'Max' },
-};
+const RESET_MS = config.limits.resetHours * 60 * 60 * 1000;
+
+export const PLANS = config.limits.plans;
 
 const FEATURE_COST = {
     default: 1.0,
@@ -184,7 +180,7 @@ export function buildLimitCard(info, name = 'User') {
         planLine,
         `🪪 ${reg}`,
         '',
-        '_Limit resets automatically every 3 hours_',
+        `_Limit resets automatically every ${config.limits.resetHours} hours_`,
     ].join('\n');
 }
 

@@ -27,9 +27,34 @@ function resolveDashboardPort() {
     return 3000;
 }
 
+const text = (name, fallback = '') => String(process.env[name] || '').trim() || fallback;
+
+const num = (name, fallback) => {
+    const n = Number(text(name, String(fallback)));
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+};
+
+const flag = (name, fallback = true) => text(name, String(fallback)).toLowerCase() !== 'false';
+
+const plan = (key, label, limit, days = 0, price = 0) => ({
+    max: num(`PLAN_${key}_LIMIT`, limit),
+    days: days && num(`PLAN_${key}_DAYS`, days),
+    price: price && num(`PLAN_${key}_PRICE`, price),
+    label,
+});
+
+const botName = text('BOT_NAME', 'Levatain-MD');
+const persona = text('BOT_PERSONA', 'Levatain');
+
 export const config = {
     bot: {
-        name: 'Levatain-MD',
+        name: botName,
+        persona,
+        triggers: text('BOT_TRIGGERS', 'lev,levatain,leva').split(',').map((w) => w.trim()).filter(Boolean),
+        stickerPack: text('STICKER_PACK', botName),
+        stickerAuthor: text('STICKER_AUTHOR', persona),
+        repoUrl: text('BOT_REPO_URL', 'https://github.com/onepunya/levatain-md.git'),
+        communityUrl: text('BOT_COMMUNITY_URL', 'https://bit.ly/4xcwdXq'),
         link: process.env.BOT_LINK || 'https://levatain-wabot.edgeone.app/',
         thumb: process.env.BOT_THUMB || 'https://raw.githubusercontent.com/onepunya/animes/refs/heads/main/watermark-removed-47041.png',
     },
@@ -58,6 +83,40 @@ export const config = {
         maxParallel: Math.min(6, Math.max(1, Number(process.env.AGENT_MAX_PARALLEL) || 4)),
     },
 
+    limits: {
+        resetHours: num('LIMIT_RESET_HOURS', 3) || 3,
+        plans: {
+            free: plan('FREE', 'Free', 100),
+            registered: plan('REGISTERED', 'Registered', 200),
+            basic: plan('BASIC', 'Basic', 300, 7, 5000),
+            pro: plan('PRO', 'Pro', 500, 16, 10000),
+            max: plan('MAX', 'Max', 1000, 30, 20000),
+        },
+    },
+
+    praise: {
+        target: text('PRAISE_TARGET').replace(/\D/g, ''),
+    },
+
+    browser: {
+        chromiumPath: text('CHROMIUM_PATH'),
+        remoteUrl: text('BROWSER_REMOTE_URL'),
+        remoteKey: text('BROWSER_REMOTE_KEY'),
+        ownerOnly: flag('BROWSER_OWNER_ONLY'),
+    },
+
+    site: {
+        max: Math.max(1, num('SITE_MAX', 3) || 3),
+        ttlMin: Math.max(1, num('SITE_TTL_MIN', 60) || 60),
+    },
+
+    tunnel: {
+        enabled: flag('CLOUDFLARE_TUNNEL') && flag('TUNNEL_ENABLED'),
+        download: flag('CLOUDFLARE_TUNNEL_DOWNLOAD'),
+    },
+
+    geminiPushId: text('GEMINI_PUSH_ID', 'feeds/mcudyrk2a4khkz'),
+
     timezone: process.env.BOT_TIMEZONE || 'Asia/Jakarta',
 
     tts: {
@@ -68,8 +127,6 @@ export const config = {
         apiKey: process.env.GIPHY_API_KEY || '',
     },
 
-
-
     magicHour: {
         keys: [
             process.env.MAGICHOUR_KEY_1,
@@ -77,8 +134,6 @@ export const config = {
             process.env.MAGICHOUR_KEY_3,
         ].filter(Boolean),
     },
-
-
 
     translateEmail: process.env.TRANSLATE_EMAIL || '',
     dashboardPort: resolveDashboardPort(),

@@ -9,10 +9,11 @@ import {
     MONSTER_LIST,
     GUILD_CREATE_COST,
 } from '../../src/rpg/index.js';
+import { config } from '../../src/config.js';
 
 export default plugin('rpg')
     .in('rpg')
-    .desc('Levatain RPG — info & overview (EN + ID)')
+    .desc(`${config.bot.persona} RPG — info & overview (EN + ID)`)
     .prefixOnly()
     .signal('User asks about RPG system or wants RPG info', ['.rpg', 'apa itu rpg', 'how does rpg work'])
     .run(async (sock, { reply }) => {
@@ -27,7 +28,7 @@ export default plugin('rpg')
         }).join('\n');
 
         const text = [
-            `⚔️ *LEVATAIN RPG*`,
+            `⚔️ *${config.bot.persona.toUpperCase()} RPG*`,
             `━━━━━━━━━━━━━━━━━━━━`,
             `🇬🇧 Toram-inspired economy & RPG`,
             `🇮🇩 Ekonomi & RPG inspirasi Toram`,

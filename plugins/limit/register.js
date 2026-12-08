@@ -1,10 +1,10 @@
 import { plugin } from '../../src/core/plugin.js';
-import { registerUser, getLimitInfo, buildLimitCard } from '../../src/limits/limit.js';
+import { registerUser, getLimitInfo, buildLimitCard, PLANS } from '../../src/limits/limit.js';
 import { saveDb } from '../../src/storage/db.js';
 
 export default plugin('register', 'daftar')
     .in('limit')
-    .desc('Register account for 200% limit bonus')
+    .desc(`Register account for ${PLANS.registered.max}% limit`)
     .prefixOnly()
     .signal('User wants to register account for limit bonus', ['.register username 18 West Java', '.daftar levatain 20 Jakarta'])
     .run(async (sock, {
@@ -47,7 +47,7 @@ export default plugin('register', 'daftar')
                     `• Age must be a valid number (1–120)`,
                     `• Province of origin is required`,
                     ``,
-                    `After registering you get a *200%* limit bonus (100% free + 100% register bonus).`,
+                    `After registering your limit becomes *${PLANS.registered.max}%*.`,
                 ].join('\n'));
         }
 
@@ -95,7 +95,7 @@ export default plugin('register', 'daftar')
                 `🎂 Age: *${age}*`,
                 `📍 Province: *${province}*`,
                 ``,
-                `Limit bonus active: *200%*`,
+                `Limit active: *${PLANS.registered.max}%*`,
                 `(100% free + 100% register bonus)`,
                 ``,
                 buildLimitCard(info, username),
