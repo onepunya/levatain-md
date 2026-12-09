@@ -184,7 +184,7 @@ export const mediaApi = {
         return pngBuffer;
     },
 
-    tourl: async (buffer, mimetype = 'image/jpeg') => uploadToUrl(buffer, mimetype),
+    tourl: async (buffer, mimetype = 'application/octet-stream') => uploadToUrl(buffer, mimetype),
 
 
 };

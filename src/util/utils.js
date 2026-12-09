@@ -173,11 +173,22 @@ export async function downloadMedia(raw, quoted, types = ['image', 'video', 'aud
 }
 
 export const getExtFromMime = (mime) => {
-    const map = { jpeg: 'jpg', jpg: 'jpg', png: 'png', gif: 'gif', webp: 'webp',
-                  mp4: 'mp4', webm: 'webm', mpeg: 'mp3', mp3: 'mp3', ogg: 'ogg',
-                  pdf: 'pdf', zip: 'zip' };
-    const raw = mime.split('/')[1]?.split(';')[0] || 'bin';
-    return map[raw] || raw;
+    const clean = String(mime || '').toLowerCase().trim();
+    const [typePart = '', subtypePart = ''] = clean.split('/');
+    const subtype = subtypePart.split(';')[0].trim();
+    const map = {
+        jpeg: 'jpg', jpg: 'jpg', png: 'png', gif: 'gif', webp: 'webp',
+        mp4: 'mp4', webm: 'webm', quicktime: 'mov', 'x-matroska': 'mkv', '3gpp': '3gp',
+        mpeg: 'mp3', mp3: 'mp3', ogg: 'ogg', opus: 'ogg', wav: 'wav', 'x-wav': 'wav',
+        'mp4a-latm': 'm4a', m4a: 'm4a', aac: 'aac', flac: 'flac',
+        pdf: 'pdf', zip: 'zip'
+    };
+    if (map[subtype]) return map[subtype];
+    if (subtype) return subtype.replace(/^x-/, '');
+    if (typePart === 'audio') return 'mp3';
+    if (typePart === 'video') return 'mp4';
+    if (typePart === 'image') return 'jpg';
+    return 'bin';
 };
 const _getExt = getExtFromMime;
 
@@ -228,12 +239,13 @@ const _0x0st = async (buffer, mime) => {
     return txt;
 };
 
-export const uploadToUrl = async (buffer, mimetype = 'image/jpeg') => {
+export const uploadToUrl = async (buffer, mimetype = 'application/octet-stream') => {
+    const safeMime = (typeof mimetype === 'string' && mimetype.trim()) ? mimetype.trim() : 'application/octet-stream';
     const services = [
-        { name: 'catbox', fn: () => _catbox(buffer, mimetype) },
-        { name: '0x0.st', fn: () => _0x0st(buffer, mimetype) },
-        { name: 'litterbox', fn: () => _litterbox(buffer, mimetype) },
-        { name: 'tmpfiles', fn: () => _tmpfiles(buffer, mimetype) },
+        { name: 'catbox', fn: () => _catbox(buffer, safeMime) },
+        { name: '0x0.st', fn: () => _0x0st(buffer, safeMime) },
+        { name: 'litterbox', fn: () => _litterbox(buffer, safeMime) },
+        { name: 'tmpfiles', fn: () => _tmpfiles(buffer, safeMime) },
     ];
     const errors = [];
     for (const svc of services) {
