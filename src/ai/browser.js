@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { assertPublicUrl, safeFetch } from './web.js';
 import { config } from '../config.js';
+import { useFirecrawl, firecrawlRender, firecrawlScreenshot } from './firecrawl.js';
 
 const NAV_TIMEOUT_MS = 25_000;
 const TOTAL_TIMEOUT_MS = 50_000;
@@ -466,6 +467,7 @@ export const BROWSER_TOOL_DEFS = [
         argsHint: 'url\\nwait/wait_for/click/scroll/links/media/offset lines',
         run: async (args, ctx) => {
             const opts = parseBrowserArgs(args);
+            if (useFirecrawl()) return firecrawlRender(opts, ctx);
             try {
                 return await runExclusive(() => renderJob(opts, ctx));
             } catch (e) {
@@ -484,6 +486,7 @@ export const BROWSER_TOOL_DEFS = [
         argsHint: 'url\\nwait/click/scroll/full lines',
         run: async (args, ctx) => {
             const opts = parseBrowserArgs(args);
+            if (useFirecrawl()) return firecrawlScreenshot(opts, ctx);
             try {
                 return await runExclusive(() => screenshotJob(opts, ctx));
             } catch (e) {

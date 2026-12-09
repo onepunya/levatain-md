@@ -76,9 +76,9 @@ export const config = {
 
     agent: {
         maxSteps: Math.max(1, Number(process.env.AGENT_MAX_STEPS) || 8),
-        timeoutMs: Math.max(10_000, Number(process.env.AGENT_TIMEOUT_MS) || 120_000),
+        timeoutMs: Math.max(10_000, Number(process.env.AGENT_TIMEOUT_MS) || 300_000),
         maxStepsUser: Math.max(1, Number(process.env.AGENT_MAX_STEPS_USER) || 4),
-        timeoutMsUser: Math.max(10_000, Number(process.env.AGENT_TIMEOUT_MS_USER) || 60_000),
+        timeoutMsUser: Math.max(10_000, Number(process.env.AGENT_TIMEOUT_MS_USER) || 90_000),
         userStepsPerHour: Math.max(0, Number(process.env.AGENT_USER_STEPS_PER_HOUR) || 40),
         maxParallel: Math.min(6, Math.max(1, Number(process.env.AGENT_MAX_PARALLEL) || 4)),
     },
@@ -99,6 +99,8 @@ export const config = {
     },
 
     browser: {
+        firecrawlKey: text('FIRECRAWL_API_URL', 'fc-d8c3b8ee89534108a7fe2e00c2898755'),
+        firecrawlUrl: text('FIRECRAWL_API_URL', 'https://api.firecrawl.dev/v2'),
         chromiumPath: text('CHROMIUM_PATH'),
         remoteUrl: text('BROWSER_REMOTE_URL'),
         remoteKey: text('BROWSER_REMOTE_KEY'),

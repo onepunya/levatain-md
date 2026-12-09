@@ -6,6 +6,9 @@ import { formatLocal, getTimezone } from '../runtime/scheduler.js';
 import { uploadGeminiImage } from './gemini-upload.js';
 import { geminiGenerate } from './gemini-session.js';
 
+const LLM_TIMEOUT_MS = Math.max(30_000, Number(process.env.LLM_TIMEOUT_MS) || 180_000);
+const isTimeoutError = (e) => e?.name === 'TimeoutError' || e?.name === 'AbortError' || /aborted due to timeout|timed? ?out/i.test(String(e?.message || ''));
+
 const stripThinking = (text) => {
     let out = String(text || '');
     out = out.replace(/<think>[\s\S]*?<\/think>/gi, '');
@@ -125,9 +128,9 @@ const callGeminiApi = async (messages, system, images = []) => {
         body: JSON.stringify({
             systemInstruction: system ? { parts: [{ text: system }] } : undefined,
             contents: merged,
-            generationConfig: { temperature: 0.7, maxOutputTokens: 4096 },
+            generationConfig: { temperature: 0.7, maxOutputTokens: 8192 },
         }),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
     });
     if (res.status === 429) throw new Error('Rate limit tercapai.');
     if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
@@ -158,7 +161,16 @@ const callProvider = async (messages, system, images = []) => {
 const chatAI = async (messages, system = '', images = []) => {
     let last;
     for (let attempt = 0; attempt < 2; attempt++) {
-        last = await callProvider(messages, system, images);
+        try {
+            last = await callProvider(messages, system, images);
+        } catch (e) {
+            if (isTimeoutError(e) && attempt === 0) {
+                console.warn(`[llm] timeout, retrying once: ${e.message}`);
+                await new Promise(r => setTimeout(r, 1500));
+                continue;
+            }
+            throw e;
+        }
         if (!isRefusal(last)) return last;
     }
     const err = new Error('AI refused to answer.');

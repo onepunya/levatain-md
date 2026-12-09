@@ -150,7 +150,7 @@ const requestOnce = async (cookie, session, promptText, files) => {
             cookie,
         },
         body,
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(Math.max(30_000, Number(process.env.LLM_TIMEOUT_MS) || 180_000)),
     });
 
     if (res.status === 429 || res.status === 402) throw httpError('Rate limit tercapai.', { status: res.status });

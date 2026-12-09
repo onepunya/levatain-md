@@ -17,12 +17,14 @@ const clip = (text, max) => {
 
 const stepLabel = (command, args) => {
     const first = String(args || '').split('\n')[0].trim();
-    return `🔧 ${command}${first ? ` ${clip(first, 60)}` : ''}`;
+    return `$ ${command}${first ? ` ${clip(first, 60)}` : ''}`;
 };
 
 const CONTINUE_NOTE = 'Next: call ONE more tool if you still need info (or batch several independent read-only tools with "tools":[{"command":"","args":""},...] in a single response), or give the final answer with command="chat" and the full answer in "message" (the user cannot see raw tool output, so include what matters).';
 const LIMIT_NOTE = 'TOOL LIMIT REACHED. Do not call any more tools. Give the final answer now with command="chat": say what was done, what was found, and what is still unfinished.';
 const TAINT_NOTE = 'Blocked: untrusted web content was already read in this run, so tools that change files, run code, post data or schedule tasks are disabled until the owner sends a new message. Finish with what you have, or tell the owner what you would do next.';
+const REFUSAL_RE = /tidak diprogram|hanya menghasilkan teks|tidak (bisa|dapat) (mengirim|membuat|mengakses) (file|berkas)|not programmed|only generate text|only (a )?text|can'?t (send|create) files?/i;
+const REFUSAL_NOTE = 'Your last reply was a refusal, but you DO have tools. Work inside the sandbox: use listdir / search_in_files / readfile (read-only) to look at project code, write results with sandbox_write <name>, and deliver a file with send_file .sandbox/<name> (line 2 = caption). Do not modify the real project files unless the owner explicitly asked. Never say you cannot send files or only generate text. Finish the user request now, or give a normal final answer that says what was done and what is missing.';
 const SKIP_NOTE = 'Skipped because an earlier call in the same batch failed or was blocked.';
 
 const emptyFallback = (lastOutput) => (
@@ -30,6 +32,12 @@ const emptyFallback = (lastOutput) => (
         ? `Done. Last tool output:\n${clip(lastOutput, 1500)}`
         : 'Done.'
 );
+
+const isRefusal = (result) => {
+    if (!result || result.command !== 'chat') return false;
+    const text = [result.message, ...(Array.isArray(result.messages) ? result.messages : [])].map(x => String(x || '')).join('\n');
+    return REFUSAL_RE.test(text);
+};
 
 const usableTool = (name, isOwner) => {
     const tool = getAgentTool(name);
@@ -61,6 +69,7 @@ export async function runAgentLoop({ intent, text, history, userCtx, toolCtx = {
     const deadline = Date.now() + timeoutMs;
     const runCtx = { ...toolCtx, isOwner, lang: userCtx?.lang || toolCtx.lang, llm: true, tainted: false };
     let lastOutput = '';
+    let refusalRetries = 0;
 
     let result = await intent(text, history, userCtx, scratch);
 
@@ -91,7 +100,16 @@ export async function runAgentLoop({ intent, text, history, userCtx, toolCtx = {
 
     for (;;) {
         const calls = extractCalls(result, isOwner, cfg.maxParallel);
-        if (!calls.length) break;
+        if (!calls.length) {
+            if (steps.length && refusalRetries < 1 && isRefusal(result)) {
+                refusalRetries++;
+                scratch.push({ role: 'assistant', content: JSON.stringify({ command: 'chat', message: clip(String(result.message || ''), 300) }) });
+                scratch.push({ role: 'user', content: REFUSAL_NOTE });
+                result = await intent(text, history, userCtx, scratch);
+                continue;
+            }
+            break;
+        }
 
         const remaining = maxSteps - steps.length;
         if (remaining <= 0 || Date.now() > deadline) {
@@ -141,7 +159,9 @@ export async function runAgentLoop({ intent, text, history, userCtx, toolCtx = {
         result = await intent(text, history, userCtx, scratch);
     }
 
-    if (steps.length && result.isError) {
+    if (steps.length && isRefusal(result)) {
+        result = { ...result, message: emptyFallback(lastOutput), messages: [] };
+    } else if (steps.length && result.isError) {
         const note = lastOutput ? `\n\nOutput tool terakhir:\n${clip(lastOutput, 1500)}` : '';
         result = { ...result, message: `${String(result.message || '').trim()}${note}` };
     } else if (steps.length && result.command === 'chat') {

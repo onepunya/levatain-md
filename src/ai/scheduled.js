@@ -33,6 +33,6 @@ export async function runScheduledTask(item, deps = {}) {
         out = out ? `${out}\n\n${note}` : note;
     }
     if (!out) out = lang === 'id' ? 'Selesai, tetapi tidak ada hasil teks.' : 'Finished, but there was no text result.';
-    if (steps.length) out += `\n\n_🔧 ${steps.map(s => s.command).join(' → ')}_`;
+    if (steps.length) out += `\n\n_$ ${steps.map(s => s.command).join(' → ')}_`;
     return out;
 }
