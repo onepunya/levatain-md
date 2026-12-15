@@ -3,6 +3,11 @@
 Format based on [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
+### Added (plugin tester)
+- `.testplugin` / `npm run test:plugins`: runs every plugin with real input from `test/plugin-inputs.json` through a capture socket and reports pass, warning, fail or skipped per command. Catches error replies, empty results, media that is really HTML/JSON, dead media URLs, wrong media type and timeouts.
+- Sample image/audio/video/sticker inputs are generated automatically (override via `test/fixtures/`). URL-based plugins stay skipped until a real URL is filled in.
+- `downloadMedia` accepts an in-memory buffer (`__testBuffer`) so media plugins can be tested without WhatsApp.
+
 ### Maintenance
 - All bot settings (identity, triggers, sticker, plans, limits, praise gate) are configurable in `.env`.
 - Fixed `.give` crashing after a successful transfer (`displayName` not imported).

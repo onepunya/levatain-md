@@ -1,16 +1,8 @@
 import { logger } from '../util/logger.js';
 import { config } from '../config.js';
 import { sleep, uploadToUrl } from '../util/utils.js';
-import { curlRequest, curlMultipart } from './http.js';
+import { curlRequest } from './http.js';
 import { ytHandler } from './youtube.js';
-
-const FLUX_BASE_URL = 'https://www.techgrapple.com';
-const FLUX_HEADERS = {
-    'accept': '*/*',
-    'origin': FLUX_BASE_URL,
-    'referer': `${FLUX_BASE_URL}/online-tools/free-ai-text-to-image-generation-with-flux-1-1/`,
-    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-};
 
 const fluxRetry = async (fn, max = 2) => {
     try {
@@ -23,46 +15,21 @@ const fluxRetry = async (fn, max = 2) => {
 };
 
 const generateFlux = (prompt) => fluxRetry(async () => {
-    const rawGen = await curlMultipart(`${FLUX_BASE_URL}/flux-image/generate`, FLUX_HEADERS, {
-        model: 'schnell',
-        prompt,
-        width: '1024',
-        height: '768',
-        guidance: '0.0',
-        seed_type: 'random',
-        seed_value: '',
+    const { default: axios } = await import('axios');
+    const seed = Math.floor(Math.random() * 1000000);
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=768&model=flux&seed=${seed}&nologo=true`;
+
+    const res = await axios.get(url, {
+        responseType: 'arraybuffer',
+        headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+        },
+        timeout: 45000,
     });
-    logger.debug(`[flux:generate] → ${rawGen.slice(0, 300)}`);
 
-    let data;
-    try {
-        data = JSON.parse(rawGen);
-    } catch {
-        throw new Error(`GENERATE_NOT_JSON: ${rawGen.slice(0, 150)}`);
-    }
-    if (!data.task_id) throw new Error(`NO_TASK_ID: ${JSON.stringify(data).slice(0, 150)}`);
-    const taskId = data.task_id;
-
-    for (let i = 0; i < 20; i++) {
-        await sleep(2000 + Math.random() * 1000);
-
-        const rawStatus = await curlRequest('GET', `${FLUX_BASE_URL}/flux-image/status/${taskId}`, FLUX_HEADERS);
-        logger.debug(`[flux:status ${i}] → ${rawStatus.slice(0, 200)}`);
-
-        let result;
-        try {
-            result = JSON.parse(rawStatus);
-        } catch {
-            throw new Error(`STATUS_NOT_JSON: ${rawStatus.slice(0, 150)}`);
-        }
-
-        if (result.status === 'done') {
-            if (!result.image) throw new Error(`NO_IMAGE_FIELD: ${JSON.stringify(result).slice(0, 150)}`);
-            return result.image;
-        }
-        if (result.status === 'failed') throw new Error(`GENERATION_FAILED: ${JSON.stringify(result).slice(0, 150)}`);
-    }
-    throw new Error('TIMEOUT: task did not complete after 20x polling');
+    const buffer = Buffer.from(res.data);
+    if (buffer.length < 1000) throw new Error('NO_IMAGE_BUFFER: Hasil generate terlalu kecil / invalid');
+    return buffer;
 });
 
 export const mediaApi = {
@@ -78,9 +45,10 @@ export const mediaApi = {
             logger.warn(`[imagine] Translate failed, using original prompt: ${e.message}`);
         }
 
-        const base64 = await generateFlux(txtz);
-        const buffer = Buffer.from(base64, 'base64');
-        if (buffer.length < 1000) throw new Error('Gambar hasil generate invalid.');
+        const buffer = await generateFlux(txtz);
+        if (!Buffer.isBuffer(buffer) || buffer.length < 1000) {
+            throw new Error('Gambar hasil generate invalid.');
+        }
         return buffer;
     },
 

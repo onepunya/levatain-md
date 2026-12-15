@@ -210,6 +210,26 @@ Checks every plugin for code errors, empty API keys, and unreachable API hosts. 
 
 Status meanings: `mati` means the host does not respond or returns 5xx, `dibatasi` means the host answers 403/429 (often bot protection), and a plugin only counts as down when every host it uses is down. This confirms the host is reachable, not that the scraper still parses the result correctly.
 
+## Plugin Tester
+
+Where the Plugin Checker only confirms that a host answers, the tester runs each plugin for real with a given input and judges what the bot would have sent: an error reply, an empty result, an image/video/audio that is actually HTML or a dead link, a wrong media type, or a timeout all count as failures. Nothing is sent to WhatsApp (the plugin talks to a capture socket), but the plugin's own API calls, scrapers and ffmpeg jobs run for real.
+
+- In WhatsApp (owner only): `.testplugin` (everything) · `.testplugin download` (one category) · `.testplugin tiktok` (one command) · `.testplugin light` (skip heavy ones) · `.testplugin full` (also list passes) · `.testplugin play show` (also resend the captured result to the chat, needs a filter)
+- In the terminal: `npm run test:plugins` · `npm run test:plugins -- download --light` · `npm run test:plugins -- --full --no-retry --delay=0`
+
+URLs go in `test/urls.conf` (`tiktok = https://...`, one per line, blank = skipped). Everything else lives in `test/plugin-inputs.json`, one entry per command (`"pinterest#link"` adds a second case for the same command):
+
+```json
+"tiktok":   { "input": "", "needs": "url", "expect": "video" },
+"wallpaper":{ "input": "cyberpunk city", "expect": "image" },
+"removebg": { "media": ["image"], "expect": "image" }
+```
+
+- `needs: "url"` entries are filled from `test/urls.conf`; while empty they are reported as "Butuh input" and skipped.
+- `media` attaches a sample file (generated automatically; drop your own in `test/fixtures/image.jpg`, `audio.mp3`, `video.mp4`, `sticker.webp` to override). `viewOnce`, `mention`, `match` (regex the result must contain), `expect`, `heavy`, `timeout` (seconds) and `skip` (reason string) are optional.
+- RPG, group and owner commands are skipped by default because they write to the real database or need a group. Remove their `skip` line to enable one.
+- Failed cases are retried once (not `heavy` ones). Full details land in `logs/plugin-test-last.json`.
+
 ## Adding a New Plugin/Command
 
 Every plugin is built with the `plugin()` builder from `src/core/plugin.js`. Minimal example:

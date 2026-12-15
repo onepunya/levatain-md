@@ -1,0 +1,439 @@
+{
+  "_README": "Input tes untuk .testplugin / npm run test:plugins. Satu entri per command (key = nama command, boleh pakai '#label' untuk variasi, mis. 'pinterest#link'). Isi 'input' dengan teks setelah command. Kolom: needs='url' (wajib diisi URL asli, kalau kosong dilewati), media=['image'|'audio'|'video'|'sticker'] (file contoh otomatis, atau taruh sendiri di test/fixtures/<tipe>.<ext>), expect=text|image|video|audio|sticker|any, match=regex yang harus ada di hasil, heavy=true (lambat/berat, dilewati di mode light), skip='alasan' (hapus baris ini untuk mengaktifkan), timeout=detik, mention=true, viewOnce=true.",
+  "_URL": "Yang bertanda needs:url dan input kosong = tinggal kamu isi URL asli (video/post publik yang masih hidup).",
+  "ai": {
+    "input": "jelaskan dalam 2 kalimat singkat apa itu fotosintesis",
+    "expect": "text",
+    "slow": 60
+  },
+  "tr": {
+    "input": "id good morning, how are you today?",
+    "expect": "text"
+  },
+  "memory": {
+    "expect": "text"
+  },
+  "imagine": {
+    "input": "kucing astronot di bulan, gaya kartun",
+    "expect": "image",
+    "heavy": true
+  },
+  "editimage": {
+    "input": "ubah background jadi pantai saat sunset",
+    "media": [
+      "image"
+    ],
+    "expect": "image",
+    "heavy": true
+  },
+  "deepmaker": {
+    "skip": "tidak ikut tes otomatis (butuh foto orang asli); hapus baris skip ini kalau mau dites manual"
+  },
+  "8d": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "bassboost": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "chipmunk": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "deepvoice": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "echo": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "nightcore": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "reverb": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "reverse": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "robot": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "slowedreverb": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "slowmo": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "speedup": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "vaporwave": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "facebook": {
+    "input": "",
+    "needs": "url",
+    "expect": "video"
+  },
+  "instagram": {
+    "input": "",
+    "needs": "url"
+  },
+  "pinterest": {
+    "input": "kucing lucu",
+    "expect": "image"
+  },
+  "pinterest#link": {
+    "input": "",
+    "needs": "url"
+  },
+  "play": {
+    "input": "shape of you ed sheeran",
+    "expect": "audio",
+    "heavy": true
+  },
+  "porn": {
+    "input": "",
+    "needs": "url"
+  },
+  "snackvideo": {
+    "input": "",
+    "needs": "url",
+    "expect": "video"
+  },
+  "threads": {
+    "input": "",
+    "needs": "url"
+  },
+  "tiktok": {
+    "input": "",
+    "needs": "url"
+  },
+  "twitter": {
+    "input": "",
+    "needs": "url"
+  },
+  "wallpaper": {
+    "input": "cyberpunk city",
+    "expect": "image"
+  },
+  "ytmp3": {
+    "input": "",
+    "needs": "url",
+    "expect": "audio",
+    "heavy": true
+  },
+  "ytmp4": {
+    "input": "",
+    "needs": "url",
+    "expect": "video",
+    "heavy": true
+  },
+  "emoticon": {
+    "input": "kucing",
+    "expect": "text"
+  },
+  "pilihnama": {
+    "input": "Andi, Budi, Citra, Dewi"
+  },
+  "roast": {
+    "input": "soft @6281234567890 suka telat bales chat",
+    "mention": true,
+    "expect": "text"
+  },
+  "tod": {
+    "expect": "text"
+  },
+  "pesawat": {},
+  "runner": {},
+  "ular": {},
+  "cekhodam": {
+    "skip": "menulis registry khodam ke database asli"
+  },
+  "impostor": {
+    "skip": "butuh grup"
+  },
+  "tembak": {
+    "skip": "butuh grup"
+  },
+  "add": {
+    "skip": "butuh grup/admin"
+  },
+  "afk": {
+    "skip": "butuh grup/admin"
+  },
+  "clearchat": {
+    "skip": "butuh grup/admin"
+  },
+  "delete": {
+    "skip": "butuh grup/admin"
+  },
+  "setgname": {
+    "skip": "butuh grup/admin"
+  },
+  "infogroup": {
+    "skip": "butuh grup/admin"
+  },
+  "infouser": {
+    "skip": "butuh grup/admin"
+  },
+  "kick": {
+    "skip": "butuh grup/admin"
+  },
+  "setleft": {
+    "skip": "butuh grup/admin"
+  },
+  "setwelcome": {
+    "skip": "butuh grup/admin"
+  },
+  "tagadmin": {
+    "skip": "butuh grup/admin"
+  },
+  "tagall": {
+    "skip": "butuh grup/admin"
+  },
+  "warn": {
+    "skip": "butuh grup/admin"
+  },
+  "plan": {
+    "expect": "text"
+  },
+  "limit": {
+    "skip": "memakai saveDb asli"
+  },
+  "register": {
+    "skip": "menulis data user ke database asli"
+  },
+  "ping": {},
+  "menu": {},
+  "allmenu": {},
+  "infobot": {},
+  "lang": {
+    "input": "id"
+  },
+  "sc": {
+    "expect": "text"
+  },
+  "dashboard": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "cekplugin": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "testplugin": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "exec": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "writefile": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "jail": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "menurefresh": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "mode": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "pushgh": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "setplan": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "setsticker": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "reload": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "testhtml": {
+    "skip": "perintah owner/sistem, tidak ikut tes otomatis"
+  },
+  "balance": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "bank": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "buy": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "daily": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "equip": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "give": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "guild": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "hunt": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "inv": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "judi": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "leaderboard": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "party": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "pay": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "profile": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "quest": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "rpg": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "sell": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "setlang": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "shop": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "start": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "unequip": {
+    "skip": "RPG menulis database asli (stateful)"
+  },
+  "gempa": {
+    "match": "BMKG|Magnitudo"
+  },
+  "ptv": {
+    "media": [
+      "video"
+    ],
+    "expect": "video"
+  },
+  "removebg": {
+    "media": [
+      "image"
+    ],
+    "expect": "image"
+  },
+  "rvo": {
+    "media": [
+      "image"
+    ],
+    "viewOnce": true,
+    "expect": "image"
+  },
+  "saudio": {
+    "media": [
+      "audio",
+      "image"
+    ]
+  },
+  "smeme": {
+    "input": "atas | bawah",
+    "media": [
+      "image"
+    ],
+    "expect": "sticker"
+  },
+  "sticker": {
+    "media": [
+      "image"
+    ],
+    "expect": "sticker"
+  },
+  "sticker#video": {
+    "media": [
+      "video"
+    ],
+    "expect": "sticker"
+  },
+  "tiktokprofile": {
+    "input": "khaby.lame",
+    "match": "followers"
+  },
+  "toimg": {
+    "media": [
+      "sticker"
+    ],
+    "expect": "image"
+  },
+  "tomp3": {
+    "media": [
+      "video"
+    ],
+    "expect": "audio"
+  },
+  "tomp3#audio": {
+    "media": [
+      "audio"
+    ],
+    "expect": "audio"
+  },
+  "tourl": {
+    "media": [
+      "image"
+    ],
+    "expect": "text",
+    "match": "https?://"
+  },
+  "upscale": {
+    "media": [
+      "image"
+    ],
+    "expect": "image",
+    "heavy": true
+  }
+}

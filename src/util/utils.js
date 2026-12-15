@@ -154,6 +154,11 @@ export async function downloadMedia(raw, quoted, types = ['image', 'video', 'aud
     const result = getMediaMessage(raw, quoted, types);
     if (!result) return null;
 
+    if (result.media.__testBuffer) {
+        const buffer = result.media.__testBuffer;
+        return { buffer, type: result.type, mimetype: result.media.mimetype || null, size: buffer.length };
+    }
+
     const declared = Number(result.media.fileLength || 0);
     if (declared > MAX_MEDIA_BYTES) {
         throw new MediaTooLargeError(declared, 'upload');
