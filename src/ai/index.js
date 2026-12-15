@@ -86,13 +86,27 @@ export async function handleAI(sock, m, ctx) {
         const userLang = (db?.lang === 'id') ? 'id' : 'en';
 
         let progressKey = null;
-        const notifyProgress = async (line) => {
+        const notifyProgress = async (payload) => {
+            if (!config.dashboard.aiProgress) return;
+            const data = typeof payload === 'string' ? { phase: 'running', steps: [], pending: [] } : (payload || {});
+            const steps = Array.isArray(data.steps) ? data.steps : [];
+            const pending = Array.isArray(data.pending) ? data.pending : [];
+            const completedLines = steps.map((step) => `${step.ok ? '✅' : '⚠️'} ${step.command}`);
+            const pendingLines = pending.map((step) => `⏳ ${step.command}`);
+            let text;
+            if (data.phase === 'running') {
+                text = `🧠 *${config.bot.persona} sedang bekerja...*\n\n${[...completedLines, ...pendingLines].join('\n')}`;
+            } else if (data.phase === 'updated') {
+                text = `🧠 *${config.bot.persona} sedang bekerja...*\n\n${completedLines.join('\n')}`;
+            } else {
+                text = `✅ *${config.bot.persona} selesai* · ${steps.length} langkah\n\n${completedLines.join('\n')}`;
+            }
             try {
                 if (!progressKey) {
-                    const sent = await sock.sendMessage(from, { text: line }, { quoted: raw });
+                    const sent = await sock.sendMessage(from, { text }, { quoted: raw });
                     progressKey = sent?.key || null;
                 } else {
-                    await sock.sendMessage(from, { text: line, edit: progressKey });
+                    await sock.sendMessage(from, { text, edit: progressKey });
                 }
             } catch (e) {
                 logger.warn(`[AI progress] ${e.message}`);

@@ -2,6 +2,7 @@ import http from 'http';
 import os from 'os';
 import fs from 'fs';
 import path from 'path';
+import { timingSafeEqual } from 'crypto';
 import { fileURLToPath } from 'url';
 import { logger, recentCommands, recentLogs } from '../util/logger.js';
 import { getLocalIps, getHostname, getCachedIpInfo, lookupPublicIp } from '../api/iplookup.js';
@@ -28,9 +29,14 @@ function pluginBreakdown() {
     return byTag;
 }
 
+function maskNumber(value) {
+    const digits = String(value || '').replace(/\D/g, '');
+    return digits.length > 4 ? `${'•'.repeat(Math.min(8, digits.length - 4))}${digits.slice(-4)}` : '(hidden)';
+}
+
 function topUsers(db, limit = 5) {
     return Object.entries(db.users || {})
-        .map(([id, u]) => ({ id: id.replace(/@.+/, ''), name: u.name || 'User', hit: u.hit || 0 }))
+        .map(([id, u]) => ({ id: maskNumber(id), name: u.name || 'User', hit: u.hit || 0 }))
         .sort((a, b) => b.hit - a.hit)
         .filter(u => u.hit > 0)
         .slice(0, limit);
@@ -50,7 +56,7 @@ export function getStatus() {
         uptime: formatUptimeFull(Date.now() - startTime),
         plugins: global.plugins?.size || 0,
         pluginBreakdown: pluginBreakdown(),
-        owner: global.owner || '(not set)',
+        owner: global.owner ? maskNumber(global.owner) : '(not set)',
         memory: (process.memoryUsage().rss / 1024 / 1024).toFixed(1),
         memTotalMB: Number((totalMem / 1024 / 1024).toFixed(0)),
         memFreeMB: Number((freeMem / 1024 / 1024).toFixed(0)),
@@ -89,37 +95,56 @@ const MIME = {
 
 function sendIndex(res) {
     fs.readFile(path.join(CLIENT_DIR, 'index.html'), 'utf8', (err, html) => {
-        res.writeHead(err ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(err ? 'Not found' : html.replaceAll('{{persona}}', config.bot.persona.replace(/[<>&]/g, '')));
+        res.statusCode = err ? 404 : 200;
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(err ? 'Not found' : html.replaceAll('{{persona}}', String(config.bot.persona).replace(/[<>&\"']/g, '')));
     });
 }
 
-function serveStatic(req, res) {
-    const urlPath = req.url === '/' ? '/dashboard-client/index.html' : req.url.split('?')[0];
-    if (!urlPath.startsWith('/dashboard-client/')) return false;
+function isLocalRequest(req) {
+    const address = String(req.socket.remoteAddress || '');
+    return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+}
 
-    if (urlPath === '/dashboard-client/index.html') {
+function isAuthorized(req) {
+    const password = config.dashboard.password;
+    if (!password) return isLocalRequest(req);
+    const header = String(req.headers.authorization || '');
+    const match = header.match(/^Basic\s+([A-Za-z0-9+/=]+)$/i);
+    if (!match) return false;
+    let supplied;
+    try { supplied = Buffer.from(match[1], 'base64').toString('utf8'); } catch { return false; }
+    const expected = Buffer.from(`${config.dashboard.username}:${password}`);
+    const actual = Buffer.from(supplied);
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+function serveStatic(req, res, pathname) {
+    if (!pathname.startsWith('/dashboard-client/')) return false;
+    if (pathname === '/dashboard-client/index.html') {
         sendIndex(res);
         return true;
     }
 
-    const rel = urlPath.replace('/dashboard-client/', '');
-    const full = path.join(CLIENT_DIR, rel);
-
-    if (!full.startsWith(CLIENT_DIR)) {
-        res.writeHead(403);
+    const rel = pathname.slice('/dashboard-client/'.length);
+    const full = path.resolve(CLIENT_DIR, rel);
+    const relativePath = path.relative(CLIENT_DIR, full);
+    if (!relativePath || relativePath === '..' || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+        res.statusCode = 403;
         res.end('Forbidden');
         return true;
     }
 
     fs.readFile(full, (err, data) => {
         if (err) {
-            res.writeHead(404, { 'Content-Type': 'text/plain' });
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
             res.end('Not found');
             return;
         }
         const ext = path.extname(full);
-        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+        res.statusCode = 200;
+        res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
         res.end(data);
     });
     return true;
@@ -127,22 +152,37 @@ function serveStatic(req, res) {
 
 export function startDashboard(port) {
     const server = http.createServer((req, res) => {
-        if (req.url === '/api/status') {
-            res.writeHead(200, {
-                'Content-Type': 'application/json; charset=utf-8',
-                'Access-Control-Allow-Origin': '*',
-            });
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('Cache-Control', 'no-store');
+
+        if (!isAuthorized(req)) {
+            res.statusCode = config.dashboard.password ? 401 : 403;
+            if (config.dashboard.password) res.setHeader('WWW-Authenticate', 'Basic realm=\"Levatain Dashboard\", charset=\"UTF-8\"');
+            res.end(config.dashboard.password ? 'Authentication required' : 'Dashboard hanya tersedia dari localhost. Atur DASHBOARD_PASSWORD untuk akses jarak jauh.');
+            return;
+        }
+
+        let pathname;
+        try { pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname); }
+        catch { res.statusCode = 400; res.end('Bad request'); return; }
+
+        if (pathname === '/api/status') {
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
             res.end(JSON.stringify(getStatus()));
             return;
         }
 
-        if (serveStatic(req, res)) return;
-
+        if (serveStatic(req, res, pathname)) return;
         sendIndex(res);
     });
 
-    server.listen(port, '0.0.0.0', () => {
-        logger.success(`Dashboard listen 0.0.0.0:${port}`);
+    const host = config.dashboard.password && config.dashboard.public ? '0.0.0.0' : '127.0.0.1';
+    if (config.dashboard.public && !config.dashboard.password) logger.warn('DASHBOARD_PUBLIC diabaikan: DASHBOARD_PASSWORD belum diatur.');
+    server.listen(port, host, () => {
+        logger.success(`Dashboard listen ${host}:${port}${config.dashboard.password ? ' (Basic Auth aktif)' : ' (localhost-only)'}`);
         lookupPublicIp({ force: true }).catch(() => {});
     });
 

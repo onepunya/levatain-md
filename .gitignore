@@ -1,6 +1,14 @@
 .env
+.env.*
+!.env.example
 node_modules/
 session/
 database/
 logs/
 *.log
+.sandbox/
+.bin/
+.cache/
+coverage/
+*.tmp
+logs/*.log.*

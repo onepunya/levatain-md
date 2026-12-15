@@ -43,7 +43,7 @@ export function handleCaptchaAnswer(sock, m, body) {
     sock.sendMessage(pending.groupId, {
         text: passed ? `✅ @${jid.split('@')[0]} passed!` : `❌ @${jid.split('@')[0]} wrong, try again!`,
         mentions: [jid]
-    });
+    }).catch(e => logger.warn(`[captcha] ${e.message}`));
     return true;
 }
 

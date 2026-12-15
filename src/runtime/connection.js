@@ -33,19 +33,22 @@ async function resolveWaVersion() {
 function requestPairing(sock, phone) {
     if (sock.authState.creds.registered) return;
     setTimeout(async () => {
+        if (sock.authState.creds.registered) return;
         try {
-            const code = await sock.requestPairingCode(phone);
-            logger.success(`🔑 PAIRING CODE: ${code?.match(/.{1,4}/g)?.join('-') || code}`);
-            logger.info('Open WA → ⋮ → Linked Devices → Link with phone number → enter the code');
+            const code = String(await sock.requestPairingCode(phone));
+            const groupSize = config.pairingCodeGroupSize;
+            const groups = code.replace(/\s+/g, '').match(new RegExp(`.{1,${groupSize}}`, 'g')) || [code];
+            logger.pairing(groups.join(config.pairingCodeSeparator), config.pairingCodeLabel);
+            logger.info('WhatsApp → Perangkat tertaut → Tautkan dengan nomor telepon → masukkan kode di atas');
         } catch (e) {
-            logger.error(`Pairing failed: ${e.message}`);
+            logger.error(`Pairing gagal: ${e.message}`);
         }
-    }, 3000);
+    }, config.pairingCodeDelayMs);
 }
 
 async function resolveOwnerLid(sock) {
     if (global.ownerLid) {
-        logger.info(`Owner LID (manually set via .env): ${global.ownerLid}`);
+        logger.info('Owner LID manual override is active.');
         return;
     }
 
@@ -54,12 +57,12 @@ async function resolveOwnerLid(sock) {
         const lid = await sock.signalRepository?.lidMapping?.getLIDForPN?.(ownerJid);
 
         if (!lid) {
-            logger.warn('Owner LID not mapped yet (WhatsApp hasn\'t sent the mapping data). It will auto-resolve as soon as the owner messages the bot — or set it manually: message the bot, check logs/bot.log for the [owner-check] line → grab the digits from "lid=", put it in .env as OWNER_LID.');
+            logger.warn('Owner LID belum tersedia dari mapping WhatsApp. Pastikan OWNER_NUMBER benar; log identitas disamarkan untuk keamanan.');
             return;
         }
 
         global.ownerLid = `${lid.split(':')[0].replace(/@.+/, '')}@lid`;
-        logger.info(`Owner LID auto-resolved: ${global.ownerLid} (if this turns out to be wrong, set it manually with OWNER_LID in .env)`);
+        logger.success('Owner LID berhasil dideteksi otomatis.');
     } catch (e) {
         logger.warn(`Failed to auto-resolve owner LID: ${e.message}`);
     }
@@ -120,7 +123,7 @@ export async function start() {
     const { state, saveCreds } = await useMultiFileAuthState('session');
     const version = await resolveWaVersion();
 
-    logger.info(`WA v${version.join('.')} | Nomor: ${phone}`);
+    logger.info(`WA v${version.join('.')} | Nomor: ${'•'.repeat(Math.max(0, phone.length - 4))}${phone.slice(-4)}`);
 
     const sock = makeWASocket({
         version,

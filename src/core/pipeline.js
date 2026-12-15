@@ -7,6 +7,16 @@ import { isTarget, hold, PROMPT_TEXT } from './praiseGate.js';
 
 const cooldowns = new Map();
 const DEFAULT_COOLDOWN = 3;
+const MAX_COOLDOWNS = 5000;
+const COOLDOWN_TTL = 60 * 60_000;
+
+function pruneCooldowns(now = Date.now()) {
+    if (cooldowns.size < MAX_COOLDOWNS) return;
+    for (const [key, time] of cooldowns) {
+        if (now - time > COOLDOWN_TTL) cooldowns.delete(key);
+    }
+    while (cooldowns.size >= MAX_COOLDOWNS) cooldowns.delete(cooldowns.keys().next().value);
+}
 
 export const LIMIT_EXEMPT = new Set([
     'limit', 'ceklimit', 'register', 'daftar', 'plan', 'beli', 'harga',
@@ -14,6 +24,7 @@ export const LIMIT_EXEMPT = new Set([
 ]);
 
 function cooldownLeft(primaryId, command, iface) {
+    pruneCooldowns();
     const key = `${primaryId}:${command}`;
     const limit = iface?.cooldown ?? DEFAULT_COOLDOWN;
     const left = limit - Math.floor((Date.now() - (cooldowns.get(key) || 0)) / 1000);

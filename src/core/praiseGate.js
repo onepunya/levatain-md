@@ -17,6 +17,13 @@ const PRAISE = [
 
 const pending = new Map();
 const lastPraise = new Map();
+const MAX_GATE_USERS = 2000;
+
+function pruneGateMaps(now = Date.now()) {
+    for (const [id, item] of pending) if (item.expires <= now) pending.delete(id);
+    while (pending.size > MAX_GATE_USERS) pending.delete(pending.keys().next().value);
+    while (lastPraise.size > MAX_GATE_USERS) lastPraise.delete(lastPraise.keys().next().value);
+}
 
 const digits = (v) => String(v || '').replace(/\D/g, '');
 
@@ -38,6 +45,7 @@ export function setTarget(num) { settings().target = digits(num); }
 export function getConfig() { return { ...settings() }; }
 
 export function hold(primaryId, run, label) {
+    pruneGateMaps();
     pending.set(primaryId, { run, label, busy: false, expires: Date.now() + PENDING_TTL });
 }
 
@@ -135,6 +143,7 @@ export async function handleAttempt(sock, { from, raw, primaryId, body }) {
     if (pending.get(primaryId) !== job) return true;
     pending.delete(primaryId);
     lastPraise.set(primaryId, res.clean);
+    pruneGateMaps();
 
     await sock.sendMessage(from, { text: '✅ Pujian diterima. Fox tersanjung. Silakan lanjut~' }, { quoted: raw });
     await job.run();

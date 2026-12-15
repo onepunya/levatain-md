@@ -7,12 +7,76 @@ import { handleCaptchaAnswer } from '../groups/groupEvents.js';
 
 const seenIds = new Map();
 const SEEN_TTL = 120_000;
+const MAX_SEEN_IDS = 5000;
+const MAX_ACTIVE_HANDLERS = 5;
+const MAX_QUEUED_HANDLERS = 250;
+const chatQueues = new Map();
+const readyChats = [];
+let activeChats = 0;
+let queuedHandlers = 0;
+let lastQueueWarning = 0;
+
+function drainHandlerQueue() {
+    while (activeChats < MAX_ACTIVE_HANDLERS && readyChats.length) {
+        const chatId = readyChats.shift();
+        const state = chatQueues.get(chatId);
+        if (!state || state.active || !state.jobs.length) continue;
+        state.queued = false;
+        state.active = true;
+        activeChats++;
+
+        void (async () => {
+            while (state.jobs.length) {
+                const job = state.jobs.shift();
+                queuedHandlers--;
+                try { await job(); }
+                catch (e) { logger.error(`[upsert] ${e.message}`); }
+            }
+        })().finally(() => {
+            state.active = false;
+            activeChats--;
+            if (state.jobs.length && !state.queued) {
+                state.queued = true;
+                readyChats.push(chatId);
+            } else if (!state.jobs.length && chatQueues.get(chatId) === state) {
+                chatQueues.delete(chatId);
+            }
+            drainHandlerQueue();
+        });
+    }
+}
+
+function enqueueHandler(chatId, job) {
+    if (queuedHandlers >= MAX_QUEUED_HANDLERS) {
+        if (Date.now() - lastQueueWarning > 30_000) {
+            lastQueueWarning = Date.now();
+            logger.warn(`Message queue penuh (${MAX_QUEUED_HANDLERS}); pesan baru sementara dilewati.`);
+        }
+        return false;
+    }
+
+    const key = String(chatId || 'unknown');
+    let state = chatQueues.get(key);
+    if (!state) {
+        state = { jobs: [], active: false, queued: false };
+        chatQueues.set(key, state);
+    }
+    state.jobs.push(job);
+    queuedHandlers++;
+    if (!state.active && !state.queued) {
+        state.queued = true;
+        readyChats.push(key);
+    }
+    drainHandlerQueue();
+    return true;
+}
 
 function isDuplicate(m) {
     const id = `${m.key?.remoteJid}:${m.key?.id}`;
     const now = Date.now();
-    if (seenIds.size > 500) {
+    if (seenIds.size >= MAX_SEEN_IDS) {
         for (const [k, t] of seenIds) if (now - t > SEEN_TTL) seenIds.delete(k);
+        while (seenIds.size >= MAX_SEEN_IDS) seenIds.delete(seenIds.keys().next().value);
     }
     if (seenIds.has(id) && now - seenIds.get(id) < SEEN_TTL) return true;
     seenIds.set(id, now);
@@ -35,7 +99,7 @@ async function onMessages(sock, { messages, type }) {
             const body = extractBody(m);
             if (handleCaptchaAnswer(sock, m, body)) continue;
 
-            handler(sock, {
+            enqueueHandler(m.key.remoteJid, () => handler(sock, {
                 from: m.key.remoteJid,
                 body,
                 sender: { id: m.key.participant || m.key.remoteJid },
@@ -43,7 +107,7 @@ async function onMessages(sock, { messages, type }) {
                 isGroup: m.key.remoteJid.endsWith('@g.us'),
                 raw: m,
                 device: detectDevice(m)
-            }).catch(e => logger.error(`[upsert] ${e.message}`));
+            }));
         } catch (e) {
             logger.error(`[upsert] ${e.message}`);
         }

@@ -9,8 +9,8 @@ const TEMP_CLEAN_INTERVAL = 15 * 60_000;
 export function startBackgroundJobs() {
     const port = config.dashboardPort;
     const src = config.dashboardPortSource || 'default';
+    global.dashboardServer = startDashboard(port);
     console.log(`[dashboard] port ${port} (source: ${src})`);
-    startDashboard(port);
     startIpWatcher(port);
     setTimeout(() => { startCloudflaredTunnel(port).catch(() => {}); }, 2500);
     setInterval(cleanTempFiles, TEMP_CLEAN_INTERVAL);

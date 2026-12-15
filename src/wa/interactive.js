@@ -6,6 +6,7 @@ import {
 import { logger } from '../util/logger.js';
 import { runFfmpegTempFile } from '../util/utils.js';
 import { detectDevice, supportsInteractive } from './device.js';
+import { assertPublicUrl } from '../ai/web.js';
 
 export function unwrapMessage(message) {
     if (!message) return {};
@@ -46,17 +47,87 @@ export function extractBody(m) {
 
 const VIDEO_RE = /\.(mp4|mov|webm|gif)(\?.*)?$/i;
 const mediaCache = new Map();
+const MEDIA_CACHE_TTL = 10 * 60_000;
+const MAX_MEDIA_DOWNLOAD = 15 * 1024 * 1024;
+const MAX_MEDIA_CACHE = 12 * 1024 * 1024;
+let mediaCacheBytes = 0;
+
+function getMediaCache(url) {
+    const entry = mediaCache.get(url);
+    if (!entry) return null;
+    if (Date.now() - entry.time > MEDIA_CACHE_TTL) {
+        mediaCache.delete(url);
+        mediaCacheBytes -= entry.buffer.length;
+        return null;
+    }
+    mediaCache.delete(url);
+    mediaCache.set(url, entry);
+    return entry.buffer;
+}
+
+function setMediaCache(url, buffer) {
+    if (buffer.length > MAX_MEDIA_CACHE) return;
+    const old = mediaCache.get(url);
+    if (old) mediaCacheBytes -= old.buffer.length;
+    mediaCache.delete(url);
+    while (mediaCache.size && mediaCacheBytes + buffer.length > MAX_MEDIA_CACHE) {
+        const firstKey = mediaCache.keys().next().value;
+        const first = mediaCache.get(firstKey);
+        mediaCache.delete(firstKey);
+        mediaCacheBytes -= first.buffer.length;
+    }
+    mediaCache.set(url, { buffer, time: Date.now() });
+    mediaCacheBytes += buffer.length;
+}
 
 export function isVideoUrl(url) {
     return VIDEO_RE.test(String(url || ''));
 }
 
-async function loadMedia(url) {
-    if (mediaCache.has(url)) return mediaCache.get(url);
-    const res = await fetch(url, { redirect: 'follow' });
-    if (!res.ok) throw new Error(`thumb fetch ${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    mediaCache.set(url, buf);
+async function readMediaLimited(body) {
+    if (!body) return Buffer.alloc(0);
+    const chunks = [];
+    let total = 0;
+    for await (const chunk of body) {
+        const part = Buffer.from(chunk);
+        total += part.length;
+        if (total > MAX_MEDIA_DOWNLOAD) {
+            throw new Error('Thumbnail video terlalu besar (maksimal 15 MB).');
+        }
+        chunks.push(part);
+    }
+    return Buffer.concat(chunks, total);
+}
+
+async function loadMedia(rawUrl) {
+    const source = String(rawUrl || '').trim();
+    const cached = getMediaCache(source);
+    if (cached) return cached;
+
+    let target = await assertPublicUrl(source);
+    let response;
+    for (let hop = 0; hop <= 4; hop++) {
+        response = await fetch(target, {
+            redirect: 'manual',
+            signal: AbortSignal.timeout(20_000),
+        });
+        if (response.status >= 300 && response.status < 400 && response.headers.get('location')) {
+            target = await assertPublicUrl(new URL(response.headers.get('location'), target).href);
+            continue;
+        }
+        break;
+    }
+    if (!response || (response.status >= 300 && response.status < 400)) {
+        throw new Error('Terlalu banyak redirect saat mengambil thumbnail.');
+    }
+    if (!response.ok) throw new Error(`thumb fetch ${response.status}`);
+    const declared = Number(response.headers.get('content-length') || 0);
+    if (declared > MAX_MEDIA_DOWNLOAD) {
+        await response.body?.cancel().catch(() => {});
+        throw new Error('Thumbnail video terlalu besar (maksimal 15 MB).');
+    }
+    const buf = await readMediaLimited(response.body);
+    setMediaCache(source, buf);
     return buf;
 }
 
@@ -273,9 +344,20 @@ function buildBizNodes(jid) {
 }
 
 const cardThumbCache = new Map();
+const MAX_CARD_THUMB_CACHE = 8 * 1024 * 1024;
+let cardThumbCacheBytes = 0;
 
 export async function getCardThumb(url, width = 320) {
-    if (cardThumbCache.has(url)) return cardThumbCache.get(url);
+    const cached = cardThumbCache.get(url);
+    if (cached && Date.now() - cached.time < MEDIA_CACHE_TTL) {
+        cardThumbCache.delete(url);
+        cardThumbCache.set(url, cached);
+        return cached.buffer;
+    }
+    if (cached) {
+        cardThumbCache.delete(url);
+        cardThumbCacheBytes -= cached.buffer.length;
+    }
     const source = await loadMedia(url);
     const jpeg = await runFfmpegTempFile(source, {
         inExt: 'src',
@@ -285,7 +367,19 @@ export async function getCardThumb(url, width = 320) {
             .frames(1)
             .outputOptions(['-vf', `scale=${width}:-2`, '-q:v', '6']),
     });
-    cardThumbCache.set(url, jpeg);
+    if (jpeg.length <= 2 * 1024 * 1024) {
+        const old = cardThumbCache.get(url);
+        if (old) cardThumbCacheBytes -= old.buffer.length;
+        cardThumbCache.delete(url);
+        while (cardThumbCache.size && cardThumbCacheBytes + jpeg.length > MAX_CARD_THUMB_CACHE) {
+            const firstKey = cardThumbCache.keys().next().value;
+            const first = cardThumbCache.get(firstKey);
+            cardThumbCache.delete(firstKey);
+            cardThumbCacheBytes -= first.buffer.length;
+        }
+        cardThumbCache.set(url, { buffer: jpeg, time: Date.now() });
+        cardThumbCacheBytes += jpeg.length;
+    }
     return jpeg;
 }
 

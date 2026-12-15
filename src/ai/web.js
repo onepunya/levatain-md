@@ -50,6 +50,12 @@ export function isPrivateIp(ip) {
         if (addr === '::' || addr === '::1') return true;
         const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(addr);
         if (mapped) return isPrivateIp(mapped[1]);
+        const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(addr);
+        if (mappedHex) {
+            const high = parseInt(mappedHex[1], 16);
+            const low = parseInt(mappedHex[2], 16);
+            return isPrivateIp(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`);
+        }
         return /^(fc|fd|fe[89ab])/.test(addr) || addr.startsWith('ff');
     }
     return true;

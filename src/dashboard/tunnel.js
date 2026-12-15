@@ -16,6 +16,7 @@ let installing = false;
 let restartTimer = null;
 let restartAttempt = 0;
 let targetPort = null;
+let stopping = false;
 
 function archAsset() {
     const a = process.arch;
@@ -130,7 +131,7 @@ function ingest(chunk) {
 }
 
 function scheduleRestart() {
-    if (restartTimer) return;
+    if (stopping || restartTimer) return;
     const delay = Math.min(60_000, 5_000 * Math.max(1, restartAttempt));
     restartAttempt += 1;
     restartTimer = setTimeout(() => {
@@ -154,9 +155,10 @@ export function getTunnelUrl() {
 }
 
 export async function startCloudflaredTunnel(port, { force = false } = {}) {
+    stopping = false;
     const enabled = config.tunnel.enabled;
     if (!enabled) {
-        logger.info('Cloudflare tunnel disabled (CLOUDFLARE_TUNNEL=false)');
+        logger.info('Cloudflare tunnel disabled. Set CLOUDFLARE_TUNNEL=true and DASHBOARD_PASSWORD to enable protected remote access.');
         return;
     }
 
@@ -177,6 +179,10 @@ export async function startCloudflaredTunnel(port, { force = false } = {}) {
     let bin;
     try {
         bin = await ensureBinary();
+        if (stopping) {
+            starting = false;
+            return;
+        }
     } catch (e) {
         starting = false;
         lastError = e.message;
@@ -214,11 +220,13 @@ export async function startCloudflaredTunnel(port, { force = false } = {}) {
         logger.warn(`Tunnel exited code=${code} signal=${signal || '-'}`);
         child = null;
         tunnelUrl = null;
-        scheduleRestart();
+        if (!stopping) scheduleRestart();
     });
 }
 
 export function stopCloudflaredTunnel() {
+    stopping = true;
+    targetPort = null;
     if (restartTimer) {
         clearTimeout(restartTimer);
         restartTimer = null;

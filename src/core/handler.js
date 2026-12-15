@@ -16,7 +16,16 @@ const execPromise = promisify(exec);
 
 const PREFIX_PATTERN = /^[°•π÷×¶∆£¢€¥®™+✓_=|~!?@#$%^&.©^<>:;\\/(){}\[\]\-,]/;
 const BAN_NOTICE_TTL = 10 * 60_000;
+const MAX_BAN_NOTICES = 5000;
 const banNoticeCooldown = new Map();
+const maskIdentity = (value) => {
+    const text = String(value || '');
+    const at = text.indexOf('@');
+    const local = at < 0 ? text : text.slice(0, at);
+    const server = at < 0 ? '' : text.slice(at);
+    const masked = local.replace(/\d(?=\d{4})/g, '•');
+    return `${masked || '(hidden)'}${server}`;
+};
 const LANG_CHOICES = { lang_en: 'en', lang_id: 'id' };
 
 function extractText(m, waMsg) {
@@ -48,6 +57,15 @@ async function passesGates(sock, { db, from, body, raw, primaryId, isCmd, isGrou
     if (db.users[primaryId]?.banned && !isOwner) {
         const last = banNoticeCooldown.get(primaryId) || 0;
         if (isCmd && Date.now() - last > BAN_NOTICE_TTL) {
+            if (banNoticeCooldown.size >= MAX_BAN_NOTICES) {
+                const now = Date.now();
+                for (const [id, time] of banNoticeCooldown) {
+                    if (now - time > BAN_NOTICE_TTL) banNoticeCooldown.delete(id);
+                }
+                while (banNoticeCooldown.size >= MAX_BAN_NOTICES) {
+                    banNoticeCooldown.delete(banNoticeCooldown.keys().next().value);
+                }
+            }
             banNoticeCooldown.set(primaryId, Date.now());
             await sock.sendMessage(from, { text: msg('sys.banned') });
         }
@@ -177,7 +195,7 @@ export async function handler(sock, m) {
     const { groupMetadata, participants, adminEntries, admins } = await loadGroupState(sock, from, isGroup);
     const { isOwner, isAdmin, isBotAdmin } = resolvePermissions({ senderIds, botNumber, adminEntries, isGroup });
 
-    logger.debug(`[owner-check] primaryId=${primaryId} lid=${lid} jid=${jid} senderIds=${JSON.stringify(senderIds)} global.owner=${global.owner} global.ownerLid=${global.ownerLid || '(not resolved yet)'} → isOwner=${isOwner}`);
+    logger.debug(`[owner-check] primaryId=${maskIdentity(primaryId)} lid=${maskIdentity(lid)} jid=${maskIdentity(jid)} senderIds=${JSON.stringify(senderIds.map(maskIdentity))} global.owner=${maskIdentity(global.owner)} global.ownerLid=${maskIdentity(global.ownerLid)} → isOwner=${isOwner}`);
 
     if (!await passesGates(sock, { db, from, body, raw, primaryId, isCmd, isGroup, isOwner, isAdmin })) return;
 

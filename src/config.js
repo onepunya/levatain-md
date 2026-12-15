@@ -45,6 +45,12 @@ const plan = (key, label, limit, days = 0, price = 0) => ({
 
 const botName = text('BOT_NAME', 'Levatain-MD');
 const persona = text('BOT_PERSONA', 'Levatain');
+const pairingNumber = required('PAIRING_NUMBER').replace(/\D/g, '');
+if (pairingNumber.length < 8 || pairingNumber.length > 15) {
+    console.error('[config] PAIRING_NUMBER harus berisi 8–15 digit termasuk kode negara.');
+    process.exit(1);
+}
+const dashboardPassword = text('DASHBOARD_PASSWORD');
 
 export const config = {
     bot: {
@@ -59,7 +65,11 @@ export const config = {
         thumb: process.env.BOT_THUMB || 'https://raw.githubusercontent.com/onepunya/animes/refs/heads/main/watermark-removed-47041.png',
     },
 
-    pairingNumber: required('PAIRING_NUMBER').replace(/\D/g, ''),
+    pairingNumber,
+    pairingCodeLabel: text('PAIRING_CODE_LABEL', 'PAIRING CODE'),
+    pairingCodeSeparator: process.env.PAIRING_CODE_SEPARATOR ?? '-',
+    pairingCodeGroupSize: Math.max(1, Math.min(8, Math.floor(num('PAIRING_CODE_GROUP_SIZE', 4)) || 4)),
+    pairingCodeDelayMs: Math.max(500, Math.min(15_000, Math.floor(num('PAIRING_CODE_DELAY_MS', 3000)) || 3000)),
 
     owner: {
         number: process.env.OWNER_NUMBER || '',
@@ -99,7 +109,7 @@ export const config = {
     },
 
     browser: {
-        firecrawlKey: text('FIRECRAWL_API_URL', 'fc-d8c3b8ee89534108a7fe2e00c2898755'),
+        firecrawlKey: text('FIRECRAWL_API_KEY'),
         firecrawlUrl: text('FIRECRAWL_API_URL', 'https://api.firecrawl.dev/v2'),
         chromiumPath: text('CHROMIUM_PATH'),
         remoteUrl: text('BROWSER_REMOTE_URL'),
@@ -112,9 +122,17 @@ export const config = {
         ttlMin: Math.max(1, num('SITE_TTL_MIN', 60) || 60),
     },
 
+    dashboard: {
+        username: text('DASHBOARD_USER', 'admin'),
+        password: dashboardPassword,
+        public: flag('DASHBOARD_PUBLIC', false),
+        logChatContent: flag('LOG_CHAT_CONTENT', false),
+        aiProgress: flag('AI_PROGRESS', true),
+    },
+
     tunnel: {
-        enabled: flag('CLOUDFLARE_TUNNEL') && flag('TUNNEL_ENABLED'),
-        download: flag('CLOUDFLARE_TUNNEL_DOWNLOAD'),
+        enabled: flag('CLOUDFLARE_TUNNEL', false) && flag('TUNNEL_ENABLED', true) && Boolean(dashboardPassword),
+        download: flag('CLOUDFLARE_TUNNEL_DOWNLOAD', true),
     },
 
     geminiPushId: text('GEMINI_PUSH_ID', 'feeds/mcudyrk2a4khkz'),

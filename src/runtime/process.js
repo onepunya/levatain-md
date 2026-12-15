@@ -1,17 +1,28 @@
 import { logger } from '../util/index.js';
 import { flushDb } from '../storage/db.js';
+import { stopCloudflaredTunnel } from '../dashboard/tunnel.js';
 
-async function shutdown() {
+let shuttingDown = false;
+
+async function shutdown(exitCode = 0) {
+    if (shuttingDown) return;
+    shuttingDown = true;
     const timeout = new Promise((resolve) => setTimeout(resolve, 8000));
     try { await Promise.race([flushDb(), timeout]); } catch {}
-    process.exit(0);
+    try { global.sock?.end?.(); } catch {}
+    try { global.dashboardServer?.close?.(); } catch {}
+    try { stopCloudflaredTunnel(); } catch {}
+    process.exit(exitCode);
 }
 
 export function guardProcess() {
-    setInterval(() => {}, 1 << 30);
-
-    process.on('SIGINT', shutdown);
-    process.on('SIGTERM', shutdown);
-    process.on('uncaughtException', (e) => logger.error(`[uncaughtException] ${e.message}`));
-    process.on('unhandledRejection', (r) => logger.error(`[unhandledRejection] ${r}`));
+    process.on('SIGINT', () => shutdown(0));
+    process.on('SIGTERM', () => shutdown(0));
+    process.on('uncaughtException', (e) => {
+        logger.error(`[uncaughtException] ${e?.stack || e?.message || e}`);
+        shutdown(1);
+    });
+    process.on('unhandledRejection', (reason) => {
+        logger.error(`[unhandledRejection] ${reason?.stack || reason?.message || reason}`);
+    });
 }

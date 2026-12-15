@@ -15,11 +15,6 @@ const clip = (text, max) => {
     return s.length > max ? `${s.slice(0, max)}…` : s;
 };
 
-const stepLabel = (command, args) => {
-    const first = String(args || '').split('\n')[0].trim();
-    return `$ ${command}${first ? ` ${clip(first, 60)}` : ''}`;
-};
-
 const CONTINUE_NOTE = 'Next: call ONE more tool if you still need info (or batch several independent read-only tools with "tools":[{"command":"","args":""},...] in a single response), or give the final answer with command="chat" and the full answer in "message" (the user cannot see raw tool output, so include what matters).';
 const LIMIT_NOTE = 'TOOL LIMIT REACHED. Do not call any more tools. Give the final answer now with command="chat": say what was done, what was found, and what is still unfinished.';
 const TAINT_NOTE = 'Blocked: untrusted web content was already read in this run, so tools that change files, run code, post data or schedule tasks are disabled until the owner sends a new message. Finish with what you have, or tell the owner what you would do next.';
@@ -65,7 +60,6 @@ export async function runAgentLoop({ intent, text, history, userCtx, toolCtx = {
     const scratch = [];
     const steps = [];
     const seen = new Map();
-    const log = [];
     const deadline = Date.now() + timeoutMs;
     const runCtx = { ...toolCtx, isOwner, lang: userCtx?.lang || toolCtx.lang, llm: true, tainted: false };
     let lastOutput = '';
@@ -122,8 +116,12 @@ export async function runAgentLoop({ intent, text, history, userCtx, toolCtx = {
         }
 
         const batch = calls.slice(0, remaining);
-        batch.forEach(c => log.push(stepLabel(c.command, c.args)));
-        await notify(log.join('\n'));
+        await notify({
+            phase: 'running',
+            steps: [...steps],
+            pending: batch.map(c => ({ command: c.command, args: redactSecrets(c.args) })),
+            maxSteps,
+        });
 
         const parallel = batch.length > 1 && batch.every(c => getToolFlags(c.command).parallelSafe);
         let outs = [];
@@ -144,8 +142,9 @@ export async function runAgentLoop({ intent, text, history, userCtx, toolCtx = {
             }
         }
 
-        for (const o of outs) steps.push({ command: o.command, args: o.args, ok: o.ok });
+        for (const o of outs) steps.push({ command: o.command, args: redactSecrets(o.args), ok: o.ok });
         lastOutput = outs[outs.length - 1].output;
+        await notify({ phase: 'updated', steps: [...steps], pending: [], maxSteps });
 
         scratch.push({
             role: 'assistant',
@@ -170,6 +169,7 @@ export async function runAgentLoop({ intent, text, history, userCtx, toolCtx = {
     }
 
     if (Array.isArray(result.tools) && result.tools.length) result = { ...result, tools: [] };
+    if (steps.length) await notify({ phase: 'done', steps: [...steps], pending: [], maxSteps });
 
     return { result, steps, tainted: runCtx.tainted };
 }
