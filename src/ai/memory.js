@@ -43,7 +43,7 @@ const save = () => {
     }, 2000);
 };
 
-const POLLUTED_RE = /^⚠️|gemini menolak|gemini refused|filter (keamanan|pengaman)|sistem keamanan|safety (system|filters?)|can't generate a response|flagged this request|tidak dapat memproses|tidak diprogram|hanya menghasilkan teks|pembatasan sistem|can't process|only generate text/i;
+const POLLUTED_RE = /^⚠️|gemini menolak|gemini refused|ai menolak|the ai refused|filter (keamanan|pengaman)|sistem keamanan|safety (system|filters?)|can't generate a response|flagged this request|tidak dapat memproses|tidak diprogram|hanya menghasilkan teks|pembatasan sistem|can't process|only generate text/i;
 
 export const cleanHistory = (history = []) => {
     const out = [];

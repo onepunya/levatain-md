@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { sleep, uploadToUrl } from '../util/utils.js';
 import { curlRequest } from './http.js';
 import { ytHandler } from './youtube.js';
+import { generateTechgrapple } from './techgrapple.js';
 
 const fluxRetry = async (fn, max = 2) => {
     try {
@@ -45,7 +46,14 @@ export const mediaApi = {
             logger.warn(`[imagine] Translate failed, using original prompt: ${e.message}`);
         }
 
-        const buffer = await generateFlux(txtz);
+        let buffer;
+        try {
+            buffer = await generateTechgrapple(txtz);
+            if (buffer.length < 1000) throw new Error('Hasil terlalu kecil');
+        } catch (e) {
+            logger.warn(`[imagine] Techgrapple gagal, fallback ke Pollinations: ${e.message}`);
+            buffer = await generateFlux(txtz);
+        }
         if (!Buffer.isBuffer(buffer) || buffer.length < 1000) {
             throw new Error('Gambar hasil generate invalid.');
         }

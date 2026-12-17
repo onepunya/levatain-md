@@ -3,6 +3,15 @@
 Format based on [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
+### Added (DeepSeek as primary LLM)
+- DeepSeek is now the primary agent model; Gemini (cookie, then API key) is the fallback. Order: `DEEPSEEK_TOKEN` -> `DEEPSEEK_API_KEY` -> `GEMINI_COOKIE` -> `GEMINI_API_KEY`.
+- `src/api/deepseek-web.js` (web session, SSE parser, optional official API) and `src/api/deepseek-pow.js` (DeepSeekHashV1 proof-of-work in pure JS, no WASM; checked against real captured challenges).
+- Multiple DeepSeek accounts (`DEEPSEEK_TOKEN_1.._5`, each with its own cookie/device id/fingerprint): used in turn, and a rejected account fails over to the next one before Gemini is tried.
+- Optional `DEEPSEEK_HIF_DLIQ_n` / `DEEPSEEK_HIF_LEIM_n`: the `x-hif-*` headers the newest DeepSeek web build sends on `/chat/completion`.
+- Circuit breaker: a failing provider is skipped for 1 min (30 min when credentials are rejected). A refusal from one provider is retried on the next one.
+- Image requests skip DeepSeek (web upload is OCR only) and go to Gemini.
+- `npm run test:deepseek`: offline tests for PoW, SSE parsing and the fallback chain.
+
 ### Added (plugin tester)
 - `.testplugin` / `npm run test:plugins`: runs every plugin with real input from `test/plugin-inputs.json` through a capture socket and reports pass, warning, fail or skipped per command. Catches error replies, empty results, media that is really HTML/JSON, dead media URLs, wrong media type and timeouts.
 - Sample image/audio/video/sticker inputs are generated automatically (override via `test/fixtures/`). URL-based plugins stay skipped until a real URL is filled in.

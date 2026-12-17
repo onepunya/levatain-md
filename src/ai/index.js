@@ -91,15 +91,33 @@ export async function handleAI(sock, m, ctx) {
             const data = typeof payload === 'string' ? { phase: 'running', steps: [], pending: [] } : (payload || {});
             const steps = Array.isArray(data.steps) ? data.steps : [];
             const pending = Array.isArray(data.pending) ? data.pending : [];
-            const completedLines = steps.map((step) => `${step.ok ? '✅' : '⚠️'} ${step.command}`);
-            const pendingLines = pending.map((step) => `⏳ ${step.command}`);
+            const toolIcons = {
+                readfile: '📖', read_file: '📖', edit_file: '📝', editfile: '📝', patch_file: '📝',
+                writefile: '📄', write_file: '📄', deletefile: '🗑️', delete_file: '🗑️',
+                listdir: '📁', list_dir: '📁', search_in_files: '🔎', exec: '💻', sh: '💻', term: '💻',
+                sandbox_exec: '🧪', httpget: '🌐', http_get: '🌐', http_post: '📡',
+                sandbox_read: '📖', sandbox_write: '✍️', sandbox_list: '📂',
+            };
+            const completedLines = steps.map((step) => {
+                const name = String(step.command || '').toLowerCase();
+                const icon = toolIcons[name] || '🔧';
+                const status = step.ok ? '🟢' : '🔴';
+                return `${status} ${icon} *${step.command}*${step.detail ? `\n   └ ${step.detail}` : ''}`;
+            });
+            const pendingLines = pending.map((step) => {
+                const name = String(step.command || '').toLowerCase();
+                return `🟡 ${toolIcons[name] || '🔧'} *${step.command}* — menunggu hasil`;
+            });
+            const successCount = steps.filter(step => step.ok).length;
+            const failedCount = steps.length - successCount;
+            const summary = `${successCount} berhasil${failedCount ? ` · ${failedCount} gagal` : ''}`;
             let text;
             if (data.phase === 'running') {
-                text = `🧠 *${config.bot.persona} sedang bekerja...*\n\n${[...completedLines, ...pendingLines].join('\n')}`;
+                text = `🧠 *${config.bot.persona} sedang bekerja...*\n${summary}\n\n${[...completedLines, ...pendingLines].join('\n')}`;
             } else if (data.phase === 'updated') {
-                text = `🧠 *${config.bot.persona} sedang bekerja...*\n\n${completedLines.join('\n')}`;
+                text = `🧠 *${config.bot.persona} sedang bekerja...*\n${summary}\n\n${completedLines.join('\n')}`;
             } else {
-                text = `✅ *${config.bot.persona} selesai* · ${steps.length} langkah\n\n${completedLines.join('\n')}`;
+                text = `${failedCount ? '⚠️' : '✅'} *${config.bot.persona} selesai* · ${steps.length} langkah (${summary})\n\n${completedLines.join('\n')}`;
             }
             try {
                 if (!progressKey) {

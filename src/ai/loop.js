@@ -34,6 +34,29 @@ const isRefusal = (result) => {
     return REFUSAL_RE.test(text);
 };
 
+const describeToolStep = (command, args, output, ok) => {
+    const name = String(command || '').toLowerCase();
+    const raw = String(args || '').trim();
+    const firstLine = raw.split(/\r?\n/, 1)[0].trim();
+    const firstArg = firstLine.split(/\s+/, 1)[0];
+
+    if (name === 'readfile') return firstArg ? `File dibaca: ${firstArg}` : 'Membaca file';
+    if (name === 'edit_file' || name === 'editfile' || name === 'patch_file') return firstArg ? `File diedit: ${firstArg}` : 'Mengedit file';
+    if (name === 'writefile' || name === 'write_file') return firstArg ? `File dibuat/ditulis: ${firstArg}` : 'Menulis file';
+    if (name === 'deletefile' || name === 'delete_file' || name === 'rmfile') return firstArg ? `Target dihapus: ${firstArg}` : 'Menghapus file';
+    if (name === 'listdir' || name === 'lsdir' || name === 'list_dir') return `Folder: ${firstArg || '.'}`;
+    if (name === 'exec' || name === 'sh' || name === 'term' || name === 'sandbox_exec') {
+        const install = /\b(npm\s+(?:i|install)|pnpm\s+add|yarn\s+add|bun\s+add)\b\s*([^;&|]*)/i.exec(raw);
+        if (install) {
+            const packages = install[2].trim().split(/\s+/).filter(x => x && !x.startsWith('-'));
+            const packageText = packages.length ? packages.join(', ') : 'dependensi dari package.json';
+            return `${ok ? 'Berhasil dipasang' : 'Instalasi gagal'}: ${packageText}`;
+        }
+        return `Perintah: ${clip(raw, 110)}`;
+    }
+    return '';
+};
+
 const usableTool = (name, isOwner) => {
     const tool = getAgentTool(name);
     return !!tool && (!tool.ownerOnly || isOwner);
@@ -142,7 +165,7 @@ export async function runAgentLoop({ intent, text, history, userCtx, toolCtx = {
             }
         }
 
-        for (const o of outs) steps.push({ command: o.command, args: redactSecrets(o.args), ok: o.ok });
+        for (const o of outs) steps.push({ command: o.command, args: redactSecrets(o.args), ok: o.ok, detail: redactSecrets(describeToolStep(o.command, o.args, o.output, o.ok)) });
         lastOutput = outs[outs.length - 1].output;
         await notify({ phase: 'updated', steps: [...steps], pending: [], maxSteps });
 

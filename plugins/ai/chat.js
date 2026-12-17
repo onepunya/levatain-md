@@ -36,7 +36,7 @@ export default plugin('ai', 'tanya')
 
             await reply(response);
         } catch (e) {
-            if (e.refused) return reply('⚠️ Gemini menolak menjawab pesan ini. Coba persingkat atau ubah kalimatnya.');
+            if (e.refused) return reply('⚠️ AI menolak menjawab pesan ini. Coba persingkat atau ubah kalimatnya.');
             await reply(msg('fail.generic', { msg: e.message }));
         }
     });

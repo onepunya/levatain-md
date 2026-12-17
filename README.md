@@ -70,7 +70,8 @@ Open `.env` and fill in at minimum:
 - `PAIRING_NUMBER` — the WA number you want to turn into the bot (format `628xxxxxxxxxx`, no `+`)
 - `DASHBOARD_PASSWORD` — set a strong password before enabling remote dashboard access or Cloudflare Tunnel. Without it, the dashboard only listens on localhost and the tunnel stays disabled.
 - `OWNER_NUMBER` — your WA number as the owner
-- `GEMINI_COOKIE` — Gemini is the only LLM used by the bot (session cookie from gemini.google.com, see the comments in `.env.example`)
+- `DEEPSEEK_TOKEN_1` (and `DEEPSEEK_TOKEN_2` … up to `_5`) — DeepSeek is the primary LLM; several accounts are used in turn and fail over to each other (bearer token from chat.deepseek.com, see the comments in `.env.example`)
+- `GEMINI_COOKIE` / `GEMINI_API_KEY` — Gemini is the fallback LLM (used when DeepSeek fails, and for messages with images)
 
 - `BOT_THUMB` — (optional) menu thumbnail. Accepts an image URL (`.png/.jpg`) **or** a video URL (`.mp4/.mov/.webm`). A video is sent as a looping GIF-style clip. Keep it small (under ~2 MB, no audio) so WhatsApp auto-downloads it; the recipient's *Auto-download → Video* setting also has to be on, otherwise they see a download button.
 
@@ -82,7 +83,8 @@ All the keys below go in the `.env` file (not `.env.example`), one line per vari
 
 | Key used for | Env var | How to get it |
 |---|---|---|
-| AI chat & intent engine (Gemini, the only LLM) | `GEMINI_COOKIE` | Open gemini.google.com in a browser → DevTools → Network → any request → copy the `cookie` header. |
+| AI chat & intent engine (primary: DeepSeek) | `DEEPSEEK_TOKEN_1`, `DEEPSEEK_TOKEN_2` | Open chat.deepseek.com → DevTools → Network → any `/api/v0/...` request → copy the value after `Bearer ` in the `authorization` header. Optional: `DEEPSEEK_COOKIE_n` (the `cookie` header, only if the log says the request is blocked by the WAF). Optional: `DEEPSEEK_API_KEY` from [platform.deepseek.com](https://platform.deepseek.com/) (official paid API). |
+| AI fallback (Gemini) | `GEMINI_COOKIE` or `GEMINI_API_KEY` | Open gemini.google.com in a browser → DevTools → Network → any request → copy the `cookie` header. Or create a free key at [aistudio.google.com](https://aistudio.google.com/). |
 | Voice note TTS (optional) | `NAGA_API_KEY` | Join the [NagaAI](https://naga.ac/) Discord server → in the bot channel, type `/account key get`. Only used for text-to-speech, not for chat. |
 | Mood/AI stickers (Giphy) | `GIPHY_API_KEY` | Open [developers.giphy.com](https://developers.giphy.com/) → **Create an App** → choose **API** (not SDK) → copy the API Key shown. |
 | `.editimage` / `.aiedit` (Magic Hour) | `MAGICHOUR_KEY_1` through `MAGICHOUR_KEY_3` | Sign up at [magichour.ai](https://magichour.ai/) → go to **Dashboard** → **API Keys** menu → generate a new key. You can fill in more than one for auto-rotation. |
@@ -138,7 +140,7 @@ The dashboard is localhost-only by default. To enable a protected public tunnel,
 ## Running with Docker
 
 ```bash
-cp .env.example .env      # fill PAIRING_NUMBER, OWNER_NUMBER, GEMINI_COOKIE
+cp .env.example .env      # fill PAIRING_NUMBER, OWNER_NUMBER, DEEPSEEK_TOKEN, GEMINI_COOKIE
 docker compose up -d --build
 docker compose logs -f    # the pairing code appears here on first run
 ```
@@ -199,7 +201,9 @@ Levatain's AI is an agent: it can call tools in a loop, several at once when the
 
 Safety: web content is untrusted. After the agent reads the web, file-changing, code-running, posting and scheduling tools are locked for the rest of that run. Regular users have a smaller step budget and an hourly cap.
 
-Setup: set `GEMINI_API_KEY` (free tier) as a fallback for the cookie, and `BOT_TIMEZONE` for reminders.
+Setup: set `DEEPSEEK_TOKEN_1`/`_2` (primary) and `GEMINI_COOKIE` or `GEMINI_API_KEY` (fallback), plus `BOT_TIMEZONE` for reminders.
+
+Provider order: `DEEPSEEK_TOKEN_1..5` (in turn) → `DEEPSEEK_API_KEY` → `GEMINI_COOKIE` → `GEMINI_API_KEY`. A provider that just failed is skipped for a while (30 min for rejected credentials, 1 min otherwise) so replies stay fast. Messages with images go straight to Gemini. Run `npm run test:deepseek` for the offline tests.
 
 ## Plugin Checker
 
@@ -270,7 +274,7 @@ The owner can reload all plugins without restarting the process using the `.relo
 | Issue | Solution |
 |---|---|
 | Bot exits immediately on start | Check that `PAIRING_NUMBER` is filled in `.env` |
-| AI chat / intent engine feature doesn't work | Check that `GEMINI_COOKIE` is filled in and not expired |
+| AI chat / intent engine feature doesn't work | Check `DEEPSEEK_TOKEN_n` (expired?) and the Gemini fallback (`GEMINI_COOKIE` / `GEMINI_API_KEY`). The console logs `[llm] deepseek-web failed (...)` with the reason. |
 | AI doesn't respond in a group | Mention the bot's name / the word `lev`, mention the bot, or reply to a bot message — in groups the AI doesn't auto-respond to every chat |
 | Audio/effect feature errors | Make sure `ffmpeg` is installed on the system, check with `ffmpeg -version` |
 | Session keeps logging out | Delete the `session/` folder, restart the bot, pair again |

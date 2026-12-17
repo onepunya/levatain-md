@@ -28,8 +28,8 @@ export const intentEngine = async (text, history, userCtx, scratch = []) => {
     } catch (e) {
         logger.error(`[engine] ${e.message}`);
         const refusedText = userCtx?.lang === 'id'
-            ? '⚠️ Gemini menolak menjawab pesan ini. Coba persingkat, ubah kalimatnya, atau kirim bagian kodenya saja.'
-            : '⚠️ Gemini refused to answer this message. Try shortening it, rewording, or sending only part of the code.';
+            ? '⚠️ AI menolak menjawab pesan ini. Coba persingkat, ubah kalimatnya, atau kirim bagian kodenya saja.'
+            : '⚠️ The AI refused to answer this message. Try shortening it, rewording, or sending only part of the code.';
         return {
             command: 'chat',
             args: '',

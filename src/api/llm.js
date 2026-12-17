@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { formatLocal, getTimezone } from '../runtime/scheduler.js';
 import { uploadGeminiImage } from './gemini-upload.js';
 import { geminiGenerate } from './gemini-session.js';
+import { deepseekWebGenerate, deepseekApiGenerate } from './deepseek-web.js';
 
 const LLM_TIMEOUT_MS = Math.max(30_000, Number(process.env.LLM_TIMEOUT_MS) || 180_000);
 const isTimeoutError = (e) => e?.name === 'TimeoutError' || e?.name === 'AbortError' || /aborted due to timeout|timed? ?out/i.test(String(e?.message || ''));
@@ -80,6 +81,14 @@ const parseModelJson = (str) => {
 
 const looksLikeBrokenJson = (str) => /```json|\{\s*"(?:command|tools)"\s*:/i.test(String(str || ''));
 
+const flattenPrompt = (messages, system) => {
+    let promptText = system ? `[SYSTEM INSTRUCTIONS]:\n${system}\n\n` : '';
+    messages.forEach(m => {
+        promptText += `[${m.role.toUpperCase()}]: ${m.content}\n`;
+    });
+    return `${promptText}\n[ASSISTANT]:`;
+};
+
 const callGemini = async (messages, system, images = []) => {
     const cookie = config.ai.gemini.cookie;
     if (!cookie) throw new Error("GEMINI_COOKIE is empty in .env");
@@ -88,11 +97,7 @@ const callGemini = async (messages, system, images = []) => {
         if (!img.path) img.path = await uploadGeminiImage(img.buffer, img.filename, cookie);
         files.push([[img.path], img.filename]);
     }
-    let promptText = system ? `[SYSTEM INSTRUCTIONS]:\n${system}\n\n` : '';
-    messages.forEach(m => {
-        promptText += `[${m.role.toUpperCase()}]: ${m.content}\n`;
-    });
-    promptText += "\n[ASSISTANT]:";
+    const promptText = flattenPrompt(messages, system);
 
     const answer = await geminiGenerate({ cookie, promptText, files });
     return stripThinking(answer);
@@ -144,25 +149,65 @@ const callGeminiApi = async (messages, system, images = []) => {
     return stripThinking(text);
 };
 
-const callProvider = async (messages, system, images = []) => {
-    const { cookie, apiKey } = config.ai.gemini;
-    if (cookie) {
+// Urutan provider: akun DeepSeek (utama, bergantian) -> DeepSeek API -> Gemini cookie -> Gemini API (fallback).
+// DeepSeek web hanya OCR untuk gambar, jadi permintaan bergambar langsung ke Gemini.
+let rotation = 0; // akun DeepSeek dipakai bergantian supaya beban terbagi
+const buildChain = (images) => {
+    const { deepseek, gemini } = config.ai;
+    const chain = [];
+    if (!images.length) {
+        const n = deepseek.accounts.length;
+        for (let i = 0; i < n; i++) {
+            const account = deepseek.accounts[(rotation + i) % n];
+            chain.push({ name: account.name, run: (m, s) => deepseekWebGenerate({ account, prompt: flattenPrompt(m, s), timeoutMs: deepseek.timeoutMs }).then(stripThinking) });
+        }
+        if (n > 1) rotation++;
+        if (deepseek.apiKey) chain.push({ name: 'deepseek-api', run: (m, s) => deepseekApiGenerate({ messages: m, system: s, timeoutMs: deepseek.timeoutMs }).then(stripThinking) });
+    }
+    if (gemini.cookie) chain.push({ name: 'gemini-cookie', run: callGemini });
+    if (gemini.apiKey) chain.push({ name: 'gemini-api', run: callGeminiApi });
+    return chain;
+};
+
+// Circuit breaker: provider yang baru gagal dilewati sementara supaya tiap pesan tidak menunggu timeout lagi.
+const downUntil = new Map();
+const AUTH_COOLDOWN_MS = 30 * 60_000;
+const ERROR_COOLDOWN_MS = 60_000;
+
+const callProvider = async (messages, system, images = [], skip = new Set()) => {
+    let chain = buildChain(images);
+    if (!chain.length) throw new Error('No AI provider configured. Set DEEPSEEK_TOKEN_1 / DEEPSEEK_API_KEY or GEMINI_COOKIE / GEMINI_API_KEY in .env');
+    const allowed = chain.filter(p => !skip.has(p.name));
+    if (allowed.length) chain = allowed;
+    const now = Date.now();
+    const healthy = chain.filter(p => (downUntil.get(p.name) || 0) <= now);
+    if (healthy.length) chain = healthy;
+
+    let lastError;
+    for (let i = 0; i < chain.length; i++) {
+        const p = chain[i];
         try {
-            return await callGemini(messages, system, images);
+            const text = await p.run(messages, system, images);
+            downUntil.delete(p.name);
+            return { text, name: p.name };
         } catch (e) {
-            if (!apiKey) throw e;
-            console.warn(`[llm] cookie provider failed (${e.message}), falling back to Gemini API`);
+            lastError = e;
+            downUntil.set(p.name, Date.now() + (e.auth ? AUTH_COOLDOWN_MS : ERROR_COOLDOWN_MS));
+            const next = chain[i + 1];
+            console.warn(`[llm] ${p.name} failed (${e.message})${next ? `, falling back to ${next.name}` : ''}`);
+            if (e.refused && !next) throw e;
         }
     }
-    if (apiKey) return callGeminiApi(messages, system, images);
-    throw new Error('No AI provider configured. Set GEMINI_COOKIE or GEMINI_API_KEY in .env');
+    throw lastError;
 };
 
 const chatAI = async (messages, system = '', images = []) => {
+    const skip = new Set();
     let last;
     for (let attempt = 0; attempt < 2; attempt++) {
+        let res;
         try {
-            last = await callProvider(messages, system, images);
+            res = await callProvider(messages, system, images, skip);
         } catch (e) {
             if (isTimeoutError(e) && attempt === 0) {
                 console.warn(`[llm] timeout, retrying once: ${e.message}`);
@@ -171,7 +216,9 @@ const chatAI = async (messages, system = '', images = []) => {
             }
             throw e;
         }
+        last = res.text;
         if (!isRefusal(last)) return last;
+        skip.add(res.name);
     }
     const err = new Error('AI refused to answer.');
     err.refused = true;

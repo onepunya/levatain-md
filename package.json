@@ -25,7 +25,8 @@
     "dev": "node --watch index.js",
     "check": "node scripts/check-plugins.js",
     "test:plugins": "node scripts/test-plugins.js",
-    "check:imports": "node scripts/check-imports.js"
+    "check:imports": "node scripts/check-imports.js",
+    "test:deepseek": "node scripts/test-deepseek.js"
   },
   "overrides": {
     "sharp": "$sharp"

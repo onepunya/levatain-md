@@ -1,0 +1,76 @@
+event: ready
+data: {"request_message_id":7,"response_message_id":8,"model_type":"default"}
+
+event: update_session
+data: {"updated_at":1797414733.801622}
+
+data: {"v":{"response":{"message_id":8,"parent_id":7,"model":"","role":"ASSISTANT","thinking_enabled":false,"status":"WIP","accumulated_token_usage":1275,"search_enabled":true,"fragments":[{"id":2,"type":"RESPONSE","content":"S","references":[],"stage_id":1}],"conversation_mode":"DEFAULT","search_triggered":false}}}
+
+data: {"p":"response/fragments/-1/content","o":"APPEND","v":"aya"}
+
+data: {"v":" baik"}
+
+data: {"v":"-b"}
+
+data: {"v":"a"}
+
+data: {"v":"ik"}
+
+data: {"v":" saja"}
+
+data: {"v":","}
+
+data: {"v":" ter"}
+
+data: {"v":"ima"}
+
+data: {"v":" kas"}
+
+data: {"v":"ih"}
+
+data: {"v":"!"}
+
+data: {"v":" 😊"}
+
+data: {"v":"\n\n"}
+
+data: {"v":"K"}
+
+data: {"v":"amu"}
+
+data: {"v":" lagi"}
+
+data: {"v":" ng"}
+
+data: {"v":"ap"}
+
+data: {"v":"ain"}
+
+data: {"v":"?"}
+
+data: {"v":" Ada"}
+
+data: {"v":" yang"}
+
+data: {"v":" bisa"}
+
+data: {"v":" saya"}
+
+data: {"v":" b"}
+
+data: {"v":"antu"}
+
+data: {"v":"?"}
+
+data: {"p":"response","o":"BATCH","v":[{"p":"accumulated_token_usage","v":1327},{"p":"quasi_status","v":"FINISHED"},{"p":"usage_breakdown","v":{"title":"Kuota terpakai","cost":[{"value":"$0.000086712","currency":"USD"}]}}]}
+
+event: update_chat_status
+data: {"generated_at":1797414734.191,"mute":null,"quotas":[]}
+
+data: {"p":"response/status","o":"SET","v":"FINISHED"}
+
+event: update_session
+data: {"updated_at":1797414734.1969}
+
+event: close
+data: {"click_behavior":"none","auto_resume":false}

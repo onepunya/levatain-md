@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import 'dotenv/config';
 
 function required(name) {
@@ -52,6 +53,29 @@ if (pairingNumber.length < 8 || pairingNumber.length > 15) {
 }
 const dashboardPassword = text('DASHBOARD_PASSWORD');
 
+// Akun DeepSeek web: DEEPSEEK_TOKEN_1.._5 (atau DEEPSEEK_TOKEN untuk akun pertama), lengkap dengan
+// DEEPSEEK_COOKIE_n / DEEPSEEK_DEVICE_ID_n / DEEPSEEK_SHUMEI_ID_n dari browser akun itu.
+function deepseekAccounts() {
+    const pick = (name, suffix) => process.env[name + suffix] || (suffix === '' ? process.env[`${name}_1`] : suffix === '_1' ? process.env[name] : '') || '';
+    const accounts = [];
+    const seen = new Set();
+    for (const suffix of ['', '_1', '_2', '_3', '_4', '_5']) {
+        const token = pick('DEEPSEEK_TOKEN', suffix).trim();
+        if (!token || seen.has(token)) continue;
+        seen.add(token);
+        accounts.push({
+            name: `deepseek-web-${accounts.length + 1}`,
+            token,
+            cookie: pick('DEEPSEEK_COOKIE', suffix).trim(),
+            deviceId: pick('DEEPSEEK_DEVICE_ID', suffix).trim() || randomUUID(),
+            shumeiId: pick('DEEPSEEK_SHUMEI_ID', suffix).trim(),
+            hifDliq: pick('DEEPSEEK_HIF_DLIQ', suffix).trim(),
+            hifLeim: pick('DEEPSEEK_HIF_LEIM', suffix).trim(),
+        });
+    }
+    return accounts;
+}
+
 export const config = {
     bot: {
         name: botName,
@@ -77,6 +101,16 @@ export const config = {
     },
 
     ai: {
+        deepseek: {
+            accounts: deepseekAccounts(),
+            apiKey: process.env.DEEPSEEK_API_KEY || '',
+            apiBase: process.env.DEEPSEEK_API_BASE || 'https://api.deepseek.com',
+            apiModel: process.env.DEEPSEEK_API_MODEL || 'deepseek-chat',
+            thinking: process.env.DEEPSEEK_THINKING === 'true',
+            search: process.env.DEEPSEEK_SEARCH === 'true',
+            deleteSession: process.env.DEEPSEEK_DELETE_SESSION !== 'false',
+            timeoutMs: Math.max(15_000, Number(process.env.DEEPSEEK_TIMEOUT_MS) || 90_000),
+        },
         gemini: {
             cookie: process.env.GEMINI_COOKIE || '',
             apiKey: process.env.GEMINI_API_KEY || '',
@@ -175,6 +209,9 @@ export const config = {
 
 config.dashboardPortSource = resolveDashboardPort._source || 'default';
 
-if (!config.ai.gemini.cookie && !config.ai.gemini.apiKey) {
-    console.warn('[config] Warning: GEMINI_COOKIE and GEMINI_API_KEY are both empty, the AI chat feature will not work.');
+const { deepseek: ds, gemini: gm } = config.ai;
+if (!ds.accounts.length && !ds.apiKey && !gm.cookie && !gm.apiKey) {
+    console.warn('[config] Warning: DEEPSEEK_TOKEN_1, DEEPSEEK_API_KEY, GEMINI_COOKIE and GEMINI_API_KEY are all empty, the AI chat feature will not work.');
+} else if (!gm.cookie && !gm.apiKey) {
+    console.warn('[config] Warning: no Gemini fallback configured (GEMINI_COOKIE / GEMINI_API_KEY); image requests and DeepSeek outages will fail.');
 }

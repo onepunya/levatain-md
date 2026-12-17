@@ -33,7 +33,7 @@ export default plugin('tr', 'terjemah', 'translate')
         await typing();
         try {
             const result = await api.translate(text, target);
-            return reply(`${result}\n\n_→ ${target} · Gemini_`);
+            return reply(`${result}\n\n_→ ${target} · AI_`);
         } catch (e) {
             return reply(msg('fail.generic', { msg: e.message }));
         }

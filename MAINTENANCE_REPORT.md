@@ -78,3 +78,10 @@ npm start
 Sebelum mengaktifkan dashboard/tunnel, isi `DASHBOARD_PASSWORD` dengan password acak yang kuat. Jangan commit `.env`.
 
 **Penting:** arsip sumber yang dikirim berisi file `.env`. Karena file itu pernah dibagikan, cabut atau rotasi token/API key/cookie di dalamnya, terutama sesi Gemini dan token layanan eksternal, lalu buat `.env` baru dari `.env.example`.
+
+
+## Pembaruan tampilan aktivitas AI (15 Desember 2026)
+
+- `src/ai/loop.js`: setiap langkah tool kini menyimpan keterangan yang aman dan relevan, seperti path file yang dibaca/diedit/dibuat/dihapus serta paket yang diminta pada perintah instalasi. Keterangan instalasi menyebut berhasil/gagal berdasarkan hasil eksekusi tool, bukan sekadar karena perintah dipanggil.
+- `src/ai/index.js`: tampilan progres WhatsApp kini memakai ikon berbeda untuk jenis tool, ikon status hijau hanya untuk langkah yang berhasil, merah untuk gagal, dan kuning untuk proses yang masih berjalan. Ringkasan juga menghitung jumlah berhasil/gagal.
+- Tool yang bukan operasi file atau instalasi tetap menampilkan nama tool dan tidak mengarang detail yang tidak tersedia.
