@@ -231,26 +231,6 @@ const _tmpfiles = async (buffer, mime) => {
     return json.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
 };
 
-const _lunara = async (buffer, mime) => {
-    const ext = _getExt(mime);
-    const form = new FormData();
-    form.append('file', new Blob([buffer], { type: mime }), `upload.${ext}`);
-    const res = await _withTimeout(fetch('https://lunara.softbotz.my.id/upload', {
-        method: 'POST',
-        body: form,
-    }), 20000);
-    const rawText = await res.text();
-    let url = '';
-    try {
-        const parsed = JSON.parse(rawText);
-        url = parsed?.file_url || parsed?.url || parsed?.data?.url || parsed?.link || parsed?.fileUrl || '';
-    } catch {
-        url = rawText.trim();
-    }
-    if (!/^https?:\/\//i.test(url)) throw new Error(rawText.slice(0, 80) || 'lunara: invalid url');
-    return url.trim();
-};
-
 const _0x0st = async (buffer, mime) => {
     const form = new FormData();
     form.append('file', new Blob([buffer], { type: mime }), `upload.${_getExt(mime)}`);
@@ -267,7 +247,6 @@ const _0x0st = async (buffer, mime) => {
 export const uploadToUrl = async (buffer, mimetype = 'application/octet-stream') => {
     const safeMime = (typeof mimetype === 'string' && mimetype.trim()) ? mimetype.trim() : 'application/octet-stream';
     const services = [
-        { name: 'lunara', fn: () => _lunara(buffer, safeMime) },
         { name: 'catbox', fn: () => _catbox(buffer, safeMime) },
         { name: '0x0.st', fn: () => _0x0st(buffer, safeMime) },
         { name: 'litterbox', fn: () => _litterbox(buffer, safeMime) },
@@ -284,7 +263,7 @@ export const uploadToUrl = async (buffer, mimetype = 'application/octet-stream')
             errors.push(`${svc.name}: ${e.message}`);
         }
     }
-    throw new Error(`All upload services failed: ${errors.join(' | ')}`);
+    throw new Error(`All upload services failed:${errors.join('')}`);
 };
 
 export function cleanTempFiles(maxAgeMs = 10 * 60 * 1000) {

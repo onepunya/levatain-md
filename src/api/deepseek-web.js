@@ -31,7 +31,6 @@ const headers = (acc, powHeader) => ({
     ...(powHeader ? { 'x-ds-pow-response': powHeader } : {}),
 });
 
-// Bungkus respons { code, msg, data: { biz_code, biz_msg, biz_data } }
 const unwrap = (json) => {
     const code = json?.code;
     const biz = json?.data;
@@ -59,7 +58,6 @@ async function powFor(path, acc, signal) {
     return buildPowHeader(ch, answer);
 }
 
-// Parser SSE yang toleran terhadap dua format: delta ala OpenAI dan JSON-patch (p/o/v) milik web app baru.
 export function createStreamParser() {
     let buf = '';
     let event = '';
@@ -89,7 +87,7 @@ export function createStreamParser() {
         if (o === 'BATCH' && Array.isArray(v)) {
             const base = path;
             for (const sub of v) handle({ p: sub.p && base && !sub.p.startsWith(base) ? `${base}/${sub.p}` : sub.p, o: sub.o, v: sub.v });
-            path = base; // BATCH tidak boleh menggeser path lanjutan {"v":"..."}
+            path = base; 
             return;
         }
         if (typeof v === 'string') {
@@ -198,8 +196,6 @@ export async function deepseekWebGenerate({ account, prompt, timeoutMs }) {
         }
     }
 }
-
-// Jalur resmi (opsional): API OpenAI-compatible dengan DEEPSEEK_API_KEY.
 export async function deepseekApiGenerate({ messages, system, timeoutMs }) {
     const { apiKey, apiBase, apiModel } = config.ai.deepseek;
     if (!apiKey) throw fail('DEEPSEEK_API_KEY kosong');
