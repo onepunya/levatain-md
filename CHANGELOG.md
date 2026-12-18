@@ -3,6 +3,14 @@
 Format based on [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
+### Changed (Gemini is the only LLM provider)
+- Removed Freebuff entirely (`src/api/freebuff.js`, `FREEBUFF_*` env vars). Provider order is now `GEMINI_COOKIE` -> `GEMINI_API_KEY`.
+- Added a guard in `src/api/llm.js` that replaces leaked chain-of-thought replies with a short error message.
+
+### Changed (Freebuff replaces DeepSeek as primary LLM)
+- Primary agent model is now Freebuff (`src/api/freebuff.js`, configured via `FREEBUFF_COOKIE`, `FREEBUFF_MODEL`, `FREEBUFF_WIRE`, `FREEBUFF_TIMEOUT_MS`). Order: `freebuff` -> `GEMINI_COOKIE` -> `GEMINI_API_KEY`. Image requests skip Freebuff and go to Gemini.
+- DeepSeek is no longer in the provider chain (its files are kept but unused).
+
 ### Added (DeepSeek as primary LLM)
 - DeepSeek is now the primary agent model; Gemini (cookie, then API key) is the fallback. Order: `DEEPSEEK_TOKEN` -> `DEEPSEEK_API_KEY` -> `GEMINI_COOKIE` -> `GEMINI_API_KEY`.
 - `src/api/deepseek-web.js` (web session, SSE parser, optional official API) and `src/api/deepseek-pow.js` (DeepSeekHashV1 proof-of-work in pure JS, no WASM; checked against real captured challenges).

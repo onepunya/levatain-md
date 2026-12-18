@@ -5,7 +5,6 @@ import { config } from '../config.js';
 import { formatLocal, getTimezone } from '../runtime/scheduler.js';
 import { uploadGeminiImage } from './gemini-upload.js';
 import { geminiGenerate } from './gemini-session.js';
-import { deepseekWebGenerate, deepseekApiGenerate } from './deepseek-web.js';
 
 const LLM_TIMEOUT_MS = Math.max(30_000, Number(process.env.LLM_TIMEOUT_MS) || 180_000);
 const isTimeoutError = (e) => e?.name === 'TimeoutError' || e?.name === 'AbortError' || /aborted due to timeout|timed? ?out/i.test(String(e?.message || ''));
@@ -79,6 +78,8 @@ const parseModelJson = (str) => {
     return found;
 };
 
+const looksLikeLeakedReasoning = (str) => /(^|\n)\s*(rule\s*\d+\w*\s*:|let me (pick|run|check|use)\b|(the\s+)?user (wants|asks|is asking)\b[^\n]{0,200}\b(i should|i need to|i must)\b|respond with json only|output must be json)/i.test(String(str || ''));
+
 const looksLikeBrokenJson = (str) => /```json|\{\s*"(?:command|tools)"\s*:/i.test(String(str || ''));
 
 const flattenPrompt = (messages, system) => {
@@ -148,34 +149,21 @@ const callGeminiApi = async (messages, system, images = []) => {
     return stripThinking(text);
 };
 
-// Urutan provider: akun DeepSeek (utama, bergantian) -> DeepSeek API -> Gemini cookie -> Gemini API (fallback).
-// DeepSeek web hanya OCR untuk gambar, jadi permintaan bergambar langsung ke Gemini.
-let rotation = 0; // akun DeepSeek dipakai bergantian supaya beban terbagi
 const buildChain = (images) => {
-    const { deepseek, gemini } = config.ai;
+    const { gemini } = config.ai;
     const chain = [];
-    if (!images.length) {
-        const n = deepseek.accounts.length;
-        for (let i = 0; i < n; i++) {
-            const account = deepseek.accounts[(rotation + i) % n];
-            chain.push({ name: account.name, run: (m, s) => deepseekWebGenerate({ account, prompt: flattenPrompt(m, s), timeoutMs: deepseek.timeoutMs }).then(stripThinking) });
-        }
-        if (n > 1) rotation++;
-        if (deepseek.apiKey) chain.push({ name: 'deepseek-api', run: (m, s) => deepseekApiGenerate({ messages: m, system: s, timeoutMs: deepseek.timeoutMs }).then(stripThinking) });
-    }
     if (gemini.cookie) chain.push({ name: 'gemini-cookie', run: callGemini });
     if (gemini.apiKey) chain.push({ name: 'gemini-api', run: callGeminiApi });
     return chain;
 };
 
-// Circuit breaker: provider yang baru gagal dilewati sementara supaya tiap pesan tidak menunggu timeout lagi.
 const downUntil = new Map();
 const AUTH_COOLDOWN_MS = 30 * 60_000;
 const ERROR_COOLDOWN_MS = 60_000;
 
 const callProvider = async (messages, system, images = [], skip = new Set()) => {
     let chain = buildChain(images);
-    if (!chain.length) throw new Error('No AI provider configured. Set DEEPSEEK_TOKEN_1 / DEEPSEEK_API_KEY or GEMINI_COOKIE / GEMINI_API_KEY in .env');
+    if (!chain.length) throw new Error('No AI provider configured. Set GEMINI_COOKIE or GEMINI_API_KEY in .env');
     const allowed = chain.filter(p => !skip.has(p.name));
     if (allowed.length) chain = allowed;
     const now = Date.now();
@@ -308,6 +296,9 @@ export const llmApi = {
         if (!p) {
             if (looksLikeBrokenJson(response)) {
                 return plain('⚠️ Respons AI rusak di tengah jalan. Coba kirim ulang pesannya ya.', { isError: true });
+            }
+            if (looksLikeLeakedReasoning(response)) {
+                return plain('⚠️ Respons AI tidak valid. Coba kirim ulang pesannya ya.', { isError: true });
             }
             return plain(response.trim());
         }

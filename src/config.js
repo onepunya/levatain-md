@@ -215,9 +215,7 @@ export const config = {
 
 config.dashboardPortSource = resolveDashboardPort._source || 'default';
 
-const { deepseek: ds, gemini: gm } = config.ai;
-if (!ds.accounts.length && !ds.apiKey && !gm.cookie && !gm.apiKey) {
-    console.warn('[config] Warning: DEEPSEEK_TOKEN_1, DEEPSEEK_API_KEY, GEMINI_COOKIE and GEMINI_API_KEY are all empty, the AI chat feature will not work.');
-} else if (!gm.cookie && !gm.apiKey) {
-    console.warn('[config] Warning: no Gemini fallback configured (GEMINI_COOKIE / GEMINI_API_KEY); image requests and DeepSeek outages will fail.');
+const { gemini: gm } = config.ai;
+if (!gm.cookie && !gm.apiKey) {
+    console.warn('[config] Warning: GEMINI_COOKIE and GEMINI_API_KEY are both empty, the AI chat feature will not work.');
 }

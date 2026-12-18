@@ -70,8 +70,7 @@ Open `.env` and fill in at minimum:
 - `PAIRING_NUMBER` — the WA number you want to turn into the bot (format `628xxxxxxxxxx`, no `+`)
 - `DASHBOARD_PASSWORD` — set a strong password before enabling remote dashboard access or Cloudflare Tunnel. Without it, the dashboard only listens on localhost and the tunnel stays disabled.
 - `OWNER_NUMBER` — your WA number as the owner
-- `DEEPSEEK_TOKEN_1` (and `DEEPSEEK_TOKEN_2` … up to `_5`) — DeepSeek is the primary LLM; several accounts are used in turn and fail over to each other (bearer token from chat.deepseek.com, see the comments in `.env.example`)
-- `GEMINI_COOKIE` / `GEMINI_API_KEY` — Gemini is the fallback LLM (used when DeepSeek fails, and for messages with images)
+- `GEMINI_COOKIE` / `GEMINI_API_KEY` — Gemini is the only LLM provider
 
 - `BOT_THUMB` — (optional) menu thumbnail. Accepts an image URL (`.png/.jpg`) **or** a video URL (`.mp4/.mov/.webm`). A video is sent as a looping GIF-style clip. Keep it small (under ~2 MB, no audio) so WhatsApp auto-downloads it; the recipient's *Auto-download → Video* setting also has to be on, otherwise they see a download button.
 
@@ -203,7 +202,7 @@ Safety: web content is untrusted. After the agent reads the web, file-changing, 
 
 Setup: set `DEEPSEEK_TOKEN_1`/`_2` (primary) and `GEMINI_COOKIE` or `GEMINI_API_KEY` (fallback), plus `BOT_TIMEZONE` for reminders.
 
-Provider order: `DEEPSEEK_TOKEN_1..5` (in turn) → `DEEPSEEK_API_KEY` → `GEMINI_COOKIE` → `GEMINI_API_KEY`. A provider that just failed is skipped for a while (30 min for rejected credentials, 1 min otherwise) so replies stay fast. Messages with images go straight to Gemini. Run `npm run test:deepseek` for the offline tests.
+Provider order: `GEMINI_COOKIE` → `GEMINI_API_KEY`. A provider that just failed is skipped for a while (30 min for rejected credentials, 1 min otherwise) so replies stay fast. Run `npm run test:deepseek` for the offline tests.
 
 ## Plugin Checker
 
