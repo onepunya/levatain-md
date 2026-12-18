@@ -87,7 +87,7 @@ export function createStreamParser() {
         if (o === 'BATCH' && Array.isArray(v)) {
             const base = path;
             for (const sub of v) handle({ p: sub.p && base && !sub.p.startsWith(base) ? `${base}/${sub.p}` : sub.p, o: sub.o, v: sub.v });
-            path = base; 
+            path = base;
             return;
         }
         if (typeof v === 'string') {

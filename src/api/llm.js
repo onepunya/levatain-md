@@ -103,7 +103,6 @@ const callGemini = async (messages, system, images = []) => {
     return stripThinking(answer);
 };
 
-
 const REFUSAL_RE = /^\W*(maaf[,.]?\s*)?((saya|aku|i)\s*(adalah|am|'m)\s*(hanya\s*|just\s*)?(sebuah\s*|a\s*)?(large\s*)?(model bahasa|language model)|saya tidak (dapat|bisa) membantu|i (can't|cannot|can not) help with that|i('m| am) unable to (help|assist)|i want to help as much as i can|my safety (system|filters?)|i can(?:'t|not) generate a response|(saya|aku) tidak (dapat|bisa) (membuat|menghasilkan) (respons|respon|jawaban)|sistem keamanan (saya|kami)|(maaf[,.]?\s*)?(saya|aku) tidak (dapat|bisa) memproses|tidak (diprogram|dirancang) untuk (itu|hal)|(saya|aku) hanya (menghasilkan teks|model bahasa)|i can(?:'t|not) (process|fulfill) (that|this) request)/i;
 const isRefusal = (text) => {
     const t = String(text || '').trim();

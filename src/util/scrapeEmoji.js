@@ -1,5 +1,4 @@
 
-
 const BASE_URL = 'https://emojidb.org';
 
 function decodeEntities(str) {

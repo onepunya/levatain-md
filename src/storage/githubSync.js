@@ -164,7 +164,6 @@ export async function syncProjectToGithub({
         throw new Error('No files found to push (check the exclude list).');
     }
 
-    // 1) Upload semua blob dulu (sekali saja, dipakai ulang kalau perlu retry).
     onProgress?.(`Found ${files.length} files, uploading...`);
     const blobItems = [];
     let done = 0;
@@ -199,7 +198,6 @@ export async function syncProjectToGithub({
 
         const treeItems = [...blobItems];
 
-        // Hapus file sampah yang sudah terlanjur ada di repo (log, .levatain, .env.*, dll).
         try {
             const remote = await githubRequest(`${GITHUB_API}/repos/${repo}/git/trees/${baseTreeSha}?recursive=1`);
             if (remote.truncated) {

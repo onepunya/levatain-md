@@ -158,25 +158,3 @@ export function ensureGroup(db, groupId) {
     if (applyDefaults(db.groups[groupId], groupSchema())) _dirty = true;
 }
 
-export function scheduleAutoReset() {
-    const now = new Date();
-    const next = new Date();
-    next.setHours(24, 0, 0, 0);
-    const ms = next - now;
-
-    setTimeout(async () => {
-        const db = await loadDb();
-        let count = 0;
-        for (const id in db.users) {
-            db.users[id].lastReset = Date.now();
-            count++;
-        }
-        db.settings.lastReset = Date.now();
-        _dirty = true;
-        await _write();
-        logger.info(`Auto reset done for ${count} users.`);
-        scheduleAutoReset();
-    }, ms);
-
-    logger.info(`Auto reset in ${Math.round(ms / 1000 / 60)} minutes.`);
-}

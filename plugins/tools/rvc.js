@@ -11,7 +11,6 @@ const SESSION_FILE = new URL('../../.aisong-session.json', import.meta.url);
 let saved = {};
 try { saved = JSON.parse(readFileSync(SESSION_FILE, 'utf8')); } catch {}
 
-// Log proses terakhir per chat (hilang saat bot restart)
 const lastLogs = new Map();
 const sendLog = (sock, from, raw, log) => sock.sendMessage(from, {
     document: Buffer.from(JSON.stringify(log, null, 2)),
@@ -120,7 +119,6 @@ export default plugin('rvc', 'vcover')
             const data = await api.waitForSongCover(id, {
                 channelId,
                 onProgress: (res) => {
-                    // catat hanya kalau respons berubah
                     const now = JSON.stringify(res);
                     if (now !== lastPoll) note('poll', res);
                     lastPoll = now;

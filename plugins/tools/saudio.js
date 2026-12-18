@@ -6,7 +6,6 @@ import { plugin } from '../../src/core/plugin.js';
 const SESSION_TTL = 5 * 60 * 1000;
 const SESSION_CAP = 10;
 
-
 const SESSIONS = (globalThis.__LEV_SAUDIO_SESSIONS ??= new Map());
 const PENDING = (globalThis.__LEV_SAUDIO_PENDING ??= new Map());
 const PATCH_MARK = Symbol.for('levatain.saudio.encodePatch');
@@ -22,8 +21,6 @@ const HELP =
     '`.saudio reset` → buang sesi tersimpan';
 
 const RESET_RE = /^(reset|del|hapus|cancel|batal)$/;
-
-
 
 function getSession(id) {
     const s = SESSIONS.get(id);

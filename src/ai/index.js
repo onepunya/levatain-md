@@ -70,7 +70,6 @@ export async function handleAI(sock, m, ctx) {
         ? `${typed || (attachmentNote ? 'Tolong lihat file ini.' : 'Hi!')}\n${notes}`
         : (typed || 'Hi!');
 
-
     try {
         await sock.sendPresenceUpdate('composing', from);
 
@@ -190,7 +189,17 @@ export async function handleAI(sock, m, ctx) {
             await sleep(400);
         }
 
-        if (wantsVoice && textChunks.length) {
+        // Kalau AI_VOICE_CHAT=false, flag voice:true dari AI diabaikan (prompt menyuruh AI
+        // set voice:true untuk chat biasa). VN tetap jalan kalau user sendiri yang memintanya.
+        const voiceChatDefault = config.tts?.voiceChat !== false;
+        const userAsksVoice =
+            /(^|\s)(vn|vois|voice(\s*note)?|suara)(\s|$|[?!.,])/i.test(cleanText || body || '') &&
+            !/jangan|gak usah|ga usah|nggak usah|tanpa|teks aja/i.test(cleanText || body || '');
+        const useVoice = voiceChatDefault
+            ? Boolean(wantsVoice) || (chatLike && textChunks.length > 0)
+            : userAsksVoice && Boolean(wantsVoice);
+
+        if (useVoice && textChunks.length) {
             const spoken = textChunks.join('\n\n');
             try {
                 await sock.sendPresenceUpdate('recording', from);

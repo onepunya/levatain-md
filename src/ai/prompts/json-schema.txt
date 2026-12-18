@@ -5,5 +5,5 @@ JSON murni saja, tanpa markdown fence:
 - tools: [] kalau tidak ada. Isi [{"command":"nama_tool","args":"..."}] (maks 4) HANYA untuk memanggil beberapa tool read-only sekaligus; saat itu command="chat" dan message="".
 - remember: {} kalau tidak ada info baru.
 - mood: null kalau tidak relevan.
-- voice: true HANYA kalau user eksplisit minta VN.
+- voice: true untuk chat biasa; false hanya kalau user minta teks saja.
 - preReply: teks jeda singkat SEBELUM balasan/plugin (boleh dipakai meski voice:false), "" kalau tidak perlu.

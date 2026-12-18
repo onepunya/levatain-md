@@ -74,11 +74,14 @@ function resolveInWorkspace(target) {
     return resolved;
 }
 
+const PROTECTED_DIRS = new Set(['session', '.git', '.levatain', '.cache', 'database', 'logs']);
+
 function isSecretPath(abs) {
     const base = path.basename(abs);
     if (/^\.env(\..+)?$/.test(base) && base !== '.env.example') return true;
+    if (base === '.aisong-session.json') return true;
     const top = path.relative(WORKSPACE_ROOT, abs).split(path.sep)[0];
-    return top === 'session' || top === '.git';
+    return PROTECTED_DIRS.has(top);
 }
 
 function rel(p) {
@@ -179,6 +182,8 @@ async function toolDeleteFile(args) {
     const target = resolveInWorkspace(filePath);
     if (!target) throw new Error('Path escapes workspace.');
     if (target === WORKSPACE_ROOT) throw new Error('Cannot delete workspace root.');
+    const top = path.relative(WORKSPACE_ROOT, target).split(path.sep)[0];
+    if (PROTECTED_DIRS.has(top)) throw new Error('Protected path: cannot be deleted through agent tools.');
     if (!fs.existsSync(target)) throw new Error(`Not found: ${filePath}`);
     const st = fs.statSync(target);
     if (st.isDirectory()) {
@@ -292,47 +297,26 @@ async function toolExec(args, ctx) {
 }
 
 async function httpRequest({ method, url, headers = {}, body }, ctx) {
-    let parsed;
-    try {
-        parsed = new URL(url);
-    } catch {
-        throw new Error('Invalid URL.');
-    }
-    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Only http/https allowed.');
-    if (method === 'GET' && !body) {
-        const res = await safeFetch(url, {
-            headers: {
-                accept: 'text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.5',
-                ...headers,
-            },
-            maxBytes: MAX_FETCH_BYTES,
-            timeoutMs: 20_000,
-        });
-        let bodyText = res.text;
-        const ct = res.contentType || '';
-        if (/html/i.test(ct) || /^\s*<(!doctype|html)/i.test(bodyText)) {
-            const { title, text } = htmlToText(bodyText);
-            bodyText = (title ? `Title: ${title}\n\n` : '') + text;
-        } else if (/json/i.test(ct)) {
-            try { bodyText = JSON.stringify(JSON.parse(bodyText), null, 2); } catch {}
-        }
-        return `🌐 ${method} ${res.status} ${res.ok ? 'OK' : ''}\nURL: ${res.url}\n\`\`\`\n${truncate(bodyText, outLimit(ctx))}\n\`\`\``;
-    }
-
-    const res = await fetch(url, {
+    // safeFetch checks the URL and every redirect hop, so private/local addresses are blocked for GET and POST.
+    const res = await safeFetch(url, {
         method,
         headers: {
-            'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-            accept: 'application/json,text/plain,text/html;q=0.9,*/*;q=0.5',
+            accept: 'text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.5',
             ...headers,
         },
         body,
-        signal: AbortSignal.timeout(20_000),
+        maxBytes: MAX_FETCH_BYTES,
+        timeoutMs: 20_000,
     });
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > MAX_FETCH_BYTES) throw new Error(`Response too large (${buf.length} bytes).`);
-    const text = buf.toString('utf8');
-    return `🌐 ${method} ${res.status} ${res.statusText}\nURL: ${url}\n\`\`\`\n${truncate(text, outLimit(ctx))}\n\`\`\``;
+    let bodyText = res.text;
+    const ct = res.contentType || '';
+    if (/html/i.test(ct) || /^\s*<(!doctype|html)/i.test(bodyText)) {
+        const { title, text } = htmlToText(bodyText);
+        bodyText = (title ? `Title: ${title}\n\n` : '') + text;
+    } else if (/json/i.test(ct)) {
+        try { bodyText = JSON.stringify(JSON.parse(bodyText), null, 2); } catch {}
+    }
+    return `🌐 ${method} ${res.status} ${res.ok ? 'OK' : ''}\nURL: ${res.url}\n\`\`\`\n${truncate(bodyText, outLimit(ctx))}\n\`\`\``;
 }
 
 async function toolHttpGet(args, ctx) {

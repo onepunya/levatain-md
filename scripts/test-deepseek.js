@@ -44,7 +44,7 @@ const patch = [
     'event: close', 'data: {"click_behavior":"none"}', '',
 ].join('\n');
 let p = createStreamParser();
-for (let i = 0; i < patch.length; i += 7) p.push(patch.slice(i, i + 7)); // potong di sembarang tempat
+for (let i = 0; i < patch.length; i += 7) p.push(patch.slice(i, i + 7));
 p.end();
 assert.equal(p.result().text, 'Halo, dunia');
 ok('parser SSE format JSON-patch (chunk terpotong)');

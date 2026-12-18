@@ -175,6 +175,12 @@ export const config = {
 
     tts: {
         nagaApiKey: process.env.NAGA_API_KEY || '',
+        twoCaptchaKey: process.env.TWOCAPTCHA_KEY || '',
+        speechmaVoice: process.env.SPEECHMA_VOICE || 'ai-id-id-meditation-f',
+        // AI_VOICE_CHAT=false/0/off/no (huruf besar/kecil bebas) → chat AI balas teks
+        voiceChat: !['false', '0', 'off', 'no'].includes(
+            String(process.env.AI_VOICE_CHAT ?? 'true').trim().toLowerCase()
+        ),
     },
 
     giphy: {

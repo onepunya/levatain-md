@@ -94,19 +94,26 @@ export function mergeAlternateUser(db, primaryId, altId) {
     delete db.users[altId];
 }
 
-const matchesParticipant = (p, ids) => ids.some(id => {
-    const num = id.split('@')[0];
-    return p.id?.includes(num) || p.lid?.includes(num) || p.phoneNumber?.includes(num);
-});
+const participantNumbers = (p) => [p.id, p.lid, p.phoneNumber, p.jid]
+    .filter(Boolean)
+    .map(jidNumber)
+    .filter(Boolean);
+
+// Exact number match only. Substring matching would let a number that has the owner's number as a prefix pass as owner.
+const matchesParticipant = (p, ids) => {
+    const nums = new Set(ids.map(jidNumber).filter(Boolean));
+    return participantNumbers(p).some(n => nums.has(n));
+};
 
 export function resolvePermissions({ senderIds, botNumber, adminEntries, isGroup }) {
-    const matchesNumbers = (list) => {
-        const nums = list.filter(Boolean).map(v => v.toString().replace(/\D/g, ''));
-        return senderIds.some(sid => nums.some(n => n && sid.includes(n)));
+    const senderNums = new Set(senderIds.map(jidNumber).filter(Boolean));
+    const isKnownNumber = (value) => {
+        const num = jidNumber(value);
+        return Boolean(num) && senderNums.has(num);
     };
 
     return {
-        isOwner: matchesNumbers([global.owner, botNumber]) || Boolean(global.ownerLid && senderIds.includes(global.ownerLid)),
+        isOwner: isKnownNumber(global.owner) || isKnownNumber(botNumber) || (Boolean(global.ownerLid) && isKnownNumber(global.ownerLid)),
         isAdmin: isGroup && adminEntries.some(p => matchesParticipant(p, senderIds)),
         isBotAdmin: isGroup && adminEntries.some(p => matchesParticipant(p, [botNumber]))
     };

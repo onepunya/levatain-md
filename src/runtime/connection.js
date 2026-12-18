@@ -10,7 +10,7 @@ import pino from 'pino';
 import { config } from '../config.js';
 import { logger } from '../util/index.js';
 import { readGroupMetaCache, getCachedMessage } from '../wa/index.js';
-import { initDb, scheduleAutoReset } from '../storage/db.js';
+import { initDb } from '../storage/db.js';
 import { loadPlugins, plugins } from '../core/loader.js';
 import { bindSocketEvents } from './listeners.js';
 import { startScheduler } from './scheduler.js';
@@ -109,7 +109,6 @@ async function onConnectionOpen(sock) {
     if (!booted) {
         await initDb();
         await loadPlugins();
-        scheduleAutoReset();
         startScheduler();
         booted = true;
     }

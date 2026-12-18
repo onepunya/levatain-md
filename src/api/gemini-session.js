@@ -103,7 +103,7 @@ export const parseStream = (rawText) => {
                 const cands = Array.isArray(inner?.[4]) ? inner[4] : [];
                 for (const cand of cands) {
                     const txt = cand?.[1]?.[0];
-                    
+
                     if (typeof txt === 'string' && txt.length > best.length) best = txt;
                 }
             }
@@ -154,7 +154,7 @@ const requestOnce = async (cookie, session, promptText, files) => {
     });
 
     if (res.status === 429 || res.status === 402) throw httpError('Rate limit tercapai.', { status: res.status });
-    if (!res.ok) {       
+    if (!res.ok) {
         throw httpError(`HTTP Error ${res.status}`, { status: res.status, retryable: [400, 401, 403].includes(res.status) });
     }
 

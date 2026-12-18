@@ -5,6 +5,8 @@ node_modules/
 session/
 database/
 logs/
+.levatain/
+.aisong-session.json
 *.log
 .sandbox/
 .bin/

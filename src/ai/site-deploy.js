@@ -95,7 +95,6 @@ export function createStaticServer(root) {
     });
 }
 
-
 const REF_RX = /(?:src|href)\s*=\s*["']([^"'#?\s]+)["']/gi;
 
 export function stageFromSandbox(dir) {

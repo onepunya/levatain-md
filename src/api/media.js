@@ -97,7 +97,6 @@ export const mediaApi = {
         };
     },
 
-
     removebg: async (input, mimetype = 'image/jpeg') => {
         const { default: axios } = await import('axios');
 
@@ -161,6 +160,5 @@ export const mediaApi = {
     },
 
     tourl: async (buffer, mimetype = 'application/octet-stream') => uploadToUrl(buffer, mimetype),
-
 
 };

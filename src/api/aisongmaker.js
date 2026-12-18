@@ -190,7 +190,6 @@ export class AisongMakerClient {
     });
   }
 
-
   checkin() {
     return this._request('/api/checkin', { headers: { accept: '*/*' } });
   }
@@ -278,7 +277,6 @@ export class AisongMakerClient {
     }
     return this.waitForSong(id, { intervalMs, timeoutMs, onProgress });
   }
-
 
   async presignSongUpload({ fileName = 'audio.mp3', fileType = 'audio/mpeg', fileHeader = '' } = {}) {
     const res = await this._request('/api/songPreSignUrl', {
@@ -405,7 +403,6 @@ export class AisongMakerClient {
     });
     return { ...data, id };
   }
-
 
   getUser() {
     return this._request(`${SUPABASE_URL}/auth/v1/user`, {

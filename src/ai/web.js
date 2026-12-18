@@ -242,7 +242,7 @@ export function extractPageAssets(html, baseUrl = '') {
         if (VID_EXT.test(u)) push(videos, u, { kind: 'video' });
         else if (AUD_EXT.test(u)) push(audio, u, { kind: 'audio' });
         else push(videos, u, { kind: 'media' });
-    }  
+    }
     const embedRe = /<(?:embed|object|iframe)\b([^>]*)>/gi;
     while ((m = embedRe.exec(src)) && files.length < 30) {
         const attrs = m[1] || '';

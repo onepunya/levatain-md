@@ -238,7 +238,7 @@ async function openPage(browser, url, { forScreenshot, allowImages = false }) {
     await page.setViewport(VIEWPORT);
     await page.setUserAgent(UA);
     await page.setRequestInterception(true);
- 
+
     const blocked = forScreenshot || allowImages
         ? new Set(forScreenshot ? [] : ['font'])
         : new Set(['image', 'media', 'font']);
@@ -430,7 +430,6 @@ async function screenshotJob(opts, ctx) {
         scheduleIdleClose();
     }
 }
-
 
 const remoteTemplate = () => config.browser.remoteUrl;
 

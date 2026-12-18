@@ -61,7 +61,7 @@ function resolveSendPath(rawPath, isOwner) {
     if (!abs) throw new Error('Path escapes the allowed folder.');
     if (abs !== base && !abs.startsWith(base + path.sep)) throw new Error('Path escapes the allowed folder.');
     const top = path.relative(ROOT, abs).split(path.sep)[0];
-    if (/^\.env(\..+)?$/.test(path.basename(abs)) || ['session', '.git', 'node_modules', 'database'].includes(top)) {
+    if (/^\.env(\..+)?$/.test(path.basename(abs)) || path.basename(abs) === '.aisong-session.json' || ['session', '.git', 'node_modules', 'database', '.levatain', '.cache', 'logs'].includes(top)) {
         throw new Error('Secret/system path: cannot be sent.');
     }
     return abs;
