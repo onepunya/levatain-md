@@ -290,3 +290,17 @@ This project is released under the [MIT License](LICENSE). You are free to use, 
 Made by **Levatain** & **onepunya**.
 
 Please keep these credits (and the `LICENSE` file) intact in any copy or fork of this project. Built on [Baileys](https://github.com/WhiskeySockets/Baileys).
+
+## JJ video maker (`.jj`)
+
+Makes a vertical 9:16 JJ video from your photos/videos using a template that has its own built-in song and choreography. Needs FFmpeg with libx264.
+
+1. Send `.jj` (template list appears when there is more than one template, or use `.jj <number>`).
+2. Send the photos/videos one by one as the bot asks (the template says how many it needs).
+3. The bot renders and sends the video. Type `cancel` at any time to stop; the session expires after 5 minutes.
+
+Current template: `1` Zoom Warp (5 photos/videos, 33s, 120 BPM song included).
+
+Adding a template: copy the song to `assets/jj/` and add an entry in `src/media/jjTemplates.js` with `slots`, `audio`, `duration`, `grid` (`period` and `phase` of the beat in seconds) and a `timeline` of segments (`slot`, `start`, `end`, `motion`, `inFx`, `outFx`). Motions: `zoomIn`, `zoomOut`, `panL`, `panR`, `tilt`, `shake`. In effects: `blurIn`, `popIn`, `tiltIn`. Out effects: `shrink`, `tvoff`, `punch`, `bars`.
+
+Optional env: `JJ_WIDTH`, `JJ_HEIGHT`, `JJ_MAX_SECONDS`, `JJ_FPS`, `JJ_PRESET`, `JJ_CRF`.

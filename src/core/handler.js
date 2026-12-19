@@ -230,7 +230,7 @@ export async function handler(sock, m) {
         if (await handleAttempt(sock, { from, raw, primaryId, body })) return;
     }
 
-    if (body && await routeSessionInput(sock, primaryId, body, { ...baseCtx, message: m })) {
+    if ((body || waMsg?.imageMessage || waMsg?.videoMessage) && await routeSessionInput(sock, primaryId, body, { ...baseCtx, message: m })) {
         db.users[primaryId].hit = (db.users[primaryId].hit || 0) + 1;
         await saveDb();
         return;

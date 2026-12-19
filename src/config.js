@@ -100,6 +100,14 @@ export const config = {
         lid: process.env.OWNER_LID ? process.env.OWNER_LID.replace(/\D/g, '') + '@lid' : null,
     },
 
+    jj: {
+        width: Number(process.env.JJ_WIDTH) || 720,
+        height: Number(process.env.JJ_HEIGHT) || 1280,
+        maxSeconds: Number(process.env.JJ_MAX_SECONDS) || 30,
+        fps: Number(process.env.JJ_FPS) || 30,
+        preset: process.env.JJ_PRESET || 'veryfast',
+        crf: Number(process.env.JJ_CRF) || 23
+    },
     ai: {
         deepseek: {
             accounts: deepseekAccounts(),

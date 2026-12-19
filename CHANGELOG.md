@@ -3,6 +3,11 @@
 Format based on [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
+### Added
+- `.jj` JJ video maker (`plugins/tools/jj.js`, `src/media/jj.js`, `src/media/jjTemplates.js`, `assets/jj/zoomwarp.m4a`). A template bundles its own song and a fixed choreography; the user only sends the photos/videos it needs, step by step in a session. Includes template *Zoom Warp* (5 photos/videos, 33s, 120 BPM), modelled on a reference video, with varied transitions: zoom blur / pop / tilt on the way in, shrink-to-card / squash / punch zoom / glitch bars on the way out. Tunable via `JJ_WIDTH`, `JJ_HEIGHT`, `JJ_MAX_SECONDS`, `JJ_FPS`, `JJ_PRESET`, `JJ_CRF`.
+- `src/wa/session.js`: `onInput` may return `false` to let the message continue to normal handling.
+- `src/core/handler.js`: image and video messages without a caption are now routed to active sessions.
+
 ### Changed (Gemini is the only LLM provider)
 - Removed Freebuff entirely (`src/api/freebuff.js`, `FREEBUFF_*` env vars). Provider order is now `GEMINI_COOKIE` -> `GEMINI_API_KEY`.
 - Added a guard in `src/api/llm.js` that replaces leaked chain-of-thought replies with a short error message.

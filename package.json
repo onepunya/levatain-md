@@ -22,16 +22,13 @@
   },
   "scripts": {
     "start": "node index.js",
-    "dev": "node --watch index.js",
-    "check": "node scripts/check-plugins.js",
-    "test:plugins": "node scripts/test-plugins.js",
-    "check:imports": "node scripts/check-imports.js",
-    "test:deepseek": "node scripts/test-deepseek.js"
+    "dev": "node --watch index.js"
   },
   "overrides": {
     "sharp": "$sharp"
   },
   "dependencies": {
+    "@techstark/opencv-js": "5.0.0-release.1",
     "@sparticuz/chromium": "^138.0.0",
     "@whiskeysockets/baileys": "7.2.2",
     "axios": "^1.20.0",

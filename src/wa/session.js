@@ -52,7 +52,8 @@ export async function routeSessionInput(sock, jid, body, ctx) {
     }
 
     try {
-        await session.onInput(sock, body, ctx, session);
+        const handled = await session.onInput(sock, body, ctx, session);
+        return handled !== false;
     } catch (e) {
         logger.error(`[session] onInput ${jid}: ${e.message}`);
         endSession(jid);
