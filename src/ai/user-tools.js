@@ -1,8 +1,13 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { jidNumber } from '../wa/jid.js';
 import { getGroupMeta } from '../wa/groupCache.js';
 import { getAvatarUrl, getAbout } from '../wa/profile.js';
 import { getUserMemory } from './memory.js';
 import { config } from '../config.js';
+import { checkAndConsume } from '../limits/limit.js';
+import { editImageWithPrompt, hasMagicHourKeys } from './magichour.js';
 
 const TYPE_LABEL = {
     conversation: 'teks',
@@ -95,6 +100,29 @@ async function candidateJids(sock, from, ids) {
     return { jids: [...out], meta: null };
 }
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const LEV_PRESERVE = 'Keep the exact same character from the reference image: same face, red eyes, brown hair, black top hat, black gothic dress with red roses, black gloves and boots, and the same anime illustration style. Change only the pose, expression and scene described below.';
+const LEV_DEFAULT_POSE = 'standing confidently, gentle smile, holding a red rose';
+const MIME_BY_EXT = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+
+// Avatar Levatain: LEV_AVATAR_PATH, or avatar.jpg in the Project folder (above levatain-md).
+function findAvatarFile() {
+    const candidates = [
+        process.env.LEV_AVATAR_PATH,
+        path.resolve(__dirname, '../../../avatar.jpg'),
+        path.resolve(process.cwd(), '../avatar.jpg'),
+        path.resolve(process.cwd(), 'avatar.jpg'),
+    ].filter(Boolean);
+    for (const file of candidates) {
+        try {
+            if (fs.statSync(file).isFile()) {
+                return { file, mimetype: MIME_BY_EXT[path.extname(file).toLowerCase()] || 'image/jpeg' };
+            }
+        } catch {}
+    }
+    return null;
+}
+
 export const USER_TOOL_DEFS = [
     {
         name: 'user_info',
@@ -168,6 +196,40 @@ export const USER_TOOL_DEFS = [
                 lines.push(picUrl ? '🖼️ Foto profil ada (kirim dengan baris 2 "pp").' : '🖼️ Foto profil tidak tersedia.');
             }
             return lines.join('\n');
+        },
+    },
+    {
+        name: 'lev_photo',
+        aliases: ['pap', 'selfie', 'foto_lev', 'levfoto'],
+        ownerOnly: false,
+        untrusted: false,
+        description: 'Send a NEW AI-edited photo of Levatain (the bot itself), built from its avatar image, in the pose or scene the user asked for. Use when a user asks the bot for a picture/pap/selfie of itself, e.g. "lev coba pap dong", or a specific pose ("lev kirim foto pas lagi makan"). args: one line with the pose/scene/expression in ENGLISH (translate the user words; empty = a default pose). Uses image-edit credits. Do not use it to edit a photo the user sent.',
+        examples: ['lev_photo', 'lev_photo\nstanding, smiling, holding a red rose, cafe background', 'lev_photo\neating ramen at a table, holding chopsticks'],
+        argsHint: 'pose/scene in English (optional)',
+        run: async (args, ctx) => {
+            const scene = sanitize(args).slice(0, 300);
+            const base = ctx.pluginCtx;
+            const user = base?.gdb?.users?.[base.primaryId] || base?.db;
+
+            if (user) {
+                const limit = await checkAndConsume(user, 'editimage', !!ctx.isOwner);
+                if (!limit.ok) throw new Error('The user has no limit left for this feature.');
+            }
+
+            const avatar = findAvatarFile();
+            if (!avatar) throw new Error('File avatar Levatain (avatar.jpg) tidak ditemukan di proyek. Set LEV_AVATAR_PATH atau taruh avatar.jpg di folder proyek.');
+            if (!hasMagicHourKeys()) throw new Error('Fitur edit gambar belum dikonfigurasi (MAGICHOUR_KEY kosong).');
+
+            const buffer = await fs.promises.readFile(avatar.file);
+            const prompt = `${LEV_PRESERVE} Pose and scene: ${scene || LEV_DEFAULT_POSE}.`;
+            const imageUrl = await editImageWithPrompt({ buffer, mimetype: avatar.mimetype, prompt });
+
+            await ctx.sock.sendMessage(ctx.from, { image: { url: imageUrl }, caption: '📸 Levatain' });
+
+            if (user) user.hit = (user.hit || 0) + 1;
+            if (typeof base?.saveDb === 'function') await base.saveDb();
+
+            return `🖼️ Foto Levatain baru sudah dikirim ke chat (pose: ${scene || 'default'}). Isi visualnya tidak bisa dibaca AI. Cukup konfirmasi singkat ke user, jangan minta ulang.`;
         },
     },
 ];

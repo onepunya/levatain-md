@@ -4,6 +4,9 @@ const RESET_MS = config.limits.resetHours * 60 * 60 * 1000;
 
 export const PLANS = config.limits.plans;
 
+
+const COST_MULTIPLIER = Math.max(0.1, Number(process.env.LIMIT_COST_MULTIPLIER) || 3);
+
 const FEATURE_COST = {
     default: 1.0,
     chat: 1.5,
@@ -140,7 +143,8 @@ export function getLimitInfo(user) {
 
 export function getFeatureCost(cmd = '') {
     const key = String(cmd || '').toLowerCase().replace(/^\./, '');
-    return FEATURE_COST[key] ?? FEATURE_COST.default;
+    const base = FEATURE_COST[key] ?? FEATURE_COST.default;
+    return +(base * COST_MULTIPLIER).toFixed(2);
 }
 
 export function canUse(user, cost) {
