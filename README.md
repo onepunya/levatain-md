@@ -74,9 +74,7 @@ Open `.env` and fill in at minimum:
 - `PAIRING_NUMBER` — the WA number you want to turn into the bot (format `628xxxxxxxxxx`, no `+`)
 - `OWNER_NUMBER` — your WA number as the owner
 - `DASHBOARD_PASSWORD` — set a strong password before enabling remote dashboard access or Cloudflare Tunnel. Without it, the dashboard only listens on localhost and the tunnel stays disabled.
-- **LLM Provider (AI chat & intent engine):**
-  - Primary: `DEEPSEEK_TOKEN_1` / `DEEPSEEK_TOKEN_2` (or official `DEEPSEEK_API_KEY`)
-  - Fallback: `GEMINI_API_KEY` (recommended) or `GEMINI_COOKIE`
+- `GEMINI_API_KEY` (recommended) or `GEMINI_COOKIE` — Gemini is the only LLM provider
 - `BOT_THUMB` — (optional) menu thumbnail. Accepts an image URL (`.png/.jpg`) **or** a video URL (`.mp4/.mov/.webm`). A video is sent as a looping GIF-style clip. Keep it small (under ~2 MB, no audio) so WhatsApp auto-downloads it; the recipient's *Auto-download → Video* setting also has to be on, otherwise they see a download button.
 
 Other variables (Giphy, Magic Hour, translate, dashboard port, etc.) are optional — see the comments in `.env.example` for an explanation of each variable.
@@ -87,8 +85,7 @@ All the keys below go in the `.env` file (not `.env.example`), one line per vari
 
 | Key used for | Env var | How to get it |
 |---|---|---|
-| AI chat & intent engine (primary: DeepSeek) | `DEEPSEEK_TOKEN_1`, `DEEPSEEK_TOKEN_2` | Open chat.deepseek.com → DevTools → Network → any `/api/v0/...` request → copy the value after `Bearer ` in the `authorization` header. Optional: `DEEPSEEK_COOKIE_n` (the `cookie` header, only if the log says the request is blocked by the WAF). Optional: `DEEPSEEK_API_KEY` from [platform.deepseek.com](https://platform.deepseek.com/) (official paid API). |
-| AI fallback (Gemini) | `GEMINI_API_KEY` or `GEMINI_COOKIE` | Recommended: create a free official key at [aistudio.google.com](https://aistudio.google.com/). Alternative: open gemini.google.com in a browser → DevTools → Network → any request → copy the `cookie` header. |
+| AI chat & intent engine (Gemini) | `GEMINI_API_KEY` or `GEMINI_COOKIE` | Recommended: create a free official key at [aistudio.google.com](https://aistudio.google.com/). Alternative: open gemini.google.com in a browser → DevTools → Network → any request → copy the `cookie` header. |
 | Voice note TTS (optional) | `NAGA_API_KEY` | Join the [NagaAI](https://naga.ac/) Discord server → in the bot channel, type `/account key get`. Only used for text-to-speech, not for chat. |
 | Mood/AI stickers (Giphy) | `GIPHY_API_KEY` | Open [developers.giphy.com](https://developers.giphy.com/) → **Create an App** → choose **API** (not SDK) → copy the API Key shown. |
 | `.editimage` / `.aiedit` (Magic Hour) | `MAGICHOUR_KEY_1` through `MAGICHOUR_KEY_3` | Sign up at [magichour.ai](https://magichour.ai/) → go to **Dashboard** → **API Keys** menu → generate a new key. You can fill in more than one for auto-rotation. |
@@ -144,7 +141,7 @@ The dashboard is localhost-only by default. To enable a protected public tunnel,
 ## Running with Docker
 
 ```bash
-cp .env.example .env      # fill PAIRING_NUMBER, OWNER_NUMBER, DEEPSEEK_TOKEN_1, GEMINI_API_KEY
+cp .env.example .env      # fill PAIRING_NUMBER, OWNER_NUMBER, GEMINI_API_KEY
 docker compose up -d --build
 docker compose logs -f    # the pairing code appears here on first run
 ```
@@ -168,7 +165,7 @@ Deploy from the `Dockerfile` (or use the `Procfile`, process type `worker`). Set
 2. **Upload the bot's source code** to the server directory (via the panel's file manager, SFTP, or `git clone` from this repo if the egg supports it).
 3. **Fill in environment variables** — two options, pick one:
    - Create a `.env` file directly in the project root (upload its contents manually, or fill it in from `.env.example`), **or**
-   - If your Pterodactyl egg provides an "Environment Variables" slot on the Startup tab, fill in the same variables there (variable names must match exactly: `PAIRING_NUMBER`, `OWNER_NUMBER`, `DEEPSEEK_TOKEN_1`, `GEMINI_API_KEY`, etc.).
+   - If your Pterodactyl egg provides an "Environment Variables" slot on the Startup tab, fill in the same variables there (variable names must match exactly: `PAIRING_NUMBER`, `OWNER_NUMBER`, `GEMINI_API_KEY`, etc.).
 4. **Startup command** — set it to:
    ```
    npm install && npm start
@@ -206,9 +203,9 @@ Levatain's AI is an agent: it can call tools in a loop, several at once when the
 
 Safety: web content is untrusted. After the agent reads the web, file-changing, code-running, posting and scheduling tools are locked for the rest of that run. Regular users have a smaller step budget and an hourly cap.
 
-Setup: set `DEEPSEEK_TOKEN_1`/`_2` (primary) and `GEMINI_API_KEY` or `GEMINI_COOKIE` (fallback), plus `BOT_TIMEZONE` for reminders.
+Setup: set `GEMINI_API_KEY` (recommended) or `GEMINI_COOKIE`, plus `BOT_TIMEZONE` for reminders.
 
-Fallback provider order: `GEMINI_COOKIE` → `GEMINI_API_KEY`. A provider that just failed is skipped for a while (30 min for rejected credentials, 1 min otherwise) so replies stay fast. Run `npm run test:deepseek` for the offline tests.
+Provider order: `GEMINI_COOKIE` → `GEMINI_API_KEY`. A provider that just failed is skipped for a while (30 min for rejected credentials, 1 min otherwise) so replies stay fast.
 
 ## JJ Video Maker (`.jj`)
 
@@ -293,7 +290,7 @@ The owner can reload all plugins without restarting the process using the `.relo
 | Issue | Solution |
 |---|---|
 | Bot exits immediately on start | Check that `PAIRING_NUMBER` is filled in `.env` |
-| AI chat / intent engine feature doesn't work | Check `DEEPSEEK_TOKEN_n` (expired?) and the Gemini fallback (`GEMINI_API_KEY` / `GEMINI_COOKIE`). The console logs `[llm] deepseek-web failed (...)` with the reason. |
+| AI chat / intent engine feature doesn't work | Check `GEMINI_API_KEY` or `GEMINI_COOKIE` in `.env` and inspect the console logs for the error reason. |
 | AI doesn't respond in a group | Mention the bot's name / the word `lev`, mention the bot, or reply to a bot message — in groups the AI doesn't auto-respond to every chat |
 | Audio/effect feature errors | Make sure `ffmpeg` is installed on the system, check with `ffmpeg -version` |
 | Session keeps logging out | Delete the `session/` folder, restart the bot, pair again |
