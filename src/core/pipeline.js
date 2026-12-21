@@ -32,8 +32,12 @@ export const LIMIT_EXEMPT = new Set([
     'allmenu',
     'ping',
     'infobot',
+    'about',
+    'system',
+    'sys',
     'lang',
-    'sc'
+    'sc',
+    'script'
 ]);
 
 function cooldownLeft(primaryId, command, iface) {

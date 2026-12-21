@@ -1,20 +1,25 @@
+import { readFile } from 'fs/promises';
 import { plugin } from '../../src/core/plugin.js';
 import { config } from '../../src/config.js';
-export default plugin('script', 'sc')
+export default plugin('script', 'sc', 'infobot', 'about')
     .in('main')
     .desc('Bot source code / repo info')
     .prefixOnly()
-    .signal('User asks to sc/script bot', ['sc', 'script'])
+    .signal('User asks for the bot script, source code, or about the bot', ['sc', 'script', 'infobot', 'about'])
     .run(async (sock, { reply }) => {
         const txt = `*${config.bot.name} AI-First WhatsApp Bot (contributions welcome)*
+        
+> adalah WhatsApp Bot AI-First, Open Source, berbasis Baileys Node.js Bedanya sama bot lain, bot ini besar dan gratis gak perlu uang sepeserpun langsung jalan. Dilengkapi 167 command, Docker & VPS Ready, Dashboard Admin, dan fitur lainya. Coba aja sendiri
 
-    Open-source WhatsApp bot built on Baileys V7 (Node.js). Full downloader features, AI chat that auto-runs plugins with conversation memory, AI-powered image generation & editing, downloaders (TikTok, YouTube, Instagram, Facebook, Twitter/X, Threads), audio changer (bassboost, nightcore, 8D, reverse, etc.), sticker maker, background remover, image upscaler, and group management tools (tagall, warn, welcome/left).
+ Coba: ketik _.menu_ ke ${config.bot.communityUrl}
 
-    *Source code:* ${config.bot.repoUrl}
-
+    *🔗 Source code:* ${config.bot.repoUrl}
+    
     *Community:*
     ${config.bot.communityUrl}
+    🌐 http://onepunya.my.id
 
     Requires Node.js 20+`;
-        await reply(txt);
+        const image = await readFile(new URL('../../assets/sc.jpg', import.meta.url)).catch(() => null);
+        await reply(image ? { image, caption: txt } : txt);
     });

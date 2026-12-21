@@ -117,14 +117,8 @@ const LEV_PRESERVE =
 const LEV_DEFAULT_POSE = 'standing confidently, gentle smile, holding a red rose';
 const MIME_BY_EXT = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
-// Avatar Levatain: LEV_AVATAR_PATH, or avatar.jpg in the Project folder (above levatain-md).
 function findAvatarFile() {
-    const candidates = [
-        process.env.LEV_AVATAR_PATH,
-        path.resolve(__dirname, '../../../avatar.jpg'),
-        path.resolve(process.cwd(), '../avatar.jpg'),
-        path.resolve(process.cwd(), 'avatar.jpg')
-    ].filter(Boolean);
+    const candidates = [process.env.LEV_AVATAR_PATH, path.resolve(__dirname, '../../assets/avatar.jpg')].filter(Boolean);
     for (const file of candidates) {
         try {
             if (fs.statSync(file).isFile()) {
@@ -257,7 +251,7 @@ export const USER_TOOL_DEFS = [
             const avatar = findAvatarFile();
             if (!avatar)
                 throw new Error(
-                    'File avatar Levatain (avatar.jpg) tidak ditemukan di proyek. Set LEV_AVATAR_PATH atau taruh avatar.jpg di folder proyek.'
+                    'File avatar Levatain tidak ditemukan. Set LEV_AVATAR_PATH atau taruh avatar.jpg di folder assets.'
                 );
             if (!hasMagicHourKeys()) throw new Error('Fitur edit gambar belum dikonfigurasi (MAGICHOUR_KEY kosong).');
 
