@@ -1,10 +1,14 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/onepunya/onepunya/refs/heads/main/sc.jpg" alt="Levatain-MD Banner" width="100%">
+  <img src="https://raw.githubusercontent.com/onepunya/onepunya/refs/heads/main/sc.jpg" alt="Levatain-MD — AI-First WhatsApp Bot (WA Bot) Banner" width="100%">
 </p>
 
-# Levatain-MD
+# Levatain-MD — AI-First WhatsApp Bot (WA Bot) with Baileys
 
-AI-first WhatsApp bot built on [Baileys](https://github.com/WhiskeySockets/Baileys) (Node.js, ESM). Besides regular prefixed commands, this bot has an **intent engine** — an AI that reads natural chat (no prefix) and automatically routes it to the matching plugin.
+**Levatain-MD** is a free, open-source **WhatsApp bot (WA bot)** built with **Node.js (ESM)** and [Baileys](https://github.com/WhiskeySockets/Baileys) by [onepunya](https://onepunya.my.id). Besides regular prefixed commands, this **AI chatbot** features a built-in **intent engine** — an AI agent that reads natural chat (no prefix required) and automatically routes it to the matching plugin.
+
+> Perfect for developers looking for a modular **bot WhatsApp Node.js** with an AI agent, group guards, downloader plugins, JJ video maker, and a built-in web dashboard.
+
+---
 
 ## Folder Structure
 
@@ -53,8 +57,8 @@ This keeps the bot from jumping into every conversation in the group.
 
 ## Requirements
 
-- **Node.js** version 20 or above
-- **ffmpeg** must be installed on the system (not just the npm package) — used for the audio changer and media conversion features
+- **Node.js** version 20.9.0 or above
+- **ffmpeg** must be installed on the system (not just the npm package) — used for the audio changer, JJ video maker, and media conversion features
   - Ubuntu/Debian: `sudo apt install ffmpeg`
   - Check it's installed: `ffmpeg -version`
 
@@ -68,10 +72,11 @@ cp .env.example .env
 
 Open `.env` and fill in at minimum:
 - `PAIRING_NUMBER` — the WA number you want to turn into the bot (format `628xxxxxxxxxx`, no `+`)
-- `DASHBOARD_PASSWORD` — set a strong password before enabling remote dashboard access or Cloudflare Tunnel. Without it, the dashboard only listens on localhost and the tunnel stays disabled.
 - `OWNER_NUMBER` — your WA number as the owner
-- `GEMINI_COOKIE` / `GEMINI_API_KEY` — Gemini is the only LLM provider
-
+- `DASHBOARD_PASSWORD` — set a strong password before enabling remote dashboard access or Cloudflare Tunnel. Without it, the dashboard only listens on localhost and the tunnel stays disabled.
+- **LLM Provider (AI chat & intent engine):**
+  - Primary: `DEEPSEEK_TOKEN_1` / `DEEPSEEK_TOKEN_2` (or official `DEEPSEEK_API_KEY`)
+  - Fallback: `GEMINI_API_KEY` (recommended) or `GEMINI_COOKIE`
 - `BOT_THUMB` — (optional) menu thumbnail. Accepts an image URL (`.png/.jpg`) **or** a video URL (`.mp4/.mov/.webm`). A video is sent as a looping GIF-style clip. Keep it small (under ~2 MB, no audio) so WhatsApp auto-downloads it; the recipient's *Auto-download → Video* setting also has to be on, otherwise they see a download button.
 
 Other variables (Giphy, Magic Hour, translate, dashboard port, etc.) are optional — see the comments in `.env.example` for an explanation of each variable.
@@ -83,7 +88,7 @@ All the keys below go in the `.env` file (not `.env.example`), one line per vari
 | Key used for | Env var | How to get it |
 |---|---|---|
 | AI chat & intent engine (primary: DeepSeek) | `DEEPSEEK_TOKEN_1`, `DEEPSEEK_TOKEN_2` | Open chat.deepseek.com → DevTools → Network → any `/api/v0/...` request → copy the value after `Bearer ` in the `authorization` header. Optional: `DEEPSEEK_COOKIE_n` (the `cookie` header, only if the log says the request is blocked by the WAF). Optional: `DEEPSEEK_API_KEY` from [platform.deepseek.com](https://platform.deepseek.com/) (official paid API). |
-| AI fallback (Gemini) | `GEMINI_COOKIE` or `GEMINI_API_KEY` | Open gemini.google.com in a browser → DevTools → Network → any request → copy the `cookie` header. Or create a free key at [aistudio.google.com](https://aistudio.google.com/). |
+| AI fallback (Gemini) | `GEMINI_API_KEY` or `GEMINI_COOKIE` | Recommended: create a free official key at [aistudio.google.com](https://aistudio.google.com/). Alternative: open gemini.google.com in a browser → DevTools → Network → any request → copy the `cookie` header. |
 | Voice note TTS (optional) | `NAGA_API_KEY` | Join the [NagaAI](https://naga.ac/) Discord server → in the bot channel, type `/account key get`. Only used for text-to-speech, not for chat. |
 | Mood/AI stickers (Giphy) | `GIPHY_API_KEY` | Open [developers.giphy.com](https://developers.giphy.com/) → **Create an App** → choose **API** (not SDK) → copy the API Key shown. |
 | `.editimage` / `.aiedit` (Magic Hour) | `MAGICHOUR_KEY_1` through `MAGICHOUR_KEY_3` | Sign up at [magichour.ai](https://magichour.ai/) → go to **Dashboard** → **API Keys** menu → generate a new key. You can fill in more than one for auto-rotation. |
@@ -139,7 +144,7 @@ The dashboard is localhost-only by default. To enable a protected public tunnel,
 ## Running with Docker
 
 ```bash
-cp .env.example .env      # fill PAIRING_NUMBER, OWNER_NUMBER, DEEPSEEK_TOKEN, GEMINI_COOKIE
+cp .env.example .env      # fill PAIRING_NUMBER, OWNER_NUMBER, DEEPSEEK_TOKEN_1, GEMINI_API_KEY
 docker compose up -d --build
 docker compose logs -f    # the pairing code appears here on first run
 ```
@@ -163,7 +168,7 @@ Deploy from the `Dockerfile` (or use the `Procfile`, process type `worker`). Set
 2. **Upload the bot's source code** to the server directory (via the panel's file manager, SFTP, or `git clone` from this repo if the egg supports it).
 3. **Fill in environment variables** — two options, pick one:
    - Create a `.env` file directly in the project root (upload its contents manually, or fill it in from `.env.example`), **or**
-   - If your Pterodactyl egg provides an "Environment Variables" slot on the Startup tab, fill in the same variables there (variable names must match exactly: `PAIRING_NUMBER`, `OWNER_NUMBER`, `GEMINI_KEY_1`, etc.).
+   - If your Pterodactyl egg provides an "Environment Variables" slot on the Startup tab, fill in the same variables there (variable names must match exactly: `PAIRING_NUMBER`, `OWNER_NUMBER`, `DEEPSEEK_TOKEN_1`, `GEMINI_API_KEY`, etc.).
 4. **Startup command** — set it to:
    ```
    npm install && npm start
@@ -183,13 +188,14 @@ Deploy from the `Dockerfile` (or use the `Procfile`, process type `worker`). Set
 
 Automatic owner detection can fail in a WhatsApp LID edge case. First, verify that `OWNER_NUMBER` uses the owner's full international number (digits only), then reconnect the bot and let the owner send it a message. The bot attempts to resolve the LID from WhatsApp's mapping. Identifiers in debug logs are intentionally masked; do not expose session files or copy identifiers from untrusted logs. Use `OWNER_LID` only when you already have the correct LID from a trusted source.
 
+---
 
 ## AI Agent
 
 Levatain's AI is an agent: it can call tools in a loop, several at once when they are read-only, and answer when it has enough.
 
 | Tool | Who | What it does |
-|------|-----|--------------|
+|---|---|---|
 | `web_search`, `web_read` | everyone | Search the web and read pages (no API key, private addresses blocked) |
 | `calc`, `time_now` | everyone | Exact math, current time in any timezone |
 | `note_save/find/list/delete` | everyone | Long-term notes per user |
@@ -200,9 +206,23 @@ Levatain's AI is an agent: it can call tools in a loop, several at once when the
 
 Safety: web content is untrusted. After the agent reads the web, file-changing, code-running, posting and scheduling tools are locked for the rest of that run. Regular users have a smaller step budget and an hourly cap.
 
-Setup: set `DEEPSEEK_TOKEN_1`/`_2` (primary) and `GEMINI_COOKIE` or `GEMINI_API_KEY` (fallback), plus `BOT_TIMEZONE` for reminders.
+Setup: set `DEEPSEEK_TOKEN_1`/`_2` (primary) and `GEMINI_API_KEY` or `GEMINI_COOKIE` (fallback), plus `BOT_TIMEZONE` for reminders.
 
-Provider order: `GEMINI_COOKIE` → `GEMINI_API_KEY`. A provider that just failed is skipped for a while (30 min for rejected credentials, 1 min otherwise) so replies stay fast. Run `npm run test:deepseek` for the offline tests.
+Fallback provider order: `GEMINI_COOKIE` → `GEMINI_API_KEY`. A provider that just failed is skipped for a while (30 min for rejected credentials, 1 min otherwise) so replies stay fast. Run `npm run test:deepseek` for the offline tests.
+
+## JJ Video Maker (`.jj`)
+
+Makes a vertical 9:16 JJ video from your photos/videos using a template that has its own built-in song and choreography. Needs FFmpeg with libx264.
+
+1. Send `.jj` (template list appears when there is more than one template, or use `.jj <number>`).
+2. Send the photos/videos one by one as the bot asks (the template says how many it needs).
+3. The bot renders and sends the video. Type `cancel` at any time to stop; the session expires after 5 minutes.
+
+Current template: `1` Zoom Warp (5 photos/videos, 33s, 120 BPM song included).
+
+Adding a template: copy the song to `assets/jj/` and add an entry in `src/media/jjTemplates.js` with `slots`, `audio`, `duration`, `grid` (`period` and `phase` of the beat in seconds) and a `timeline` of segments (`slot`, `start`, `end`, `motion`, `inFx`, `outFx`). Motions: `zoomIn`, `zoomOut`, `panL`, `panR`, `tilt`, `shake`. In effects: `blurIn`, `popIn`, `tiltIn`. Out effects: `shrink`, `tvoff`, `punch`, `bars`.
+
+Optional env: `JJ_WIDTH`, `JJ_HEIGHT`, `JJ_MAX_SECONDS`, `JJ_FPS`, `JJ_PRESET`, `JJ_CRF`.
 
 ## Plugin Checker
 
@@ -273,7 +293,7 @@ The owner can reload all plugins without restarting the process using the `.relo
 | Issue | Solution |
 |---|---|
 | Bot exits immediately on start | Check that `PAIRING_NUMBER` is filled in `.env` |
-| AI chat / intent engine feature doesn't work | Check `DEEPSEEK_TOKEN_n` (expired?) and the Gemini fallback (`GEMINI_COOKIE` / `GEMINI_API_KEY`). The console logs `[llm] deepseek-web failed (...)` with the reason. |
+| AI chat / intent engine feature doesn't work | Check `DEEPSEEK_TOKEN_n` (expired?) and the Gemini fallback (`GEMINI_API_KEY` / `GEMINI_COOKIE`). The console logs `[llm] deepseek-web failed (...)` with the reason. |
 | AI doesn't respond in a group | Mention the bot's name / the word `lev`, mention the bot, or reply to a bot message — in groups the AI doesn't auto-respond to every chat |
 | Audio/effect feature errors | Make sure `ffmpeg` is installed on the system, check with `ffmpeg -version` |
 | Session keeps logging out | Delete the `session/` folder, restart the bot, pair again |
@@ -287,20 +307,6 @@ This project is released under the [MIT License](LICENSE). You are free to use, 
 
 ## Credits
 
-Made by **Levatain** & **onepunya**.
+Made by **Levatain** & **[onepunya](https://onepunya.my.id)**.
 
 Please keep these credits (and the `LICENSE` file) intact in any copy or fork of this project. Built on [Baileys](https://github.com/WhiskeySockets/Baileys).
-
-## JJ video maker (`.jj`)
-
-Makes a vertical 9:16 JJ video from your photos/videos using a template that has its own built-in song and choreography. Needs FFmpeg with libx264.
-
-1. Send `.jj` (template list appears when there is more than one template, or use `.jj <number>`).
-2. Send the photos/videos one by one as the bot asks (the template says how many it needs).
-3. The bot renders and sends the video. Type `cancel` at any time to stop; the session expires after 5 minutes.
-
-Current template: `1` Zoom Warp (5 photos/videos, 33s, 120 BPM song included).
-
-Adding a template: copy the song to `assets/jj/` and add an entry in `src/media/jjTemplates.js` with `slots`, `audio`, `duration`, `grid` (`period` and `phase` of the beat in seconds) and a `timeline` of segments (`slot`, `start`, `end`, `motion`, `inFx`, `outFx`). Motions: `zoomIn`, `zoomOut`, `panL`, `panR`, `tilt`, `shake`. In effects: `blurIn`, `popIn`, `tiltIn`. Out effects: `shrink`, `tvoff`, `punch`, `bars`.
-
-Optional env: `JJ_WIDTH`, `JJ_HEIGHT`, `JJ_MAX_SECONDS`, `JJ_FPS`, `JJ_PRESET`, `JJ_CRF`.
