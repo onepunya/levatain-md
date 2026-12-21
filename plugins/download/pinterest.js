@@ -18,22 +18,19 @@ export default plugin('pinterest', 'pin')
             'pin https://pin.it/xxxxx',
             'pin https://www.pinterest.com/pin/123456789/',
             'pin kucing lucu',
-            'find aesthetic images on pinterest',
+            'find aesthetic images on pinterest'
         ],
-        args: { input: 'Pinterest pin URL, or search keyword' },
+        args: { input: 'Pinterest pin URL, or search keyword' }
     })
-    .run(async (sock, {
-        body,
-        raw,
-        from,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, raw, from, reply, typing }) => {
         const input = getArgs(body);
-        if (!input) return reply(msg('need.url.pin')
-                + 'Example:\n'
-                + '• *.pinterest https://pin.it/xxxxx* _(download pin)_\n'
-                + '• *.pinterest kucing lucu* _(search images)_');
+        if (!input)
+            return reply(
+                msg('need.url.pin') +
+                    'Example:\n' +
+                    '• *.pinterest https://pin.it/xxxxx* _(download pin)_\n' +
+                    '• *.pinterest kucing lucu* _(search images)_'
+            );
 
         await typing();
 
@@ -51,7 +48,7 @@ export default plugin('pinterest', 'pin')
 
                 await sendMediaBatch(sock, from, [{ url: data.url, type: data.type === 'video' ? 'video' : 'image' }], {
                     caption: captionParts.join('\n'),
-                    quoted: raw,
+                    quoted: raw
                 });
             } catch (e) {
                 console.error(e);
@@ -76,9 +73,10 @@ export default plugin('pinterest', 'pin')
 
             for (let i = 0; i < items.length; i++) {
                 const it = items[i];
-                const caption = i === 0
-                    ? `📌 *Search results: "${input}"*\n_Reply *.pin <link>* using a link below to download versi original_\n${pinUrl(it.id)}`
-                    : pinUrl(it.id);
+                const caption =
+                    i === 0
+                        ? `📌 *Search results: "${input}"*\n_Reply *.pin <link>* using a link below to download versi original_\n${pinUrl(it.id)}`
+                        : pinUrl(it.id);
                 await sendAnyMedia(sock, from, { url: it.url, type: 'image' }, { caption, quoted: raw });
             }
         } catch (e) {
@@ -87,8 +85,9 @@ export default plugin('pinterest', 'pin')
         }
     });
 
-const USER_AGENT = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
-const IS_LINK = (s) => /pin\.it|pinterest\.com/i.test(s);
+const USER_AGENT =
+    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
+const IS_LINK = s => /pin\.it|pinterest\.com/i.test(s);
 
 const BROWSER_HEADERS = {
     'accept-language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
@@ -97,7 +96,7 @@ const BROWSER_HEADERS = {
     'sec-ch-ua-platform': '"Android"',
     'sec-fetch-dest': 'empty',
     'sec-fetch-mode': 'cors',
-    'sec-fetch-site': 'cross-site',
+    'sec-fetch-site': 'cross-site'
 };
 
 async function pinterestDownloader(url) {
@@ -105,12 +104,14 @@ async function pinterestDownloader(url) {
         try {
             const expand = await axios.get(url, {
                 headers: { 'User-Agent': USER_AGENT, ...BROWSER_HEADERS },
-                timeout: 15000,
+                timeout: 15000
             });
             url = expand.request.res.responseUrl;
         } catch (e) {
             if (e.response) {
-                throw new Error(`Failed to expand pin.it (${e.response.status}). Try using a pinterest.com link/pin/... directly.`);
+                throw new Error(
+                    `Failed to expand pin.it (${e.response.status}). Try using a pinterest.com link/pin/... directly.`
+                );
             }
             throw e;
         }
@@ -126,22 +127,36 @@ async function pinterestDownloader(url) {
 
     const curlArgs = [
         target,
-        '-H', 'authority: pindl.directget.online',
-        '-H', 'accept: */*',
-        '-H', `accept-language: ${BROWSER_HEADERS['accept-language']}`,
-        '-H', 'origin: https://www.pinflik.com',
-        '-H', 'referer: https://www.pinflik.com/',
-        '-H', `sec-ch-ua: ${BROWSER_HEADERS['sec-ch-ua']}`,
-        '-H', `sec-ch-ua-mobile: ${BROWSER_HEADERS['sec-ch-ua-mobile']}`,
-        '-H', `sec-ch-ua-platform: ${BROWSER_HEADERS['sec-ch-ua-platform']}`,
-        '-H', `sec-fetch-dest: ${BROWSER_HEADERS['sec-fetch-dest']}`,
-        '-H', `sec-fetch-mode: ${BROWSER_HEADERS['sec-fetch-mode']}`,
-        '-H', `sec-fetch-site: ${BROWSER_HEADERS['sec-fetch-site']}`,
-        '-H', `user-agent: ${USER_AGENT}`,
+        '-H',
+        'authority: pindl.directget.online',
+        '-H',
+        'accept: */*',
+        '-H',
+        `accept-language: ${BROWSER_HEADERS['accept-language']}`,
+        '-H',
+        'origin: https://www.pinflik.com',
+        '-H',
+        'referer: https://www.pinflik.com/',
+        '-H',
+        `sec-ch-ua: ${BROWSER_HEADERS['sec-ch-ua']}`,
+        '-H',
+        `sec-ch-ua-mobile: ${BROWSER_HEADERS['sec-ch-ua-mobile']}`,
+        '-H',
+        `sec-ch-ua-platform: ${BROWSER_HEADERS['sec-ch-ua-platform']}`,
+        '-H',
+        `sec-fetch-dest: ${BROWSER_HEADERS['sec-fetch-dest']}`,
+        '-H',
+        `sec-fetch-mode: ${BROWSER_HEADERS['sec-fetch-mode']}`,
+        '-H',
+        `sec-fetch-site: ${BROWSER_HEADERS['sec-fetch-site']}`,
+        '-H',
+        `user-agent: ${USER_AGENT}`,
         '--compressed',
         '-s',
-        '-w', '\n%{http_code}',
-        '--max-time', '25',
+        '-w',
+        '\n%{http_code}',
+        '--max-time',
+        '25'
     ];
 
     let stdout;
@@ -173,9 +188,9 @@ async function pinterestSearch(query) {
         httpsAgent: agent,
         headers: {
             'User-Agent': USER_AGENT,
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8'
         },
-        timeout: 15000,
+        timeout: 15000
     });
 
     const rawCookies = home.headers['set-cookie'] || [];
@@ -186,34 +201,30 @@ async function pinterestSearch(query) {
     const source_url = `/search/pins/?q=${encodeURIComponent(query)}&rs=rs`;
     const postData = {
         options: { query, scope: 'pins', rs: 'rs', redux_normalize_feed: true },
-        context: {},
+        context: {}
     };
 
     const body = new URLSearchParams({
         source_url,
-        data: JSON.stringify(postData),
+        data: JSON.stringify(postData)
     });
 
     try {
-        const res = await axios.post(
-            'https://id.pinterest.com/resource/BaseSearchResource/get/',
-            body.toString(),
-            {
-                httpsAgent: agent,
-                headers: {
-                    'authority': 'id.pinterest.com',
-                    'accept': 'application/json, text/javascript, */*; q=0.01',
-                    'content-type': 'application/x-www-form-urlencoded',
-                    'referer': `https://id.pinterest.com/search/pins/?q=${encodeURIComponent(query)}`,
-                    'user-agent': USER_AGENT,
-                    'x-csrftoken': csrf,
-                    'x-requested-with': 'XMLHttpRequest',
-                    'cookie': cookies,
-                    ...BROWSER_HEADERS,
-                },
-                timeout: 25000,
-            }
-        );
+        const res = await axios.post('https://id.pinterest.com/resource/BaseSearchResource/get/', body.toString(), {
+            httpsAgent: agent,
+            headers: {
+                authority: 'id.pinterest.com',
+                accept: 'application/json, text/javascript, */*; q=0.01',
+                'content-type': 'application/x-www-form-urlencoded',
+                referer: `https://id.pinterest.com/search/pins/?q=${encodeURIComponent(query)}`,
+                'user-agent': USER_AGENT,
+                'x-csrftoken': csrf,
+                'x-requested-with': 'XMLHttpRequest',
+                cookie: cookies,
+                ...BROWSER_HEADERS
+            },
+            timeout: 25000
+        });
         return res.data;
     } catch (e) {
         if (e.response) {
@@ -226,4 +237,4 @@ async function pinterestSearch(query) {
 const bestImageUrl = (images = {}) =>
     images.orig?.url || images['736x']?.url || images['474x']?.url || images['236x']?.url || null;
 
-const pinUrl = (id) => `https://www.pinterest.com/pin/${id}/`;
+const pinUrl = id => `https://www.pinterest.com/pin/${id}/`;

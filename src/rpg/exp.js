@@ -26,7 +26,7 @@ export function addExp(char, amount) {
         leveled: char.level > oldLevel,
         levelsGained: char.level - oldLevel,
         newLevel: char.level,
-        oldLevel,
+        oldLevel
     };
 }
 
@@ -35,7 +35,7 @@ function growStats(char) {
         swordman: { str: 2, vit: 1, agi: 1 },
         mage: { int: 2, dex: 1, vit: 1 },
         archer: { agi: 2, dex: 1, crt: 1 },
-        guardian: { vit: 2, str: 1, dex: 1 },
+        guardian: { vit: 2, str: 1, dex: 1 }
     };
     const g = growth[char.class] || { str: 1, vit: 1 };
     for (const [k, v] of Object.entries(g)) {

@@ -10,16 +10,9 @@ export default plugin('afk')
     .ai({
         trigger: 'User wants to set AFK status or is unavailable',
         examples: ['afk lagi makan', 'afk', 'afk sholat dulu'],
-        args: { reason: 'AFK reason (optional)' },
+        args: { reason: 'AFK reason (optional)' }
     })
-    .run(async (sock, {
-        body,
-        from,
-        primaryId,
-        gdb,
-        isGroup,
-        reply
-    }) => {
+    .run(async (sock, { body, from, primaryId, gdb, isGroup, reply }) => {
         if (!isGroup) return reply(msg('sys.group_only_short'));
 
         const reason = getArgs(body) || '';
@@ -30,6 +23,6 @@ export default plugin('afk')
         const tag = primaryId.split('@')[0];
         await reply({
             text: `┌───「 *AFK STATUS ON* 」\n├ *User:* @${tag}\n├ *Reason:* ${reason || 'None'}\n└ _The bot will notify if someone mentions you._`,
-            mentions: [primaryId],
+            mentions: [primaryId]
         });
     });

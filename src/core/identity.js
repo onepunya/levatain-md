@@ -1,6 +1,6 @@
 import { normalizeJid, jidTag, findParticipant, jidNumber } from '../wa/jid.js';
 
-const stripDevice = (id, server) => id ? `${id.split(':')[0].replace(/@.+/, '')}${server}` : null;
+const stripDevice = (id, server) => (id ? `${id.split(':')[0].replace(/@.+/, '')}${server}` : null);
 
 export function resolveIdentity(sock, m) {
     const { raw, sender } = m;
@@ -8,8 +8,14 @@ export function resolveIdentity(sock, m) {
     const altParticipant = raw.key.participantAlt || raw.key.participantPn;
     const candidates = [rawParticipant, altParticipant, sender.id].filter(Boolean);
 
-    const lid = stripDevice(candidates.find(v => v.includes('@lid')), '@lid');
-    const jid = stripDevice(candidates.find(v => v.includes('@s.whatsapp.net')), '@s.whatsapp.net');
+    const lid = stripDevice(
+        candidates.find(v => v.includes('@lid')),
+        '@lid'
+    );
+    const jid = stripDevice(
+        candidates.find(v => v.includes('@s.whatsapp.net')),
+        '@s.whatsapp.net'
+    );
 
     return {
         lid,
@@ -29,7 +35,14 @@ export function botNumbersOf(sock) {
         .filter((v, i, a) => v && a.indexOf(v) === i);
 }
 
-const WRAPPERS = ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension', 'documentWithCaptionMessage', 'editedMessage'];
+const WRAPPERS = [
+    'ephemeralMessage',
+    'viewOnceMessage',
+    'viewOnceMessageV2',
+    'viewOnceMessageV2Extension',
+    'documentWithCaptionMessage',
+    'editedMessage'
+];
 
 export function unwrapMessage(message) {
     let cur = message;
@@ -67,11 +80,12 @@ export function buildQuoted(ctx, from, botSelfIds) {
     return {
         type: Object.keys(quotedMsg)[0],
         sender,
-        text: quotedMsg.conversation
-                  || quotedMsg.extendedTextMessage?.text
-                  || quotedMsg.imageMessage?.caption
-                  || quotedMsg.videoMessage?.caption
-                  || '',
+        text:
+            quotedMsg.conversation ||
+            quotedMsg.extendedTextMessage?.text ||
+            quotedMsg.imageMessage?.caption ||
+            quotedMsg.videoMessage?.caption ||
+            '',
         fromMe: [sender, senderAlt].filter(Boolean).some(id => botNums.includes(jidNumber(id))),
         stanzaId: ctx.stanzaId,
         raw: { message: quotedMsg, contextInfo: ctx }
@@ -94,10 +108,7 @@ export function mergeAlternateUser(db, primaryId, altId) {
     delete db.users[altId];
 }
 
-const participantNumbers = (p) => [p.id, p.lid, p.phoneNumber, p.jid]
-    .filter(Boolean)
-    .map(jidNumber)
-    .filter(Boolean);
+const participantNumbers = p => [p.id, p.lid, p.phoneNumber, p.jid].filter(Boolean).map(jidNumber).filter(Boolean);
 
 // Exact number match only. Substring matching would let a number that has the owner's number as a prefix pass as owner.
 const matchesParticipant = (p, ids) => {
@@ -107,13 +118,16 @@ const matchesParticipant = (p, ids) => {
 
 export function resolvePermissions({ senderIds, botNumber, adminEntries, isGroup }) {
     const senderNums = new Set(senderIds.map(jidNumber).filter(Boolean));
-    const isKnownNumber = (value) => {
+    const isKnownNumber = value => {
         const num = jidNumber(value);
         return Boolean(num) && senderNums.has(num);
     };
 
     return {
-        isOwner: isKnownNumber(global.owner) || isKnownNumber(botNumber) || (Boolean(global.ownerLid) && isKnownNumber(global.ownerLid)),
+        isOwner:
+            isKnownNumber(global.owner) ||
+            isKnownNumber(botNumber) ||
+            (Boolean(global.ownerLid) && isKnownNumber(global.ownerLid)),
         isAdmin: isGroup && adminEntries.some(p => matchesParticipant(p, senderIds)),
         isBotAdmin: isGroup && adminEntries.some(p => matchesParticipant(p, [botNumber]))
     };
@@ -123,7 +137,10 @@ export function resolveTarget({ message, mentionedJid, participants = [], body =
     let id = normalizeJid(message?.quoted?.sender) || normalizeJid(mentionedJid?.[0]);
 
     if (!id && allowNumber) {
-        const digits = String(body).trim().split(/\s+/).slice(1)
+        const digits = String(body)
+            .trim()
+            .split(/\s+/)
+            .slice(1)
             .filter(p => !p.startsWith('@'))
             .map(p => p.replace(/\D/g, ''))
             .find(d => d.length >= 8 && d.length <= 15);

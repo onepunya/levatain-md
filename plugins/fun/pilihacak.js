@@ -11,25 +11,21 @@ export default plugin('pilihnama', 'spinnama')
         examples: [
             'pilihacak Andi, Budi, Citra, Dewi',
             'spin Ali,Budi,Caca',
-            'pilihnama @Mr one, @Jaki Ganteng, @Rizik',
+            'pilihnama @Mr one, @Jaki Ganteng, @Rizik'
         ],
-        args: { text: 'Comma-separated names, or tag people (can mix)' },
+        args: { text: 'Comma-separated names, or tag people (can mix)' }
     })
-    .run(async (sock, {
-        body,
-        from,
-        mentionedJid,
-        gdb,
-        reply
-    }) => {
+    .run(async (sock, { body, from, mentionedJid, gdb, reply }) => {
         const rawText = body.split(' ').slice(1).join(' ').trim();
 
         if (!rawText) {
-            return reply(`❌ Provide names separated by commas, or tag people.\n\n` +
-                    `Example:\n*.pilihnama Andi, Budi, Citra*\n*.pilihnama @orang1, @orang2, @orang3*`);
+            return reply(
+                `❌ Provide names separated by commas, or tag people.\n\n` +
+                    `Example:\n*.pilihnama Andi, Budi, Citra*\n*.pilihnama @orang1, @orang2, @orang3*`
+            );
         }
 
-        const nameOf = (jid) => {
+        const nameOf = jid => {
             const clean = jid.split(':')[0];
             return gdb?.users?.[clean]?.name || `+${clean.split('@')[0]}`;
         };
@@ -65,7 +61,7 @@ export default plugin('pilihnama', 'spinnama')
 
         await reply({
             text: `🎯 Randomizing from ${entries.length} names...\n_${entries.map(e => e.label).join(' • ')}_`,
-            mentions: mentionsAll,
+            mentions: mentionsAll
         });
 
         await sleep(1200);
@@ -73,6 +69,6 @@ export default plugin('pilihnama', 'spinnama')
         const winner = pick(entries);
         return reply({
             text: `🎉 Picked: *${winner.label}*!`,
-            mentions: winner.jid ? [winner.jid] : [],
+            mentions: winner.jid ? [winner.jid] : []
         });
     });

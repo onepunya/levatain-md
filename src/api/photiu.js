@@ -2,18 +2,20 @@ import { logger } from '../util/logger.js';
 import { base64ToBuffer } from '../util/utils.js';
 
 const PHOTIU_BASE = 'https://www.photiu.ai';
-const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
+const UA =
+    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
 
 const _extFromMime = (mime = 'image/jpeg') => (mime.split('/')[1] || 'jpg').split(';')[0];
 
 async function getPhotiuCookies() {
     const res = await fetch(`${PHOTIU_BASE}/id/image-upscaler`, {
-        headers: { 'user-agent': UA, 'accept-language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7' },
+        headers: { 'user-agent': UA, 'accept-language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7' }
     });
 
-    const rawCookies = typeof res.headers.getSetCookie === 'function'
-        ? res.headers.getSetCookie()
-        : [...res.headers].filter(([k]) => k.toLowerCase() === 'set-cookie').map(([, v]) => v);
+    const rawCookies =
+        typeof res.headers.getSetCookie === 'function'
+            ? res.headers.getSetCookie()
+            : [...res.headers].filter(([k]) => k.toLowerCase() === 'set-cookie').map(([, v]) => v);
 
     const jar = {};
     for (const c of rawCookies) {
@@ -29,7 +31,9 @@ export async function upscaleImage(buffer, mime = 'image/jpeg') {
     let cookieHeader = '';
     try {
         const jar = await getPhotiuCookies();
-        cookieHeader = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+        cookieHeader = Object.entries(jar)
+            .map(([k, v]) => `${k}=${v}`)
+            .join('; ');
     } catch (e) {
         logger.warn(`[photiu] failed to get session cookie: ${e.message}, continuing without cookie...`);
     }
@@ -47,9 +51,9 @@ export async function upscaleImage(buffer, mime = 'image/jpeg') {
             'user-agent': UA,
             'x-paramsjs': JSON.stringify({ mode: 'upscale', level: 'default' }),
             'x-priceparams': JSON.stringify({ mode: 'upscale', level: 'default' }),
-            ...(cookieHeader ? { cookie: cookieHeader } : {}),
+            ...(cookieHeader ? { cookie: cookieHeader } : {})
         },
-        body: form,
+        body: form
     });
 
     const contentType = res.headers.get('content-type') || '';
@@ -58,8 +62,13 @@ export async function upscaleImage(buffer, mime = 'image/jpeg') {
         const data = await res.json();
         if (!res.ok) throw new Error(data?.message || data?.error || `HTTP ${res.status}`);
 
-        const url = data?.url || data?.data?.url || data?.result?.url
-            || data?.output_url || data?.data?.output_url || data?.image;
+        const url =
+            data?.url ||
+            data?.data?.url ||
+            data?.result?.url ||
+            data?.output_url ||
+            data?.data?.output_url ||
+            data?.image;
         if (url) return url;
 
         const b64 = data?.data?.base64 || data?.base64;
@@ -73,5 +82,7 @@ export async function upscaleImage(buffer, mime = 'image/jpeg') {
     }
 
     const text = await res.text();
-    throw new Error(`Upscale failed (${res.status}): ${text.slice(0, 150) || 'unknown response, the endpoint may have changed'}`);
+    throw new Error(
+        `Upscale failed (${res.status}): ${text.slice(0, 150) || 'unknown response, the endpoint may have changed'}`
+    );
 }

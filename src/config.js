@@ -14,7 +14,7 @@ function resolveDashboardPort() {
     const candidates = [
         ['DASHBOARD_PORT', process.env.DASHBOARD_PORT],
         ['SERVER_PORT', process.env.SERVER_PORT],
-        ['PORT', process.env.PORT],
+        ['PORT', process.env.PORT]
     ];
     for (const [source, raw] of candidates) {
         if (raw === undefined || raw === null || String(raw).trim() === '') continue;
@@ -41,7 +41,7 @@ const plan = (key, label, limit, days = 0, price = 0) => ({
     max: num(`PLAN_${key}_LIMIT`, limit),
     days: days && num(`PLAN_${key}_DAYS`, days),
     price: price && num(`PLAN_${key}_PRICE`, price),
-    label,
+    label
 });
 
 const botName = text('BOT_NAME', 'Levatain-MD');
@@ -56,7 +56,10 @@ const dashboardPassword = text('DASHBOARD_PASSWORD');
 // Akun DeepSeek web: DEEPSEEK_TOKEN_1.._5 (atau DEEPSEEK_TOKEN untuk akun pertama), lengkap dengan
 // DEEPSEEK_COOKIE_n / DEEPSEEK_DEVICE_ID_n / DEEPSEEK_SHUMEI_ID_n dari browser akun itu.
 function deepseekAccounts() {
-    const pick = (name, suffix) => process.env[name + suffix] || (suffix === '' ? process.env[`${name}_1`] : suffix === '_1' ? process.env[name] : '') || '';
+    const pick = (name, suffix) =>
+        process.env[name + suffix] ||
+        (suffix === '' ? process.env[`${name}_1`] : suffix === '_1' ? process.env[name] : '') ||
+        '';
     const accounts = [];
     const seen = new Set();
     for (const suffix of ['', '_1', '_2', '_3', '_4', '_5']) {
@@ -70,7 +73,7 @@ function deepseekAccounts() {
             deviceId: pick('DEEPSEEK_DEVICE_ID', suffix).trim() || randomUUID(),
             shumeiId: pick('DEEPSEEK_SHUMEI_ID', suffix).trim(),
             hifDliq: pick('DEEPSEEK_HIF_DLIQ', suffix).trim(),
-            hifLeim: pick('DEEPSEEK_HIF_LEIM', suffix).trim(),
+            hifLeim: pick('DEEPSEEK_HIF_LEIM', suffix).trim()
         });
     }
     return accounts;
@@ -80,13 +83,18 @@ export const config = {
     bot: {
         name: botName,
         persona,
-        triggers: text('BOT_TRIGGERS', 'lev,levatain,leva').split(',').map((w) => w.trim()).filter(Boolean),
+        triggers: text('BOT_TRIGGERS', 'lev,levatain,leva')
+            .split(',')
+            .map(w => w.trim())
+            .filter(Boolean),
         stickerPack: text('STICKER_PACK', botName),
         stickerAuthor: text('STICKER_AUTHOR', persona),
         repoUrl: text('BOT_REPO_URL', 'https://github.com/onepunya/levatain-md.git'),
         communityUrl: text('BOT_COMMUNITY_URL', 'https://bit.ly/4xcwdXq'),
         link: process.env.BOT_LINK || 'https://levatain-wabot.edgeone.app/',
-        thumb: process.env.BOT_THUMB || 'https://raw.githubusercontent.com/onepunya/animes/refs/heads/main/watermark-removed-47041.png',
+        thumb:
+            process.env.BOT_THUMB ||
+            'https://raw.githubusercontent.com/onepunya/animes/refs/heads/main/watermark-removed-47041.png'
     },
 
     pairingNumber,
@@ -97,7 +105,7 @@ export const config = {
 
     owner: {
         number: process.env.OWNER_NUMBER || '',
-        lid: process.env.OWNER_LID ? process.env.OWNER_LID.replace(/\D/g, '') + '@lid' : null,
+        lid: process.env.OWNER_LID ? process.env.OWNER_LID.replace(/\D/g, '') + '@lid' : null
     },
 
     jj: {
@@ -117,13 +125,13 @@ export const config = {
             thinking: process.env.DEEPSEEK_THINKING === 'true',
             search: process.env.DEEPSEEK_SEARCH === 'true',
             deleteSession: process.env.DEEPSEEK_DELETE_SESSION !== 'false',
-            timeoutMs: Math.max(15_000, Number(process.env.DEEPSEEK_TIMEOUT_MS) || 90_000),
+            timeoutMs: Math.max(15_000, Number(process.env.DEEPSEEK_TIMEOUT_MS) || 90_000)
         },
         gemini: {
             cookie: process.env.GEMINI_COOKIE || '',
             apiKey: process.env.GEMINI_API_KEY || '',
-            model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-        },
+            model: process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+        }
     },
 
     agent: {
@@ -132,7 +140,7 @@ export const config = {
         maxStepsUser: Math.max(1, Number(process.env.AGENT_MAX_STEPS_USER) || 4),
         timeoutMsUser: Math.max(10_000, Number(process.env.AGENT_TIMEOUT_MS_USER) || 90_000),
         userStepsPerHour: Math.max(0, Number(process.env.AGENT_USER_STEPS_PER_HOUR) || 40),
-        maxParallel: Math.min(6, Math.max(1, Number(process.env.AGENT_MAX_PARALLEL) || 4)),
+        maxParallel: Math.min(6, Math.max(1, Number(process.env.AGENT_MAX_PARALLEL) || 4))
     },
 
     limits: {
@@ -142,12 +150,12 @@ export const config = {
             registered: plan('REGISTERED', 'Registered', 200),
             basic: plan('BASIC', 'Basic', 300, 7, 5000),
             pro: plan('PRO', 'Pro', 500, 16, 10000),
-            max: plan('MAX', 'Max', 1000, 30, 20000),
-        },
+            max: plan('MAX', 'Max', 1000, 30, 20000)
+        }
     },
 
     praise: {
-        target: text('PRAISE_TARGET').replace(/\D/g, ''),
+        target: text('PRAISE_TARGET').replace(/\D/g, '')
     },
 
     browser: {
@@ -156,12 +164,12 @@ export const config = {
         chromiumPath: text('CHROMIUM_PATH'),
         remoteUrl: text('BROWSER_REMOTE_URL'),
         remoteKey: text('BROWSER_REMOTE_KEY'),
-        ownerOnly: flag('BROWSER_OWNER_ONLY'),
+        ownerOnly: flag('BROWSER_OWNER_ONLY')
     },
 
     site: {
         max: Math.max(1, num('SITE_MAX', 3) || 3),
-        ttlMin: Math.max(1, num('SITE_TTL_MIN', 60) || 60),
+        ttlMin: Math.max(1, num('SITE_TTL_MIN', 60) || 60)
     },
 
     dashboard: {
@@ -169,12 +177,12 @@ export const config = {
         password: dashboardPassword,
         public: flag('DASHBOARD_PUBLIC', false),
         logChatContent: flag('LOG_CHAT_CONTENT', false),
-        aiProgress: flag('AI_PROGRESS', true),
+        aiProgress: flag('AI_PROGRESS', true)
     },
 
     tunnel: {
         enabled: flag('CLOUDFLARE_TUNNEL', false) && flag('TUNNEL_ENABLED', true) && Boolean(dashboardPassword),
-        download: flag('CLOUDFLARE_TUNNEL_DOWNLOAD', true),
+        download: flag('CLOUDFLARE_TUNNEL_DOWNLOAD', true)
     },
 
     geminiPushId: text('GEMINI_PUSH_ID', 'feeds/mcudyrk2a4khkz'),
@@ -187,20 +195,18 @@ export const config = {
         speechmaVoice: process.env.SPEECHMA_VOICE || 'ai-id-id-meditation-f',
         // AI_VOICE_CHAT=false/0/off/no (huruf besar/kecil bebas) → chat AI balas teks
         voiceChat: !['false', '0', 'off', 'no'].includes(
-            String(process.env.AI_VOICE_CHAT ?? 'true').trim().toLowerCase()
-        ),
+            String(process.env.AI_VOICE_CHAT ?? 'true')
+                .trim()
+                .toLowerCase()
+        )
     },
 
     giphy: {
-        apiKey: process.env.GIPHY_API_KEY || '',
+        apiKey: process.env.GIPHY_API_KEY || ''
     },
 
     magicHour: {
-        keys: [
-            process.env.MAGICHOUR_KEY_1,
-            process.env.MAGICHOUR_KEY_2,
-            process.env.MAGICHOUR_KEY_3,
-        ].filter(Boolean),
+        keys: [process.env.MAGICHOUR_KEY_1, process.env.MAGICHOUR_KEY_2, process.env.MAGICHOUR_KEY_3].filter(Boolean)
     },
 
     translateEmail: process.env.TRANSLATE_EMAIL || '',
@@ -211,19 +217,21 @@ export const config = {
     github: {
         token: process.env.GITHUB_TOKEN || '',
         repo: process.env.GITHUB_REPO || '',
-        path: process.env.GITHUB_DB_PATH || 'database/db.json',
+        path: process.env.GITHUB_DB_PATH || 'database/db.json'
     },
 
     githubSync: {
         token: process.env.GITHUB_SYNC_TOKEN || process.env.GITHUB_TOKEN || '',
         repo: process.env.GITHUB_SYNC_REPO || '',
-        branch: process.env.GITHUB_SYNC_BRANCH || 'main',
-    },
+        branch: process.env.GITHUB_SYNC_BRANCH || 'main'
+    }
 };
 
 config.dashboardPortSource = resolveDashboardPort._source || 'default';
 
 const { gemini: gm } = config.ai;
 if (!gm.cookie && !gm.apiKey) {
-    console.warn('[config] Warning: GEMINI_COOKIE and GEMINI_API_KEY are both empty, the AI chat feature will not work.');
+    console.warn(
+        '[config] Warning: GEMINI_COOKIE and GEMINI_API_KEY are both empty, the AI chat feature will not work.'
+    );
 }

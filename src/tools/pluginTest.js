@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'fs';
 import { mkdir, open, readFile, stat, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
-import { dirname, extname, join } from 'path';
+import { dirname, join } from 'path';
 import { deflateSync } from 'zlib';
 import { MSG } from '../wa/messages.js';
 import { makeSendHelpers } from '../wa/reply.js';
@@ -20,7 +20,8 @@ const DEFAULT_TIMEOUT_MS = 90_000;
 const HEAVY_TIMEOUT_MS = 240_000;
 const SLOW_MS = 30_000;
 const PROBE_TIMEOUT_MS = 10_000;
-const PROBE_AGENT = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
+const PROBE_AGENT =
+    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
 
 const MEDIA_KINDS = ['image', 'video', 'audio', 'sticker', 'document'];
 const FIXTURE_TYPES = ['image', 'audio', 'video', 'sticker'];
@@ -31,18 +32,32 @@ const FIXTURE_EXT = {
     image: ['jpg', 'jpeg', 'png', 'webp'],
     audio: ['mp3', 'ogg', 'opus', 'm4a', 'wav'],
     video: ['mp4', 'mov', 'mkv', 'webm'],
-    sticker: ['webp'],
+    sticker: ['webp']
 };
 
 const MIME_BY_EXT = {
-    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
-    mp3: 'audio/mpeg', ogg: 'audio/ogg; codecs=opus', opus: 'audio/ogg; codecs=opus', m4a: 'audio/mp4', wav: 'audio/wav',
-    mp4: 'video/mp4', mov: 'video/quicktime', mkv: 'video/x-matroska', webm: 'video/webm',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    mp3: 'audio/mpeg',
+    ogg: 'audio/ogg; codecs=opus',
+    opus: 'audio/ogg; codecs=opus',
+    m4a: 'audio/mp4',
+    wav: 'audio/wav',
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+    mkv: 'video/x-matroska',
+    webm: 'video/webm'
 };
 
-const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-const clean = (text, max = 160) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const clean = (text, max = 160) =>
+    String(text ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, max);
+const escapeRe = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function fmtMs(ms) {
     if (ms == null) return '-';
@@ -78,7 +93,7 @@ function pngChunk(type, data) {
     return Buffer.concat([length, body, crc]);
 }
 
-const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+const clamp = n => Math.max(0, Math.min(255, Math.round(n)));
 
 export function makePng(size = 512) {
     const stride = size * 3 + 1;
@@ -90,7 +105,9 @@ export function makePng(size = 512) {
         raw[y * stride] = 0;
         for (let x = 0; x < size; x++) {
             const d = Math.hypot(x - c, y - c);
-            let r; let g; let b;
+            let r;
+            let g;
+            let b;
             if (d < radius) {
                 const shade = 1 - (d / radius) * 0.35;
                 [r, g, b] = [220 * shade, 60 * shade, 70 * shade];
@@ -117,7 +134,7 @@ export function makePng(size = 512) {
         Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
         pngChunk('IHDR', ihdr),
         pngChunk('IDAT', deflateSync(raw)),
-        pngChunk('IEND', Buffer.alloc(0)),
+        pngChunk('IEND', Buffer.alloc(0))
     ]);
 }
 
@@ -156,9 +173,18 @@ async function makeVideo() {
     await mkdir(GEN_DIR, { recursive: true });
     await new Promise((resolve, reject) => {
         ffmpeg()
-            .input('testsrc=duration=3:size=320x240:rate=15').inputFormat('lavfi')
-            .input('sine=frequency=440:duration=3').inputFormat('lavfi')
-            .outputOptions(['-c:v libx264', '-pix_fmt yuv420p', '-preset ultrafast', '-c:a aac', '-shortest', '-movflags +faststart'])
+            .input('testsrc=duration=3:size=320x240:rate=15')
+            .inputFormat('lavfi')
+            .input('sine=frequency=440:duration=3')
+            .inputFormat('lavfi')
+            .outputOptions([
+                '-c:v libx264',
+                '-pix_fmt yuv420p',
+                '-preset ultrafast',
+                '-c:a aac',
+                '-shortest',
+                '-movflags +faststart'
+            ])
             .on('end', resolve)
             .on('error', reject)
             .save(out);
@@ -192,12 +218,16 @@ async function loadFixture(type) {
 
 function createFixtureCache() {
     const cache = new Map();
-    return (type) => {
-        if (!FIXTURE_TYPES.includes(type)) return Promise.reject(new Error(`fixture "${type}" tidak dikenal (pakai: ${FIXTURE_TYPES.join(', ')})`));
+    return type => {
+        if (!FIXTURE_TYPES.includes(type))
+            return Promise.reject(new Error(`fixture "${type}" tidak dikenal (pakai: ${FIXTURE_TYPES.join(', ')})`));
         if (!cache.has(type)) {
-            cache.set(type, loadFixture(type).catch((e) => {
-                throw new Error(`fixture ${type} gagal dibuat: ${clean(e.message, 100)}`);
-            }));
+            cache.set(
+                type,
+                loadFixture(type).catch(e => {
+                    throw new Error(`fixture ${type} gagal dibuat: ${clean(e.message, 100)}`);
+                })
+            );
         }
         return cache.get(type);
     };
@@ -223,7 +253,7 @@ function normalizeSpec(key, value) {
         skip: obj.skip || null,
         timeout: Number(obj.timeout) || null,
         slow: Number(obj.slow) || null,
-        allowEmpty: !!obj.allowEmpty,
+        allowEmpty: !!obj.allowEmpty
     };
 }
 
@@ -236,7 +266,10 @@ function parseUrlsConf(path) {
         const eq = text.indexOf('=');
         if (eq < 1) continue;
         const key = text.slice(0, eq).trim().toLowerCase();
-        const value = text.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+        const value = text
+            .slice(eq + 1)
+            .trim()
+            .replace(/^["']|["']$/g, '');
         if (value) map.set(key, value);
     }
     return map;
@@ -287,7 +320,12 @@ function isProgressText(text) {
             .filter(([key]) => key.startsWith('wait.'))
             .map(([, value]) => String(value))
             .filter(value => value.replace(/\{\w+\}/g, '').trim().length >= 3)
-            .map(value => value.split(/\{\w+\}/).map(escapeRe).join('.*'));
+            .map(value =>
+                value
+                    .split(/\{\w+\}/)
+                    .map(escapeRe)
+                    .join('.*')
+            );
         progressRe = parts.length ? new RegExp(`^(?:${parts.join('|')})$`, 's') : /$^/;
     }
     const t = String(text || '').trim();
@@ -305,7 +343,13 @@ function classify(content) {
 
 function looksTextual(buf) {
     const head = buf.subarray(0, 256).toString('utf8').trimStart().toLowerCase();
-    if (head.startsWith('<!doctype') || head.startsWith('<html') || head.startsWith('<head') || head.startsWith('<body')) return 'HTML';
+    if (
+        head.startsWith('<!doctype') ||
+        head.startsWith('<html') ||
+        head.startsWith('<head') ||
+        head.startsWith('<body')
+    )
+        return 'HTML';
     if (head.startsWith('<?xml') || head.startsWith('<svg')) return 'XML';
     if (head.startsWith('{') || head.startsWith('[')) return 'JSON';
     return null;
@@ -319,7 +363,13 @@ function describeError(e) {
 function inspectBuffer(buf, kind, keep) {
     if (!buf.length) return { ok: false, source: 'buffer', bytes: 0, detail: 'buffer kosong' };
     const textual = looksTextual(buf);
-    if (textual) return { ok: false, source: 'buffer', bytes: buf.length, detail: `isi ${kind} ternyata ${textual}, bukan media` };
+    if (textual)
+        return {
+            ok: false,
+            source: 'buffer',
+            bytes: buf.length,
+            detail: `isi ${kind} ternyata ${textual}, bukan media`
+        };
     return { ok: true, source: 'buffer', bytes: buf.length, payload: keep ? buf : undefined };
 }
 
@@ -328,7 +378,11 @@ async function inspectFile(path, kind, keep) {
     try {
         info = await stat(path);
     } catch (e) {
-        return { ok: false, source: 'file', detail: e.code === 'ENOENT' ? `file tidak ada: ${path}` : clean(e.message, 100) };
+        return {
+            ok: false,
+            source: 'file',
+            detail: e.code === 'ENOENT' ? `file tidak ada: ${path}` : clean(e.message, 100)
+        };
     }
     if (!info.isFile()) return { ok: false, source: 'file', detail: `bukan file: ${path}` };
     if (!info.size) return { ok: false, source: 'file', bytes: 0, detail: 'file kosong' };
@@ -338,7 +392,13 @@ async function inspectFile(path, kind, keep) {
         const head = Buffer.alloc(256);
         const { bytesRead } = await handle.read(head, 0, 256, 0);
         const textual = looksTextual(head.subarray(0, bytesRead));
-        if (textual) return { ok: false, source: 'file', bytes: info.size, detail: `isi ${kind} ternyata ${textual}, bukan media` };
+        if (textual)
+            return {
+                ok: false,
+                source: 'file',
+                bytes: info.size,
+                detail: `isi ${kind} ternyata ${textual}, bukan media`
+            };
     } finally {
         await handle.close();
     }
@@ -348,14 +408,16 @@ async function inspectFile(path, kind, keep) {
 
 async function inspectRemote(url, kind, original, keep) {
     let host = url;
-    try { host = new URL(url).host; } catch {}
+    try {
+        host = new URL(url).host;
+    } catch {}
 
     try {
         const res = await fetch(url, {
             method: 'GET',
             redirect: 'follow',
             headers: { 'user-agent': PROBE_AGENT, range: 'bytes=0-2047', accept: '*/*' },
-            signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+            signal: AbortSignal.timeout(PROBE_TIMEOUT_MS)
         });
 
         let head = Buffer.alloc(0);
@@ -370,17 +432,26 @@ async function inspectRemote(url, kind, original, keep) {
 
         const type = (res.headers.get('content-type') || '').toLowerCase();
         const range = /\/(\d+)\s*$/.exec(res.headers.get('content-range') || '');
-        const bytes = range ? Number(range[1]) : (Number(res.headers.get('content-length')) || null);
+        const bytes = range ? Number(range[1]) : Number(res.headers.get('content-length')) || null;
         const base = { source: 'url', host, bytes, payload: keep ? original : undefined };
 
         if (!res.ok) return { ...base, ok: false, detail: `${host} → HTTP ${res.status}` };
-        if (type.startsWith('text/') || type.includes('json')) return { ...base, ok: false, detail: `${host} → ${type.split(';')[0]}, bukan media` };
+        if (type.startsWith('text/') || type.includes('json'))
+            return { ...base, ok: false, detail: `${host} → ${type.split(';')[0]}, bukan media` };
         const textual = looksTextual(head);
         if (textual) return { ...base, ok: false, detail: `${host} → isi ${textual}, bukan media` };
         return { ...base, ok: true };
     } catch (e) {
         const reason = describeError(e);
-        if (reason === 'timeout') return { ok: true, source: 'url', host, unverified: true, detail: `${host} tidak sempat dicek (timeout)`, payload: keep ? original : undefined };
+        if (reason === 'timeout')
+            return {
+                ok: true,
+                source: 'url',
+                host,
+                unverified: true,
+                detail: `${host} tidak sempat dicek (timeout)`,
+                payload: keep ? original : undefined
+            };
         return { ok: false, source: 'url', host, detail: `${host} → ${reason}` };
     }
 }
@@ -392,7 +463,8 @@ async function inspectPayload(value, kind, keep) {
 
         let target = value;
         if (typeof value === 'object') {
-            if ('stream' in value && !('url' in value)) return { ok: true, source: 'stream', unverified: true, detail: 'stream tidak diperiksa' };
+            if ('stream' in value && !('url' in value))
+                return { ok: true, source: 'stream', unverified: true, detail: 'stream tidak diperiksa' };
             if (!('url' in value)) return { ok: false, detail: 'format payload tidak dikenal' };
             target = value.url;
             if (Buffer.isBuffer(target)) return inspectBuffer(target, kind, keep);
@@ -413,7 +485,7 @@ export function createCapture({ keep = false } = {}) {
     const byKey = new Map();
     const state = { closed: false, seq: 0 };
 
-    const nextKey = (jid) => ({ id: `PLUGINTEST${++state.seq}`, remoteJid: jid, fromMe: true });
+    const nextKey = jid => ({ id: `PLUGINTEST${++state.seq}`, remoteJid: jid, fromMe: true });
 
     const sendMessage = async (jid, content = {}) => {
         const key = nextKey(jid);
@@ -452,19 +524,28 @@ export function createCapture({ keep = false } = {}) {
         user: { id: BOT_ID, lid: '100000000000000:1@lid', name: 'Plugin Test Bot' },
         authState: { creds: { me: { id: BOT_ID, name: 'Plugin Test Bot' } } },
         ev: { on() {}, off() {}, emit() {}, removeAllListeners() {} },
-        logger: { info() {}, warn() {}, error() {}, debug() {}, trace() {}, child() { return this; } },
+        logger: {
+            info() {},
+            warn() {},
+            error() {},
+            debug() {},
+            trace() {},
+            child() {
+                return this;
+            }
+        },
         sendMessage,
         relayMessage,
         sendPresenceUpdate: async () => {},
         presenceSubscribe: async () => {},
         readMessages: async () => {},
-        updateMediaMessage: async (m) => m,
+        updateMediaMessage: async m => m,
         waUploadToServer: async () => ({
             url: 'https://mmg.whatsapp.net/plugintest',
             mediaUrl: 'https://mmg.whatsapp.net/plugintest',
             directPath: '/plugintest',
-            handle: 'plugintest',
-        }),
+            handle: 'plugintest'
+        })
     };
 
     const sock = new Proxy(base, {
@@ -475,10 +556,17 @@ export function createCapture({ keep = false } = {}) {
                 calls.push(String(prop));
                 return undefined;
             };
-        },
+        }
     });
 
-    return { sock, outputs, calls, close: () => { state.closed = true; } };
+    return {
+        sock,
+        outputs,
+        calls,
+        close: () => {
+            state.closed = true;
+        }
+    };
 }
 
 /* ───────────────────────── pesan & context palsu ───────────────────────── */
@@ -501,7 +589,7 @@ function buildRaw(body, media, viewOnce) {
         key: { id, remoteJid: TEST_ID, fromMe: false },
         message,
         pushName: TEST_NAME,
-        messageTimestamp: Math.floor(Date.now() / 1000),
+        messageTimestamp: Math.floor(Date.now() / 1000)
     };
 }
 
@@ -509,36 +597,85 @@ function buildContext(sock, spec, media) {
     const body = `.${spec.cmd}${spec.input ? ` ${spec.input}` : ''}`;
     const raw = buildRaw(body, media, spec.viewOnce);
     const user = {
-        jid: TEST_ID, lid: '', name: TEST_NAME, hit: 0, banned: false, bannedReason: '', lastChat: Date.now(),
-        warns: 0, registered: true, username: 'tester', age: 20, province: 'Test', plan: 'free', planExpiry: 0,
-        limitUsed: 0, lastLimitReset: 0, lang: 'id',
+        jid: TEST_ID,
+        lid: '',
+        name: TEST_NAME,
+        hit: 0,
+        banned: false,
+        bannedReason: '',
+        lastChat: Date.now(),
+        warns: 0,
+        registered: true,
+        username: 'tester',
+        age: 20,
+        province: 'Test',
+        plan: 'free',
+        planExpiry: 0,
+        limitUsed: 0,
+        lastLimitReset: 0,
+        lang: 'id'
     };
-    const gdb = { users: { [TEST_ID]: user }, groups: {}, settings: { maintenance: false, mode: 'public', stickerCmds: {} } };
-    const message = { from: TEST_ID, pushname: TEST_NAME, raw, body, quoted: null, sender: TEST_ID, isGroup: false, device: 'android', key: raw.key };
+    const gdb = {
+        users: { [TEST_ID]: user },
+        groups: {},
+        settings: { maintenance: false, mode: 'public', stickerCmds: {} }
+    };
+    const message = {
+        from: TEST_ID,
+        pushname: TEST_NAME,
+        raw,
+        body,
+        quoted: null,
+        sender: TEST_ID,
+        isGroup: false,
+        device: 'android',
+        key: raw.key
+    };
 
     return {
-        body, raw, from: TEST_ID, db: user, gdb,
-        isOwner: false, isAdmin: false, isBotAdmin: false, isGroup: false, isMentioned: false,
-        participants: [], admins: [], groupMetadata: null,
-        senderIds: [TEST_ID], primaryId: TEST_ID, botNumber: BOT_ID.split(':')[0], botNums: [BOT_ID.split(':')[0]],
-        mentionedJid: spec.mention ? ['6281234567890@s.whatsapp.net'] : [], pushname: TEST_NAME, saveDb: async () => {}, device: 'android',
+        body,
+        raw,
+        from: TEST_ID,
+        db: user,
+        gdb,
+        isOwner: false,
+        isAdmin: false,
+        isBotAdmin: false,
+        isGroup: false,
+        isMentioned: false,
+        participants: [],
+        admins: [],
+        groupMetadata: null,
+        senderIds: [TEST_ID],
+        primaryId: TEST_ID,
+        botNumber: BOT_ID.split(':')[0],
+        botNums: [BOT_ID.split(':')[0]],
+        mentionedJid: spec.mention ? ['6281234567890@s.whatsapp.net'] : [],
+        pushname: TEST_NAME,
+        saveDb: async () => {},
+        device: 'android',
         ...makeSendHelpers(sock, TEST_ID, raw),
-        message, command: spec.cmd,
+        message,
+        command: spec.cmd
     };
 }
 
 /* ───────────────────────── penilaian hasil ───────────────────────── */
 
 function judge(spec, { outputs, error, timedOut, ms, timeoutMs }) {
-    if (timedOut) return { status: 'fail', code: 'timeout', reason: `tidak selesai dalam ${Math.round(timeoutMs / 1000)} detik` };
+    if (timedOut)
+        return { status: 'fail', code: 'timeout', reason: `tidak selesai dalam ${Math.round(timeoutMs / 1000)} detik` };
     if (error) return { status: 'fail', code: 'error', reason: clean(error.message || error) };
 
-    const isTextKind = (o) => o.kind === 'text' || o.kind === 'edit';
+    const isTextKind = o => o.kind === 'text' || o.kind === 'edit';
     const errors = outputs.filter(o => isTextKind(o) && o.text && ERROR_START.test(o.text));
-    const finals = outputs.filter(o => !NON_OUTPUT.has(o.kind)
-        && !errors.includes(o)
-        && !o.progress
-        && !(o.kind === 'text' && isProgressText(o.text)));
+    const finals = outputs.filter(
+        o =>
+            !NON_OUTPUT.has(o.kind) &&
+            !errors.includes(o) &&
+            !o.progress &&
+            !(o.kind === 'text' && isProgressText(o.text))
+    );
 
     if (errors.length && !finals.length) return { status: 'fail', code: 'plugin-error', reason: clean(errors[0].text) };
 
@@ -552,7 +689,12 @@ function judge(spec, { outputs, error, timedOut, ms, timeoutMs }) {
 
     if (spec.expect !== 'any') {
         const got = [...new Set(finals.map(o => o.kind))];
-        if (!got.includes(spec.expect)) return { status: 'fail', code: 'expect', reason: `harapannya ${spec.expect}, yang keluar: ${got.join(', ') || '-'}` };
+        if (!got.includes(spec.expect))
+            return {
+                status: 'fail',
+                code: 'expect',
+                reason: `harapannya ${spec.expect}, yang keluar: ${got.join(', ') || '-'}`
+            };
     }
 
     if (spec.match) {
@@ -563,7 +705,8 @@ function judge(spec, { outputs, error, timedOut, ms, timeoutMs }) {
             return { status: 'fail', code: 'config', reason: `regex "match" tidak valid: ${clean(e.message, 80)}` };
         }
         const haystack = finals.map(o => `${o.text || ''}\n${o.caption || ''}`).join('\n');
-        if (!re.test(haystack)) return { status: 'fail', code: 'match', reason: `hasil tidak cocok dengan /${spec.match}/` };
+        if (!re.test(haystack))
+            return { status: 'fail', code: 'match', reason: `hasil tidak cocok dengan /${spec.match}/` };
     }
 
     const warnings = [];
@@ -585,14 +728,14 @@ function summarize(outputs) {
             ...(o.source ? { source: o.source } : {}),
             ...(o.host ? { host: o.host } : {}),
             ...(o.ok === false ? { problem: o.detail } : {}),
-            ...(o.text ? { text: clean(o.text, 120) } : {}),
+            ...(o.text ? { text: clean(o.text, 120) } : {})
         }));
 }
 
 /* ───────────────────────── eksekusi ───────────────────────── */
 
 async function attemptOnce(spec, plugin, media, env) {
-    const timeoutMs = spec.timeout ? spec.timeout * 1000 : (spec.heavy ? HEAVY_TIMEOUT_MS : DEFAULT_TIMEOUT_MS);
+    const timeoutMs = spec.timeout ? spec.timeout * 1000 : spec.heavy ? HEAVY_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
     const capture = createCapture({ keep: env.keep });
     const ctx = buildContext(capture.sock, spec, media);
 
@@ -605,8 +748,11 @@ async function attemptOnce(spec, plugin, media, env) {
         await Promise.race([
             Promise.resolve().then(() => plugin.run(capture.sock, ctx)),
             new Promise((_, reject) => {
-                timer = setTimeout(() => { timedOut = true; reject(new Error('timeout')); }, timeoutMs);
-            }),
+                timer = setTimeout(() => {
+                    timedOut = true;
+                    reject(new Error('timeout'));
+                }, timeoutMs);
+            })
         ]);
     } catch (e) {
         if (!timedOut) error = e;
@@ -617,15 +763,19 @@ async function attemptOnce(spec, plugin, media, env) {
 
     const ms = Date.now() - started;
     const verdict = judge(spec, { outputs: capture.outputs, error, timedOut, ms, timeoutMs });
-    const forward = env.keep
-        ? capture.outputs.filter(o => o.forward && !o.progress).map(o => o.forward)
-        : [];
+    const forward = env.keep ? capture.outputs.filter(o => o.forward && !o.progress).map(o => o.forward) : [];
 
     return { ...verdict, ms, outputs: summarize(capture.outputs), forward };
 }
 
 async function runOne(spec, plugin, env) {
-    const base = { key: spec.key, cmd: spec.cmd, tag: plugin.meta?.interface?.tag || '-', heavy: spec.heavy, input: spec.input };
+    const base = {
+        key: spec.key,
+        cmd: spec.cmd,
+        tag: plugin.meta?.interface?.tag || '-',
+        heavy: spec.heavy,
+        input: spec.input
+    };
 
     if (spec.skip) return { ...base, status: 'skip', code: 'skip', reason: String(spec.skip) };
 
@@ -675,7 +825,7 @@ export async function runPluginTests(options = {}) {
         inputsPath = INPUTS_PATH,
         onProgress = null,
         plugins: pluginMap = null,
-        cleanup = null,
+        cleanup = null
     } = options;
 
     const started = Date.now();
@@ -705,7 +855,10 @@ export async function runPluginTests(options = {}) {
         for (const plugin of plugins.values()) {
             if (seen.has(plugin.meta)) continue;
             seen.add(plugin.meta);
-            const cmds = [plugin.meta?.interface?.cmd].flat().filter(Boolean).map(c => String(c).toLowerCase());
+            const cmds = [plugin.meta?.interface?.cmd]
+                .flat()
+                .filter(Boolean)
+                .map(c => String(c).toLowerCase());
             if (cmds.length && !cmds.some(c => known.has(c))) uncovered.push(cmds[0]);
         }
     }
@@ -716,7 +869,9 @@ export async function runPluginTests(options = {}) {
     for (let i = 0; i < selected.length; i++) {
         const { spec, plugin } = selected[i];
         if (onProgress) {
-            try { await onProgress({ index: i, total: selected.length, spec, results }); } catch {}
+            try {
+                await onProgress({ index: i, total: selected.length, spec, results });
+            } catch {}
         }
 
         const entry = await runOne(spec, plugin, env);
@@ -730,14 +885,22 @@ export async function runPluginTests(options = {}) {
         else if (clearHistory) await clearHistory(TEST_ID);
     } catch {}
 
-    return { results, unknown: tokens.length ? [] : unknown, uncovered, error, filter: tokens, totalMs: Date.now() - started, finishedAt: new Date().toISOString() };
+    return {
+        results,
+        unknown: tokens.length ? [] : unknown,
+        uncovered,
+        error,
+        filter: tokens,
+        totalMs: Date.now() - started,
+        finishedAt: new Date().toISOString()
+    };
 }
 
 /* ───────────────────────── laporan ───────────────────────── */
 
-export function formatReport(report, { full = false, bold = (text) => `*${text}*` } = {}) {
+export function formatReport(report, { full = false, bold = text => `*${text}*` } = {}) {
     const { results, unknown, uncovered, error } = report;
-    const by = (status) => results.filter(r => r.status === status);
+    const by = status => results.filter(r => r.status === status);
     const pass = by('pass');
     const warn = by('warn');
     const fail = by('fail');
@@ -746,11 +909,13 @@ export function formatReport(report, { full = false, bold = (text) => `*${text}*
     const otherSkips = skip.filter(r => r.code !== 'needs');
     const ran = pass.length + warn.length + fail.length;
 
-    const line = (r) => `• ${r.key} — ${r.reason} (${fmtMs(r.ms)}${r.attempts > 1 ? `, ${r.attempts}x coba` : ''})`;
+    const line = r => `• ${r.key} — ${r.reason} (${fmtMs(r.ms)}${r.attempts > 1 ? `, ${r.attempts}x coba` : ''})`;
     const out = [`🧪 ${bold('Plugin Test')}`];
 
     if (error) out.push(`❌ ${error}`);
-    out.push(`${ran} dites · ✅ ${pass.length} · ⚠️ ${warn.length} · ❌ ${fail.length} · ⏭ ${skip.length} · ${fmtMs(report.totalMs)}`);
+    out.push(
+        `${ran} dites · ✅ ${pass.length} · ⚠️ ${warn.length} · ❌ ${fail.length} · ⏭ ${skip.length} · ${fmtMs(report.totalMs)}`
+    );
 
     if (fail.length) out.push('', `❌ ${bold('Gagal')}`, ...fail.map(line));
     if (warn.length) out.push('', `⚠️ ${bold('Perlu dicek')}`, ...warn.map(line));

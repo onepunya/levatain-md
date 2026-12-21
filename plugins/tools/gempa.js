@@ -16,8 +16,10 @@ function formatGempa(g, prefix = '📍 *Info Gempa Terkini (BMKG)*') {
         `📏 Kedalaman: ${g.Kedalaman}`,
         `🌐 Koordinat: ${g.Coordinates}`,
         g.Dirasakan ? `🫨 Dirasakan: ${g.Dirasakan}` : '',
-        g.Potensi ? `⚠️ Potensi: ${g.Potensi}` : '',
-    ].filter(Boolean).join('\n');
+        g.Potensi ? `⚠️ Potensi: ${g.Potensi}` : ''
+    ]
+        .filter(Boolean)
+        .join('\n');
 }
 
 async function fetchGempa() {
@@ -70,16 +72,15 @@ export default plugin('gempa', 'cekgempa', 'gempaon', 'gempaoff')
     .in('tools')
     .desc('Check latest earthquake info (BMKG) & set auto alerts in this chat')
     .showAllAliases()
-    .signal('User asks for latest earthquake info with command="gempa", or to enable notifications', ['any earthquakes?', 'check latest earthquake', 'earthquake info today', 'enable earthquake alerts here', 'disable earthquake notifications', 'subscribe to automatic earthquake info'])
-    .run(async (sock, {
-        from,
-        command,
-        isGroup,
-        isAdmin,
-        isOwner,
-        gdb,
-        reply
-    }) => {
+    .signal('User asks for latest earthquake info with command="gempa", or to enable notifications', [
+        'any earthquakes?',
+        'check latest earthquake',
+        'earthquake info today',
+        'enable earthquake alerts here',
+        'disable earthquake notifications',
+        'subscribe to automatic earthquake info'
+    ])
+    .run(async (sock, { from, command, isGroup, isAdmin, isOwner, gdb, reply }) => {
         if (command === 'gempa' || command === 'cekgempa') {
             try {
                 const g = await fetchGempa();

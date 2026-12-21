@@ -10,7 +10,11 @@ export default plugin('kick', 'promote', 'demote')
     .adminOnly()
     .groupOnly()
     .botAdmin()
-    .signal('User asks to kick, promote, or demote a group member', ['kick @user', 'promote @admin', 'remove this user'])
+    .signal('User asks to kick, promote, or demote a group member', [
+        'kick @user',
+        'promote @admin',
+        'remove this user'
+    ])
     .run(async (sock, ctx) => {
         const action = MEMBER_ACTIONS[ctx.command];
         if (!action) return;

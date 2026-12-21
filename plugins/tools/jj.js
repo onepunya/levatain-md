@@ -1,5 +1,5 @@
 import { renderJj } from '../../src/media/jj.js';
-import { loadTemplates, getTemplates, findTemplate, ensureTemplatesLoaded } from '../../src/media/jjTemplates.js';
+import { getTemplates, findTemplate, ensureTemplatesLoaded } from '../../src/media/jjTemplates.js';
 import { downloadMedia, getArgs, getExtFromMime } from '../../src/util/index.js';
 import { msg, startSession, updateSession, endSession } from '../../src/wa/index.js';
 import { plugin } from '../../src/core/plugin.js';
@@ -16,7 +16,7 @@ const menuText = () => {
     });
 };
 
-const isVisual = (raw) => !!(raw?.message?.imageMessage || raw?.message?.videoMessage);
+const isVisual = raw => !!(raw?.message?.imageMessage || raw?.message?.videoMessage);
 
 const enqueue = (session, ctx, task) => {
     session.queue = (session.queue || Promise.resolve())
@@ -38,11 +38,13 @@ const takeVisual = async (ctx, session) => {
     updateSession(ctx.primaryId, {});
 
     if (session.media.length < template.slots) {
-        return ctx.reply(msg('jj.media_ok', {
-            n: session.media.length,
-            total: template.slots,
-            next: session.media.length + 1
-        }));
+        return ctx.reply(
+            msg('jj.media_ok', {
+                n: session.media.length,
+                total: template.slots,
+                next: session.media.length + 1
+            })
+        );
     }
 
     updateSession(ctx.primaryId, { step: 'render' });
@@ -94,33 +96,35 @@ export default plugin('jj', 'jedagjedug')
     .in('tools')
     .desc('Make a JJ video from a template: send the photos/videos step by step')
     .prefixOnly()
-    .signal('User wants to make a jedag jedug (JJ) short video from photos or videos', ['bikin video jj', 'jj template'])
-    .run(async (sock, {
-        body,
-        from,
-        primaryId,
-        reply
-    }) => {
+    .signal('User wants to make a jedag jedug (JJ) short video from photos or videos', [
+        'bikin video jj',
+        'jj template'
+    ])
+    .run(async (sock, { body, from, primaryId, reply }) => {
         await ensureTemplatesLoaded();
         const args = String(getArgs(body) || '').trim();
         const template = args ? findTemplate(args) : null;
         if (args && !template) return reply(msg('jj.bad_template'));
 
-        const session = startSession(primaryId, {
-            type: 'jj',
-            from,
-            template,
-            step: 'pick',
-            media: [],
-            queue: null
-        }, {
-            timeout: SESSION_TIMEOUT,
-            onInput: handleInput,
-            onTimeout: async (expired) => {
-                if (expired.step === 'render') return;
-                await sock.sendMessage(from, { text: msg('jj.timeout') });
+        const session = startSession(
+            primaryId,
+            {
+                type: 'jj',
+                from,
+                template,
+                step: 'pick',
+                media: [],
+                queue: null
+            },
+            {
+                timeout: SESSION_TIMEOUT,
+                onInput: handleInput,
+                onTimeout: async expired => {
+                    if (expired.step === 'render') return;
+                    await sock.sendMessage(from, { text: msg('jj.timeout') });
+                }
             }
-        });
+        );
 
         const list = getTemplates();
         const only = list.length === 1 ? list[0] : null;

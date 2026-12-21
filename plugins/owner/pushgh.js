@@ -9,14 +9,9 @@ export default plugin('pushgh', 'deploy')
     .ownerOnly()
     .ai({
         trigger: 'Owner asks to push/deploy/sync the bot source code to GitHub',
-        examples: ['pushgh', 'deploy ke github', 'sync code ke repo'],
+        examples: ['pushgh', 'deploy ke github', 'sync code ke repo']
     })
-    .run(async (sock, {
-        body,
-        raw,
-        from,
-        reply
-    }) => {
+    .run(async (sock, { body, raw, from, reply }) => {
         if (!isGithubSyncEnabled()) {
             return reply(msg('fail.github_not_configured'));
         }
@@ -28,7 +23,7 @@ export default plugin('pushgh', 'deploy')
         try {
             const result = await syncProjectToGithub({
                 commitMessage: note || undefined,
-                onProgress: text => bar.stage(text),
+                onProgress: text => bar.stage(text)
             });
 
             await bar.done(msg('done.github_push', { count: result.filesCount, url: result.commitUrl }));

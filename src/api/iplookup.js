@@ -7,7 +7,7 @@ let cache = {
     isp: null,
     city: null,
     country: null,
-    fetchedAt: 0,
+    fetchedAt: 0
 };
 
 const CACHE_TTL = 10 * 60_000;
@@ -35,14 +35,16 @@ export async function lookupPublicIp({ force = false } = {}) {
     }
 
     try {
-        const { data } = await axios.get('http://ip-api.com/json/?fields=status,message,country,city,isp,query', { timeout: 5000 });
+        const { data } = await axios.get('http://ip-api.com/json/?fields=status,message,country,city,isp,query', {
+            timeout: 5000
+        });
         if (data?.status === 'success') {
             cache = {
                 publicIp: data.query,
                 isp: data.isp || null,
                 city: data.city || null,
                 country: data.country || null,
-                fetchedAt: Date.now(),
+                fetchedAt: Date.now()
             };
             return cache;
         }
@@ -65,18 +67,18 @@ export function getCachedIpInfo() {
 }
 
 export function startIpWatcher(port) {
-    const announce = async (force) => {
+    const announce = async force => {
         const info = await lookupPublicIp({ force });
         const local = getLocalIps();
         const host = getHostname();
 
-        const localStr = local.length
-            ? local.map(l => `${l.address}:${port}`).join(', ')
-            : `127.0.0.1:${port}`;
+        const localStr = local.length ? local.map(l => `${l.address}:${port}`).join(', ') : `127.0.0.1:${port}`;
 
         if (info.publicIp) {
             const geo = [info.city, info.country].filter(Boolean).join(', ');
-            logger.success(`🌐 Publik: ${info.publicIp}:${port}${geo ? ` (${geo}${info.isp ? ` — ${info.isp}` : ''})` : ''}`);
+            logger.success(
+                `🌐 Publik: ${info.publicIp}:${port}${geo ? ` (${geo}${info.isp ? ` — ${info.isp}` : ''})` : ''}`
+            );
         }
         logger.info(`🖥️  Host: ${host} | Lokal: ${localStr}`);
     };

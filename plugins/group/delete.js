@@ -6,14 +6,13 @@ export default plugin('delete', 'del')
     .prefixOnly()
     .adminOnly()
     .groupOnly()
-    .signal('User asks to delete a specific message in a group, usually by replying to it', ['del', 'delete', 'hapus pesan ini'])
+    .signal('User asks to delete a specific message in a group, usually by replying to it', [
+        'del',
+        'delete',
+        'hapus pesan ini'
+    ])
     .botAdmin()
-    .run(async (sock, {
-        message,
-        from,
-        reply,
-        send
-    }) => {
+    .run(async (sock, { message, from, reply, send }) => {
         if (!message.quoted) return reply(msg('need.reply_delete'));
 
         try {
@@ -22,8 +21,8 @@ export default plugin('delete', 'del')
                     remoteJid: from,
                     fromMe: Boolean(message.quoted.fromMe),
                     id: message.quoted.stanzaId,
-                    participant: message.quoted.sender,
-                },
+                    participant: message.quoted.sender
+                }
             });
         } catch (e) {
             await reply(msg('fail.delete', { msg: e.message }));

@@ -12,7 +12,7 @@ export default plugin('facebook', 'fb')
     .ai({
         trigger: 'User asks to download from Facebook with a URL',
         examples: ['fb https://www.facebook.com/share/r/xxx/', 'download facebook ini'],
-        args: { url: 'Facebook URL' },
+        args: { url: 'Facebook URL' }
     })
     .run(async (sock, { body, reply, typing }) => {
         const url = getArgs(body);
@@ -30,17 +30,17 @@ export default plugin('facebook', 'fb')
 
             const videoBuffer = await fetchBufferLimited(data.video, {
                 headers: {
-                    'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
-                    'Referer': 'https://fget.io/'
+                    'User-Agent':
+                        'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
+                    Referer: 'https://fget.io/'
                 },
-                timeout: 60000,
+                timeout: 60000
             });
 
             await reply({
                 video: videoBuffer,
-                caption: '📸 *facebook*',
+                caption: '📸 *facebook*'
             });
-
         } catch (e) {
             console.error(e);
             await reply(msg('fail.generic', { msg: e.message }));
@@ -55,13 +55,14 @@ async function fbDownloader(url) {
 
         const { data } = await axios.post('https://fget.io/process', payload, {
             headers: {
-                'accept': '*/*',
+                accept: '*/*',
                 'content-type': 'application/x-www-form-urlencoded',
                 'hx-request': 'true',
                 'hx-target': 'target',
-                'origin': 'https://fget.io',
-                'referer': 'https://fget.io/id',
-                'user-agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36'
+                origin: 'https://fget.io',
+                referer: 'https://fget.io/id',
+                'user-agent':
+                    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36'
             },
             timeout: 25000
         });

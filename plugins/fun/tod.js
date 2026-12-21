@@ -30,12 +30,12 @@ export default plugin('tod', 'truth', 'dare')
 const FALLBACK_TRUTH = [
     'Who is your crush right now?',
     'What is the cringiest chat you have ever sent to your crush?',
-    'How late have you ever stalked an ex?',
+    'How late have you ever stalked an ex?'
 ];
 const FALLBACK_DARE = [
     'Send a 15-second voice note singing a sad song to the group.',
     'Change your WhatsApp name to "Drama King/Queen" for 1 hour.',
-    'Send a funny selfie to the group right now.',
+    'Send a funny selfie to the group right now.'
 ];
 
 const SYSTEM_PROMPT = `You generate Truth or Dare prompts for a casual WhatsApp group.
@@ -47,10 +47,7 @@ async function generateWithAI(type, pushname) {
         ? `Create ONE funny light TRUTH question for "${pushname || 'someone'}"`
         : `Create ONE funny safe easy DARE for "${pushname || 'someone'}"`;
 
-    const result = await api.chatAI(
-        [{ role: 'user', content: userPrompt }],
-        SYSTEM_PROMPT,
-    );
+    const result = await api.chatAI([{ role: 'user', content: userPrompt }], SYSTEM_PROMPT);
 
     const cleaned = result.replace(/^["'\d.\s-]+|["'\s]+$/g, '').trim();
     if (!cleaned || cleaned.length > 300) throw new Error('Invalid AI response');

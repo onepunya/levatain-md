@@ -13,36 +13,67 @@ export const TAG_META = {
     limit: { emoji: '⚡', label: 'Limit & Plan' },
     owner: { emoji: '👑', label: 'Owner' },
     main: { emoji: '⚙️', label: 'Main' },
-    general: { emoji: '📋', label: 'Other' },
+    general: { emoji: '📋', label: 'Other' }
 };
 
-const dayDesc = (w) => `Short greeting/encouragement for ${w}, shown after "Good ${w.split(' ')[0]}, <name>". Do not include the user name.`;
+const dayDesc = w =>
+    `Short greeting/encouragement for ${w}, shown after "Good ${w.split(' ')[0]}, <name>". Do not include the user name.`;
 registerSlots({
     greet_pagi: { desc: dayDesc('morning (04-11)'), max: 60 },
     greet_siang: { desc: dayDesc('afternoon (11-15)'), max: 60 },
     greet_sore: { desc: dayDesc('evening (15-18)'), max: 60 },
     greet_malam: { desc: dayDesc('night (18-04)'), max: 60 },
     teaser: { desc: 'One short line inviting the user to type a command or chat with the bot.', max: 70 },
-    hint_home: { desc: 'Invite the user to open the category list below or type *.allmenu* (write exactly *.allmenu* with asterisks).', max: 90, must: /\*\.allmenu\*/ },
-    hint_back: { desc: 'Invite going back to the main menu with *.menu* or viewing all commands with *.allmenu* (write exactly with asterisks).', max: 90, must: s => /\*\.menu\*/.test(s) && /\*\.allmenu\*/.test(s) },
-    hint_end: { desc: 'Invite picking a category by typing *.menu* (write exactly with asterisks).', max: 70, must: /\*\.menu\*/ },
-    ...Object.fromEntries(Object.entries(TAG_META).map(([tag, { label }]) => [
-        `cat_${tag}`,
-        { desc: `Short blurb for the "${label}" category in a WhatsApp bot (do not name the category).`, count: 5, max: 38 },
-    ])),
+    hint_home: {
+        desc: 'Invite the user to open the category list below or type *.allmenu* (write exactly *.allmenu* with asterisks).',
+        max: 90,
+        must: /\*\.allmenu\*/
+    },
+    hint_back: {
+        desc: 'Invite going back to the main menu with *.menu* or viewing all commands with *.allmenu* (write exactly with asterisks).',
+        max: 90,
+        must: s => /\*\.menu\*/.test(s) && /\*\.allmenu\*/.test(s)
+    },
+    hint_end: {
+        desc: 'Invite picking a category by typing *.menu* (write exactly with asterisks).',
+        max: 70,
+        must: /\*\.menu\*/
+    },
+    ...Object.fromEntries(
+        Object.entries(TAG_META).map(([tag, { label }]) => [
+            `cat_${tag}`,
+            {
+                desc: `Short blurb for the "${label}" category in a WhatsApp bot (do not name the category).`,
+                count: 5,
+                max: 38
+            }
+        ])
+    )
 });
 
-export const backHint = () =>
-    `_${pickText('hint_back', 'Type *.menu* to go back · *.allmenu* for all commands')}_`;
+export const backHint = () => `_${pickText('hint_back', 'Type *.menu* to go back · *.allmenu* for all commands')}_`;
 
-const KNOWN_TAG_ORDER = ['ai', 'download', 'tools', 'audiochanger', 'fun', 'group', 'limit', 'owner', 'main', 'general'];
+const KNOWN_TAG_ORDER = [
+    'ai',
+    'download',
+    'tools',
+    'audiochanger',
+    'fun',
+    'group',
+    'limit',
+    'owner',
+    'main',
+    'general'
+];
 
 export function uniqueCmds(cmds = []) {
     const list = Array.isArray(cmds) ? cmds : [cmds];
     const seen = new Set();
     const out = [];
     for (const c of list) {
-        const v = String(c || '').toLowerCase().trim();
+        const v = String(c || '')
+            .toLowerCase()
+            .trim();
         if (!v || seen.has(v)) continue;
         seen.add(v);
         out.push(v);
@@ -103,8 +134,10 @@ export function greeting() {
     const hourPart = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Jakarta',
         hour: '2-digit',
-        hour12: false,
-    }).formatToParts(new Date()).find(p => p.type === 'hour').value;
+        hour12: false
+    })
+        .formatToParts(new Date())
+        .find(p => p.type === 'hour').value;
     const h = parseInt(hourPart, 10) % 24;
     if (h >= 4 && h < 11) return 'Good morning';
     if (h >= 11 && h < 15) return 'Good afternoon';
@@ -113,18 +146,20 @@ export function greeting() {
 }
 
 const GREETING_PHRASES = {
-    pagi: ['Ready to start the day! ☀️', 'Let\'s make today count 💪', 'Don\'t skip breakfast 🍳'],
+    pagi: ['Ready to start the day! ☀️', "Let's make today count 💪", "Don't skip breakfast 🍳"],
     siang: ['Remember to rest & grab lunch 🍽️', 'Hope your day is going well! ✨', 'Had lunch yet? 😄'],
-    sore: ['How\'s your day going so far? 🌇', 'Time for a short break ☕', 'Evening vibes, take it easy 😌'],
-    malam: ['Time to wind down, but explore a bit first 🌙', 'Don\'t stay up too late 😴', 'A calm night to relax ✨'],
+    sore: ["How's your day going so far? 🌇", 'Time for a short break ☕', 'Evening vibes, take it easy 😌'],
+    malam: ['Time to wind down, but explore a bit first 🌙', "Don't stay up too late 😴", 'A calm night to relax ✨']
 };
 
 export function greetingPhrase() {
     const hourPart = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Jakarta',
         hour: '2-digit',
-        hour12: false,
-    }).formatToParts(new Date()).find(p => p.type === 'hour').value;
+        hour12: false
+    })
+        .formatToParts(new Date())
+        .find(p => p.type === 'hour').value;
     const h = parseInt(hourPart, 10) % 24;
 
     let key = 'malam';
@@ -208,20 +243,22 @@ export function buildListSections(isOwner) {
             header: '',
             title: `${emoji} ${label}`,
             description: [`${n} command`, pickText(`cat_${tag}`, '')].filter(Boolean).join(' · '),
-            id: `.menu ${tag}`,
+            id: `.menu ${tag}`
         };
     });
     rows.push({
         header: '',
         title: 'All Menu',
         description: 'Show all commands',
-        id: '.allmenu',
+        id: '.allmenu'
     });
     return [{ title: 'Category', rows }];
 }
 
 export function resolveMenuArg(arg, isOwner) {
-    const a = String(arg || '').toLowerCase().trim();
+    const a = String(arg || '')
+        .toLowerCase()
+        .trim();
     if (!a) return { type: 'home' };
     if (a === 'all' || a === 'allmenu' || a === '0') return { type: 'all' };
 

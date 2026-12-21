@@ -18,10 +18,12 @@ export default plugin('tts', 'vits', 'suara', 'vn')
     .in('tools')
     .desc('Ubah teks jadi voice note (Speechma / fallback)')
     .prefixOnly()
-    .signal(
-        'User wants text-to-speech, voice note, or speak some text',
-        ['tts this text', 'ubah jadi suara', 'bikin vn', 'vits bacakan']
-    )
+    .signal('User wants text-to-speech, voice note, or speak some text', [
+        'tts this text',
+        'ubah jadi suara',
+        'bikin vn',
+        'vits bacakan'
+    ])
     .run(async (sock, { body, message, reply, typing, from }) => {
         const { quoted, raw } = message;
         let args = (getArgs(body) || '').trim();
@@ -31,11 +33,11 @@ export default plugin('tts', 'vits', 'suara', 'vn')
         if (!args) {
             return reply(
                 '🎙️ *Text to Speech*\n\n' +
-                'Contoh:\n' +
-                '• `.tts Halo, ini tes suara`\n' +
-                '• `.vits Rina lagi ngomong nih`\n' +
-                '• Reply pesan lalu ketik `.tts`\n\n' +
-                '_Voice: Speechma (Rina) → Naga → ElevenLabs_'
+                    'Contoh:\n' +
+                    '• `.tts Halo, ini tes suara`\n' +
+                    '• `.vits Rina lagi ngomong nih`\n' +
+                    '• Reply pesan lalu ketik `.tts`\n\n' +
+                    '_Voice: Speechma (Rina) → Naga → ElevenLabs_'
             );
         }
 

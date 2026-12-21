@@ -7,9 +7,12 @@ import { uploadGeminiImage } from './gemini-upload.js';
 import { geminiGenerate } from './gemini-session.js';
 
 const LLM_TIMEOUT_MS = Math.max(30_000, Number(process.env.LLM_TIMEOUT_MS) || 180_000);
-const isTimeoutError = (e) => e?.name === 'TimeoutError' || e?.name === 'AbortError' || /aborted due to timeout|timed? ?out/i.test(String(e?.message || ''));
+const isTimeoutError = e =>
+    e?.name === 'TimeoutError' ||
+    e?.name === 'AbortError' ||
+    /aborted due to timeout|timed? ?out/i.test(String(e?.message || ''));
 
-const stripThinking = (text) => {
+const stripThinking = text => {
     let out = String(text || '');
     out = out.replace(/<think>[\s\S]*?<\/think>/gi, '');
     const close = out.toLowerCase().lastIndexOf('</think>');
@@ -19,15 +22,32 @@ const stripThinking = (text) => {
 };
 
 const LANG_NAMES = {
-    id: 'Indonesian', en: 'English', ja: 'Japanese', ko: 'Korean', zh: 'Chinese', ar: 'Arabic',
-    es: 'Spanish', fr: 'French', de: 'German', ru: 'Russian', ms: 'Malay', jv: 'Javanese',
-    su: 'Sundanese', pt: 'Portuguese', it: 'Italian', hi: 'Hindi', th: 'Thai', vi: 'Vietnamese', tr: 'Turkish',
+    id: 'Indonesian',
+    en: 'English',
+    ja: 'Japanese',
+    ko: 'Korean',
+    zh: 'Chinese',
+    ar: 'Arabic',
+    es: 'Spanish',
+    fr: 'French',
+    de: 'German',
+    ru: 'Russian',
+    ms: 'Malay',
+    jv: 'Javanese',
+    su: 'Sundanese',
+    pt: 'Portuguese',
+    it: 'Italian',
+    hi: 'Hindi',
+    th: 'Thai',
+    vi: 'Vietnamese',
+    tr: 'Turkish'
 };
-const langName = (code) => LANG_NAMES[String(code || '').toLowerCase()] || null;
+const langName = code => LANG_NAMES[String(code || '').toLowerCase()] || null;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROMPTS_DIR = path.join(__dirname, '..', 'ai', 'prompts');
-const loadPrompt = (name) => fs.readFileSync(path.join(PROMPTS_DIR, name), 'utf8').replaceAll('{{persona}}', config.bot.persona).trim();
+const loadPrompt = name =>
+    fs.readFileSync(path.join(PROMPTS_DIR, name), 'utf8').replaceAll('{{persona}}', config.bot.persona).trim();
 const PERSONALITY_OWNER = loadPrompt('personality-owner.txt');
 const PERSONALITY_GENERAL = loadPrompt('personality-general.txt');
 const OWNER_BLOCK = loadPrompt('owner-block.txt');
@@ -36,18 +56,29 @@ const RULES_EXEC = loadPrompt('rules-exec.txt');
 const RULES_TOOLS = loadPrompt('rules-tools.txt');
 const JSON_SCHEMA = loadPrompt('json-schema.txt');
 
-const stripMarkdownLinks = (str) => {
+const stripMarkdownLinks = str => {
     if (typeof str !== 'string' || !str.includes('](')) return str;
     return str.replace(/\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '$2').trim();
 };
 
 const scanObject = (str, start) => {
-    let depth = 0, inString = false, escape = false;
+    let depth = 0,
+        inString = false,
+        escape = false;
     for (let i = start; i < str.length; i++) {
         const ch = str[i];
-        if (escape) { escape = false; continue; }
-        if (ch === '\\') { escape = true; continue; }
-        if (ch === '"') { inString = !inString; continue; }
+        if (escape) {
+            escape = false;
+            continue;
+        }
+        if (ch === '\\') {
+            escape = true;
+            continue;
+        }
+        if (ch === '"') {
+            inString = !inString;
+            continue;
+        }
         if (inString) continue;
         if (ch === '{') depth++;
         else if (ch === '}') {
@@ -58,7 +89,7 @@ const scanObject = (str, start) => {
     return null;
 };
 
-const parseModelJson = (str) => {
+const parseModelJson = str => {
     const text = String(str || '');
     const starts = [...text.matchAll(/\{\s*"(?:command|tools)"\s*:/g)].map(m => m.index);
     let found = null;
@@ -78,9 +109,12 @@ const parseModelJson = (str) => {
     return found;
 };
 
-const looksLikeLeakedReasoning = (str) => /(^|\n)\s*(rule\s*\d+\w*\s*:|let me (pick|run|check|use)\b|(the\s+)?user (wants|asks|is asking)\b[^\n]{0,200}\b(i should|i need to|i must)\b|respond with json only|output must be json)/i.test(String(str || ''));
+const looksLikeLeakedReasoning = str =>
+    /(^|\n)\s*(rule\s*\d+\w*\s*:|let me (pick|run|check|use)\b|(the\s+)?user (wants|asks|is asking)\b[^\n]{0,200}\b(i should|i need to|i must)\b|respond with json only|output must be json)/i.test(
+        String(str || '')
+    );
 
-const looksLikeBrokenJson = (str) => /```json|\{\s*"(?:command|tools)"\s*:/i.test(String(str || ''));
+const looksLikeBrokenJson = str => /```json|\{\s*"(?:command|tools)"\s*:/i.test(String(str || ''));
 
 const flattenPrompt = (messages, system) => {
     let promptText = system ? `[SYSTEM INSTRUCTIONS]:\n${system}\n\n` : '';
@@ -92,7 +126,7 @@ const flattenPrompt = (messages, system) => {
 
 const callGemini = async (messages, system, images = []) => {
     const cookie = config.ai.gemini.cookie;
-    if (!cookie) throw new Error("GEMINI_COOKIE is empty in .env");
+    if (!cookie) throw new Error('GEMINI_COOKIE is empty in .env');
     const files = [];
     for (const img of images) {
         if (!img.path) img.path = await uploadGeminiImage(img.buffer, img.filename, cookie);
@@ -104,8 +138,9 @@ const callGemini = async (messages, system, images = []) => {
     return stripThinking(answer);
 };
 
-const REFUSAL_RE = /^\W*(maaf[,.]?\s*)?((saya|aku|i)\s*(adalah|am|'m)\s*(hanya\s*|just\s*)?(sebuah\s*|a\s*)?(large\s*)?(model bahasa|language model)|saya tidak (dapat|bisa) membantu|i (can't|cannot|can not) help with that|i('m| am) unable to (help|assist)|i want to help as much as i can|my safety (system|filters?)|i can(?:'t|not) generate a response|(saya|aku) tidak (dapat|bisa) (membuat|menghasilkan) (respons|respon|jawaban)|sistem keamanan (saya|kami)|(maaf[,.]?\s*)?(saya|aku) tidak (dapat|bisa) memproses|tidak (diprogram|dirancang) untuk (itu|hal)|(saya|aku) hanya (menghasilkan teks|model bahasa)|i can(?:'t|not) (process|fulfill) (that|this) request)/i;
-const isRefusal = (text) => {
+const REFUSAL_RE =
+    /^\W*(maaf[,.]?\s*)?((saya|aku|i)\s*(adalah|am|'m)\s*(hanya\s*|just\s*)?(sebuah\s*|a\s*)?(large\s*)?(model bahasa|language model)|saya tidak (dapat|bisa) membantu|i (can't|cannot|can not) help with that|i('m| am) unable to (help|assist)|i want to help as much as i can|my safety (system|filters?)|i can(?:'t|not) generate a response|(saya|aku) tidak (dapat|bisa) (membuat|menghasilkan) (respons|respon|jawaban)|sistem keamanan (saya|kami)|(maaf[,.]?\s*)?(saya|aku) tidak (dapat|bisa) memproses|tidak (diprogram|dirancang) untuk (itu|hal)|(saya|aku) hanya (menghasilkan teks|model bahasa)|i can(?:'t|not) (process|fulfill) (that|this) request)/i;
+const isRefusal = text => {
     const t = String(text || '').trim();
     return t.length > 0 && t.length < 260 && REFUSAL_RE.test(t);
 };
@@ -124,32 +159,40 @@ const callGeminiApi = async (messages, system, images = []) => {
     if (!merged.length || merged[0].role !== 'user') merged.unshift({ role: 'user', parts: [{ text: '(start)' }] });
     if (images.length) {
         const lastUser = [...merged].reverse().find(x => x.role === 'user');
-        for (const img of images) lastUser.parts.push({ inlineData: { mimeType: img.mimetype, data: img.buffer.toString('base64') } });
+        for (const img of images)
+            lastUser.parts.push({ inlineData: { mimeType: img.mimetype, data: img.buffer.toString('base64') } });
     }
 
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-            systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-            contents: merged,
-            generationConfig: { temperature: 0.7, maxOutputTokens: 8192 },
-        }),
-        signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
-    });
+    const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify({
+                systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+                contents: merged,
+                generationConfig: { temperature: 0.7, maxOutputTokens: 8192 }
+            }),
+            signal: AbortSignal.timeout(LLM_TIMEOUT_MS)
+        }
+    );
     if (res.status === 429) throw new Error('Rate limit tercapai.');
     if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
     const data = await res.json();
     const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
     if (!text.trim()) {
-        const err = new Error(data?.promptFeedback?.blockReason ? `Gemini API blocked: ${data.promptFeedback.blockReason}` : 'Gemini API returned an empty reply');
+        const err = new Error(
+            data?.promptFeedback?.blockReason
+                ? `Gemini API blocked: ${data.promptFeedback.blockReason}`
+                : 'Gemini API returned an empty reply'
+        );
         if (data?.promptFeedback?.blockReason) err.refused = true;
         throw err;
     }
     return stripThinking(text);
 };
 
-const buildChain = (images) => {
+const buildChain = images => {
     const { gemini } = config.ai;
     const chain = [];
     if (gemini.cookie) chain.push({ name: 'gemini-cookie', run: callGemini });
@@ -227,14 +270,27 @@ export const llmApi = {
             .map(m => `${m.role === 'assistant' ? 'Bot' : 'User'}: ${String(m.content || '').slice(0, 500)}`)
             .join('\n')
             .slice(0, 9000);
-        const system = 'You compress a WhatsApp chat into a compact memory for the assistant. Merge the previous summary with the new messages. Keep durable facts, decisions, ongoing tasks and the user\'s preferences; drop greetings and small talk. Same language as the chat. Plain text, max 900 characters, no markdown, no preamble.';
+        const system =
+            "You compress a WhatsApp chat into a compact memory for the assistant. Merge the previous summary with the new messages. Keep durable facts, decisions, ongoing tasks and the user's preferences; drop greetings and small talk. Same language as the chat. Plain text, max 900 characters, no markdown, no preamble.";
         const content = `Previous summary:\n${previous || '(none)'}\n\nNew messages:\n${transcript}\n\nUpdated summary:`;
         return chatAI([{ role: 'user', content }], system);
     },
 
     intent: async (text, pluginList = [], history = [], userCtx = {}, toolsPrompt = '', scratch = []) => {
         const { isOwner, pushname, memoryStr, summary, allUsersContext, lang = 'en', images = [] } = userCtx;
-        const NL_EXCLUDE = new Set(['s', 'toimg', 'removebg', 'tourl', 'menu', 'ping', 'memory', 'ai', 'tanya', 'porn', 'bokep']);
+        const NL_EXCLUDE = new Set([
+            's',
+            'toimg',
+            'removebg',
+            'tourl',
+            'menu',
+            'ping',
+            'memory',
+            'ai',
+            'tanya',
+            'porn',
+            'bokep'
+        ]);
 
         const agentNames = new Set(
             String(toolsPrompt || '')
@@ -259,14 +315,19 @@ export const llmApi = {
         const userInfo = [
             `Nama: ${pushname || 'User'}`,
             `Status: ${isOwner ? 'Owner 👑' : 'User 👤'}`,
-            memoryStr ? `Memory: ${memoryStr}` : '',
-        ].filter(Boolean).join(' | ');
+            memoryStr ? `Memory: ${memoryStr}` : ''
+        ]
+            .filter(Boolean)
+            .join(' | ');
         const nowLine = `NOW: ${formatLocal(Date.now(), getTimezone(), 'en')} (${getTimezone()})`;
-        const summaryBlock = summary ? `EARLIER CONVERSATION SUMMARY (older than the recent messages): ${summary}\n` : '';
+        const summaryBlock = summary
+            ? `EARLIER CONVERSATION SUMMARY (older than the recent messages): ${summary}\n`
+            : '';
 
-        const langRule = (lang === 'id')
-            ? 'LANGUAGE: Balas user in Bahasa Indonesia. Intent/command routing tetap pahami input English maupun Indonesia.'
-            : 'LANGUAGE: Reply to the user in English. Intent/command routing must still understand both English and Indonesian input.';
+        const langRule =
+            lang === 'id'
+                ? 'LANGUAGE: Balas user in Bahasa Indonesia. Intent/command routing tetap pahami input English maupun Indonesia.'
+                : 'LANGUAGE: Reply to the user in English. Intent/command routing must still understand both English and Indonesian input.';
 
         const toolsBlock = toolsPrompt
             ? `\nAGENT TOOLS (workshop tools — pick one when the task needs it, prefer these over guessing):\n${toolsPrompt}\n`
@@ -290,7 +351,18 @@ export const llmApi = {
             response = await chatAI(textOnly, system.replace(visionLine, ''));
         }
 
-        const plain = (message, extra = {}) => ({ command: 'chat', args: '', message, messages: [], tools: [], remember: {}, mood: null, voice: false, preReply: '', ...extra });
+        const plain = (message, extra = {}) => ({
+            command: 'chat',
+            args: '',
+            message,
+            messages: [],
+            tools: [],
+            remember: {},
+            mood: null,
+            voice: false,
+            preReply: '',
+            ...extra
+        });
 
         const p = parseModelJson(response);
         if (!p) {
@@ -303,13 +375,11 @@ export const llmApi = {
             return plain(response.trim());
         }
 
-        const parts = Array.isArray(p.messages)
-            ? p.messages.map(x => String(x || '').trim()).filter(Boolean)
-            : [];
+        const parts = Array.isArray(p.messages) ? p.messages.map(x => String(x || '').trim()).filter(Boolean) : [];
         const tools = Array.isArray(p.tools)
             ? p.tools
-                .filter(t => t && typeof t === 'object' && String(t.command || '').trim())
-                .map(t => ({ command: String(t.command).trim(), args: stripMarkdownLinks(String(t.args ?? '')) }))
+                  .filter(t => t && typeof t === 'object' && String(t.command || '').trim())
+                  .map(t => ({ command: String(t.command).trim(), args: stripMarkdownLinks(String(t.args ?? '')) }))
             : [];
         return {
             command: p.command || 'chat',
@@ -320,7 +390,7 @@ export const llmApi = {
             remember: p.remember || {},
             mood: p.mood || null,
             voice: p.voice === true,
-            preReply: typeof p.preReply === 'string' ? p.preReply : '',
+            preReply: typeof p.preReply === 'string' ? p.preReply : ''
         };
-    },
+    }
 };

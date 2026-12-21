@@ -6,7 +6,7 @@ import {
     invCount,
     MAX_INVENTORY,
     buildInventoryText,
-    buildEquipmentText,
+    buildEquipmentText
 } from '../../src/rpg/index.js';
 
 export default plugin('inv', 'inventory', 'bag', 'tas')
@@ -42,9 +42,7 @@ export default plugin('inv', 'inventory', 'bag', 'tas')
             `*Items*`,
             buildInventoryText(char, lang),
             `━━━━━━━━━━━━━━━━`,
-            lang === 'en'
-                ? `*.equip <id>*  ·  *.unequip <slot>*`
-                : `*.equip <id>*  ·  *.unequip <slot>*`,
+            lang === 'en' ? `*.equip <id>*  ·  *.unequip <slot>*` : `*.equip <id>*  ·  *.unequip <slot>*`
         ].join('\n');
 
         await reply(text);

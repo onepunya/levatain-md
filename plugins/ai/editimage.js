@@ -10,15 +10,9 @@ export default plugin('editimage', 'aiedit')
     .ai({
         trigger: 'User asks to edit an image with AI using a prompt',
         examples: ['editimage put black glasses on the face', 'aiedit change background to beach'],
-        args: { input: 'Edit prompt (reply/send image)' },
+        args: { input: 'Edit prompt (reply/send image)' }
     })
-    .run(async (sock, {
-        body,
-        message,
-        raw,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, message, raw, reply, typing }) => {
         const prompt = getArgs(body);
 
         if (!prompt) {
@@ -42,7 +36,7 @@ export default plugin('editimage', 'aiedit')
                 buffer: result.buffer,
                 mimetype: result.mimetype,
                 prompt,
-                onStarted: (projectId) => reply(msg('wait.drawing', { id: projectId })),
+                onStarted: projectId => reply(msg('wait.drawing', { id: projectId }))
             });
 
             await reply({

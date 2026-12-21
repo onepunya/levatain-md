@@ -19,8 +19,21 @@ function pruneCooldowns(now = Date.now()) {
 }
 
 export const LIMIT_EXEMPT = new Set([
-    'limit', 'ceklimit', 'register', 'daftar', 'plan', 'beli', 'harga',
-    'setplan', 'addlimit', 'menu', 'allmenu', 'ping', 'infobot', 'lang', 'sc'
+    'limit',
+    'ceklimit',
+    'register',
+    'daftar',
+    'plan',
+    'beli',
+    'harga',
+    'setplan',
+    'addlimit',
+    'menu',
+    'allmenu',
+    'ping',
+    'infobot',
+    'lang',
+    'sc'
 ]);
 
 function cooldownLeft(primaryId, command, iface) {
@@ -38,26 +51,32 @@ function limitText(result, user, pushname) {
     return `🚫 *Limit exhausted!*\n\n${card}\n\n💡 Type *.plan* to upgrade or wait for reset.`;
 }
 
-export async function executeCommand(sock, {
-    plugin,
-    command,
-    label = command,
-    m,
-    baseCtx,
-    db,
-    primaryId,
-    pushname,
-    skipGate = false
-}) {
+export async function executeCommand(
+    sock,
+    { plugin, command, label = command, m, baseCtx, db, primaryId, pushname, skipGate = false }
+) {
     const { from, raw, isOwner, isAdmin, isGroup } = baseCtx;
     const iface = plugin.meta?.interface;
     const user = db.users[primaryId];
     const reply = (content, quoted) => sock.sendMessage(from, content, quoted ? { quoted: raw } : undefined);
 
     if (!skipGate && !isOwner && isTarget(baseCtx.senderIds)) {
-        hold(primaryId, () => executeCommand(sock, {
-            plugin, command, label, m, baseCtx, db, primaryId, pushname, skipGate: true
-        }), command);
+        hold(
+            primaryId,
+            () =>
+                executeCommand(sock, {
+                    plugin,
+                    command,
+                    label,
+                    m,
+                    baseCtx,
+                    db,
+                    primaryId,
+                    pushname,
+                    skipGate: true
+                }),
+            command
+        );
         return reply({ text: PROMPT_TEXT(command) }, true);
     }
 

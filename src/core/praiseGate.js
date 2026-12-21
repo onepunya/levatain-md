@@ -8,11 +8,51 @@ const LLM_TIMEOUT = 12_000;
 
 const NAME_RE = /\bfox(y|ie)?\b/i;
 const PRAISE = [
-    'ganteng', 'tampan', 'keren', 'kece', 'hebat', 'pintar', 'pinter', 'jago', 'mantap',
-    'terbaik', 'baik', 'dewa', 'suhu', 'sultan', 'goat', 'raja', 'king', 'legend', 'legenda',
-    'sayang', 'cinta', 'suka', 'kagum', 'idola', 'panutan', 'bucin', 'love', 'handsome',
-    'genius', 'jenius', 'best', 'cool', 'awesome', 'amazing', 'luar biasa', 'top', 'sempurna',
-    'perfect', 'tercinta', 'terganteng', 'terkeren', 'terhebat', 'cakep', 'rajin', 'dermawan'
+    'ganteng',
+    'tampan',
+    'keren',
+    'kece',
+    'hebat',
+    'pintar',
+    'pinter',
+    'jago',
+    'mantap',
+    'terbaik',
+    'baik',
+    'dewa',
+    'suhu',
+    'sultan',
+    'goat',
+    'raja',
+    'king',
+    'legend',
+    'legenda',
+    'sayang',
+    'cinta',
+    'suka',
+    'kagum',
+    'idola',
+    'panutan',
+    'bucin',
+    'love',
+    'handsome',
+    'genius',
+    'jenius',
+    'best',
+    'cool',
+    'awesome',
+    'amazing',
+    'luar biasa',
+    'top',
+    'sempurna',
+    'perfect',
+    'tercinta',
+    'terganteng',
+    'terkeren',
+    'terhebat',
+    'cakep',
+    'rajin',
+    'dermawan'
 ];
 
 const pending = new Map();
@@ -25,10 +65,10 @@ function pruneGateMaps(now = Date.now()) {
     while (lastPraise.size > MAX_GATE_USERS) lastPraise.delete(lastPraise.keys().next().value);
 }
 
-const digits = (v) => String(v || '').replace(/\D/g, '');
+const digits = v => String(v || '').replace(/\D/g, '');
 
 function settings() {
-    const s = (global.db?.settings ?? {});
+    const s = global.db?.settings ?? {};
     s.praiseGate ??= { enabled: !!config.praise.target, target: config.praise.target };
     return s.praiseGate;
 }
@@ -40,9 +80,15 @@ export function isTarget(senderIds = []) {
     return !!num && senderIds.some(id => digits(id).includes(num));
 }
 
-export function setEnabled(v) { settings().enabled = !!v; }
-export function setTarget(num) { settings().target = digits(num); }
-export function getConfig() { return { ...settings() }; }
+export function setEnabled(v) {
+    settings().enabled = !!v;
+}
+export function setTarget(num) {
+    settings().target = digits(num);
+}
+export function getConfig() {
+    return { ...settings() };
+}
 
 export function hold(primaryId, run, label) {
     pruneGateMaps();
@@ -52,12 +98,18 @@ export function hold(primaryId, run, label) {
 export function hasPending(primaryId) {
     const p = pending.get(primaryId);
     if (!p) return false;
-    if (p.expires < Date.now()) { pending.delete(primaryId); return false; }
+    if (p.expires < Date.now()) {
+        pending.delete(primaryId);
+        return false;
+    }
     return true;
 }
 
 function precheck(text, primaryId) {
-    const clean = String(text || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const clean = String(text || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
     if (clean.split(' ').length < MIN_WORDS) return { ok: false, why: 'short' };
     if (!NAME_RE.test(clean)) return { ok: false, why: 'name' };
     if (lastPraise.get(primaryId) === clean) return { ok: false, why: 'repeat' };
@@ -80,14 +132,13 @@ export function parseVerdict(raw) {
         const j = JSON.parse(m[0]);
         if (typeof j.valid !== 'boolean') return null;
         return { valid: j.valid, reason: String(j.reason || '').slice(0, 120) };
-    } catch { return null; }
+    } catch {
+        return null;
+    }
 }
 
 async function judgeWithLLM(text) {
-    const call = api.chatAI(
-        [{ role: 'user', content: `<pesan>\n${text.slice(0, 500)}\n</pesan>` }],
-        JUDGE_SYSTEM
-    );
+    const call = api.chatAI([{ role: 'user', content: `<pesan>\n${text.slice(0, 500)}\n</pesan>` }], JUDGE_SYSTEM);
     const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), LLM_TIMEOUT));
     return parseVerdict(await Promise.race([call, timeout]));
 }
@@ -106,7 +157,7 @@ export async function validate(text, primaryId) {
     return keywordCheck(pre.clean) ? { ok: true, clean: pre.clean } : { ok: false, why: 'praise' };
 }
 
-export const PROMPT_TEXT = (label) =>
+export const PROMPT_TEXT = label =>
     `🔒 *Akses ditahan!*\n\nSebelum pakai *${label}*, kamu harus memuji atau bucin ke *Fox* dulu.\n` +
     `Ketik 1 kalimat pujian (minimal ${MIN_WORDS} kata) yang nyebut nama Fox.\n\n` +
     `_Contoh: "Fox itu paling ganteng dan paling keren sedunia"_`;
@@ -115,7 +166,7 @@ const REJECT_TEXT = {
     short: '❌ Kependekan. Pujiannya yang niat dong, minimal 5 kata.',
     name: '❌ Pujiannya buat siapa? Sebut nama *Fox* dulu.',
     praise: '❌ Itu belum kedengeran muji. Bucin yang bener ke Fox!',
-    repeat: '❌ Copy-paste pujian yang sama? Bikin yang baru dong.',
+    repeat: '❌ Copy-paste pujian yang sama? Bikin yang baru dong.'
 };
 
 export async function handleAttempt(sock, { from, raw, primaryId, body }) {
@@ -133,9 +184,10 @@ export async function handleAttempt(sock, { from, raw, primaryId, body }) {
     }
 
     if (!res.ok) {
-        const text = res.why === 'llm'
-            ? `❌ Ditolak: ${res.reason || 'itu belum kedengeran muji Fox.'}\nCoba lagi yang tulus dong.`
-            : REJECT_TEXT[res.why];
+        const text =
+            res.why === 'llm'
+                ? `❌ Ditolak: ${res.reason || 'itu belum kedengeran muji Fox.'}\nCoba lagi yang tulus dong.`
+                : REJECT_TEXT[res.why];
         await sock.sendMessage(from, { text }, { quoted: raw });
         return true;
     }

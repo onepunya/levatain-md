@@ -16,7 +16,7 @@ export default plugin('menurefresh', 'menutext')
             r.ok ? '✅ Refresh complete' : '❌ Refresh failed',
             `Slots filled: ${st.filled}/${st.total}`,
             r.error ? `Last error: ${r.error}` : '',
-            st.sample ? `Sample morning greeting: ${st.sample}` : '',
+            st.sample ? `Sample morning greeting: ${st.sample}` : ''
         ].filter(Boolean);
         return reply(lines.join('\n'));
     });

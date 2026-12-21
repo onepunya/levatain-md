@@ -10,16 +10,9 @@ export default plugin('ytmp3', 'ytmp4', 'ytv', 'ytvideo')
     .ai({
         trigger: 'User asks to download from YouTube with a URL, ytmp3 or ytmp4',
         examples: ['ytmp3 https://youtu.be/xxx', 'ytmp4 https://youtu.be/xxx', 'download youtube as mp4'],
-        args: { url: 'Valid YouTube URL' },
+        args: { url: 'Valid YouTube URL' }
     })
-    .run(async (sock, {
-        body,
-        raw,
-        from,
-        command,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, raw, from, command, reply, typing }) => {
         const url = getArgs(body);
         const format = command === 'ytmp3' ? 'mp3' : 'mp4';
 
@@ -32,7 +25,9 @@ export default plugin('ytmp3', 'ytmp4', 'ytv', 'ytvideo')
         await bar.start(msg('wait.yt_dl', { format: format.toUpperCase() }), 0);
 
         try {
-            const data = await api.ytdl(url, format, percent => bar.update(msg('wait.yt_dl', { format: format.toUpperCase() }), percent));
+            const data = await api.ytdl(url, format, percent =>
+                bar.update(msg('wait.yt_dl', { format: format.toUpperCase() }), percent)
+            );
             filePath = data.url;
 
             if (data.size > MAX_FILE_SIZE) {
@@ -48,7 +43,7 @@ export default plugin('ytmp3', 'ytmp4', 'ytv', 'ytvideo')
                     audio: { url: filePath },
                     mimetype: 'audio/mpeg',
                     fileName: `${data.title}.mp3`,
-                    ptt: false,
+                    ptt: false
                 });
             } else {
                 await reply({
@@ -57,7 +52,6 @@ export default plugin('ytmp3', 'ytmp4', 'ytv', 'ytvideo')
                     caption: `🎬 ${data.title}`
                 });
             }
-
         } catch (e) {
             await bar.fail(msg('fail.generic', { msg: e.message }));
         } finally {

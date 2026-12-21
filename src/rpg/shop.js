@@ -9,9 +9,8 @@ export function getBuyPrice(item) {
 }
 
 export function getShopCatalog() {
-    return ITEM_LIST
-        .map((id) => ITEMS[id])
-        .filter((item) => item.type === 'equipment' || item.id === 'aether_crystal')
+    return ITEM_LIST.map(id => ITEMS[id])
+        .filter(item => item.type === 'equipment' || item.id === 'aether_crystal')
         .sort((a, b) => getBuyPrice(a) - getBuyPrice(b));
 }
 
@@ -60,7 +59,7 @@ export function sellItem(char, itemId, qty = 1) {
 
 export function buildShopText(lang = 'id') {
     const catalog = getShopCatalog();
-    const lines = catalog.map((item) => {
+    const lines = catalog.map(item => {
         const rar = RARITY[item.rarity] || RARITY.common;
         const name = item.name[lang] || item.name.en;
         const price = getBuyPrice(item);

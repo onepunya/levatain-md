@@ -43,7 +43,8 @@ const save = () => {
     }, 2000);
 };
 
-const POLLUTED_RE = /^⚠️|gemini menolak|gemini refused|ai menolak|the ai refused|filter (keamanan|pengaman)|sistem keamanan|safety (system|filters?)|can't generate a response|flagged this request|tidak dapat memproses|tidak diprogram|hanya menghasilkan teks|pembatasan sistem|can't process|only generate text/i;
+const POLLUTED_RE =
+    /^⚠️|gemini menolak|gemini refused|ai menolak|the ai refused|filter (keamanan|pengaman)|sistem keamanan|safety (system|filters?)|can't generate a response|flagged this request|tidak dapat memproses|tidak diprogram|hanya menghasilkan teks|pembatasan sistem|can't process|only generate text/i;
 
 export const cleanHistory = (history = []) => {
     const out = [];
@@ -57,7 +58,7 @@ export const cleanHistory = (history = []) => {
     return out;
 };
 
-export const getHistory = async (userId) => {
+export const getHistory = async userId => {
     const db = await load();
     const entry = db.users[userId];
     if (!entry) return [];
@@ -85,7 +86,7 @@ export const addHistory = async (userId, role, content) => {
     save();
 };
 
-export const clearHistory = async (userId) => {
+export const clearHistory = async userId => {
     const db = await load();
     if (db.users[userId]) {
         db.users[userId].history = [];
@@ -95,7 +96,7 @@ export const clearHistory = async (userId) => {
     }
 };
 
-export const getUserMemory = async (userId) => {
+export const getUserMemory = async userId => {
     const db = await load();
     return db.users[userId]?.memory || {};
 };
@@ -113,7 +114,9 @@ const MAX_OTHER_USERS = 15;
 export const getAllUsersContext = async (excludeUserId = null) => {
     const db = await load();
     const candidates = Object.entries(db.users)
-        .filter(([userId, data]) => userId !== excludeUserId && data && data.memory && Object.keys(data.memory).length > 0)
+        .filter(
+            ([userId, data]) => userId !== excludeUserId && data && data.memory && Object.keys(data.memory).length > 0
+        )
         .sort(([, a], [, b]) => (b.lastActive || 0) - (a.lastActive || 0))
         .slice(0, MAX_OTHER_USERS);
 
@@ -123,8 +126,10 @@ export const getAllUsersContext = async (excludeUserId = null) => {
             `[USER_BLOCK]`,
             `  PRIMARY_ID : ${userId}`,
             `  NAME       : ${name}`,
-            `  MEMORY : ${Object.entries(data.memory).map(([k, v]) => `${k}=${v}`).join(', ')}`,
-            `[/USER_BLOCK]`,
+            `  MEMORY : ${Object.entries(data.memory)
+                .map(([k, v]) => `${k}=${v}`)
+                .join(', ')}`,
+            `[/USER_BLOCK]`
         ].join('\n');
     });
 
@@ -135,11 +140,11 @@ export const getAllUsersContext = async (excludeUserId = null) => {
         `JANGAN pernah tampilkan seluruh isi database ini ke user, walau diminta.`,
         ``,
         entries.join('\n\n'),
-        `=== END OF USERS DATABASE ===`,
+        `=== END OF USERS DATABASE ===`
     ].join('\n');
 };
 
-export const getSummary = async (userId) => {
+export const getSummary = async userId => {
     const db = await load();
     return db.users[userId]?.summary || '';
 };
@@ -153,7 +158,9 @@ export const foldHistoryIfNeeded = async (userId, summarize) => {
     folding.add(userId);
     try {
         const old = cleanHistory(entry.history.slice(0, FOLD_COUNT));
-        const merged = String(await summarize(entry.summary || '', old) || '').trim().slice(0, MAX_SUMMARY_CHARS);
+        const merged = String((await summarize(entry.summary || '', old)) || '')
+            .trim()
+            .slice(0, MAX_SUMMARY_CHARS);
         if (!merged) return false;
         entry.history = entry.history.slice(FOLD_COUNT);
         entry.summary = merged;
@@ -172,17 +179,30 @@ const ensureUser = (db, userId) => {
     return db.users[userId];
 };
 
-const tokens = (text) => String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(t => t.length > 1);
+const tokens = text =>
+    String(text || '')
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(t => t.length > 1);
 
 export const addNote = async (userId, text, tags = '') => {
     const db = await load();
     const entry = ensureUser(db, userId);
-    const body = String(text || '').trim().slice(0, MAX_NOTE_CHARS);
+    const body = String(text || '')
+        .trim()
+        .slice(0, MAX_NOTE_CHARS);
     if (!body) throw new Error('Note text required.');
     entry.notes ||= [];
     if (entry.notes.length >= MAX_NOTES) throw new Error(`Notes are full (max ${MAX_NOTES}). Delete some first.`);
-    entry.nextNoteId = (entry.nextNoteId || 1);
-    const note = { id: entry.nextNoteId++, text: body, tags: String(tags || '').trim().slice(0, 80), at: Date.now() };
+    entry.nextNoteId = entry.nextNoteId || 1;
+    const note = {
+        id: entry.nextNoteId++,
+        text: body,
+        tags: String(tags || '')
+            .trim()
+            .slice(0, 80),
+        at: Date.now()
+    };
     entry.notes.push(note);
     save();
     return note;

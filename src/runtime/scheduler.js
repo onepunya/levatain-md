@@ -14,11 +14,33 @@ const STALE_ONCE_MS = 48 * 60 * 60_000;
 
 const UNIT_MS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 };
 const UNIT_ALIAS = {
-    s: 's', sec: 's', secs: 's', second: 's', seconds: 's', detik: 's',
-    m: 'm', min: 'm', mins: 'm', minute: 'm', minutes: 'm', menit: 'm',
-    h: 'h', hr: 'h', hrs: 'h', hour: 'h', hours: 'h', jam: 'h',
-    d: 'd', day: 'd', days: 'd', hari: 'd',
-    w: 'w', wk: 'w', week: 'w', weeks: 'w', minggu: 'w',
+    s: 's',
+    sec: 's',
+    secs: 's',
+    second: 's',
+    seconds: 's',
+    detik: 's',
+    m: 'm',
+    min: 'm',
+    mins: 'm',
+    minute: 'm',
+    minutes: 'm',
+    menit: 'm',
+    h: 'h',
+    hr: 'h',
+    hrs: 'h',
+    hour: 'h',
+    hours: 'h',
+    jam: 'h',
+    d: 'd',
+    day: 'd',
+    days: 'd',
+    hari: 'd',
+    w: 'w',
+    wk: 'w',
+    week: 'w',
+    weeks: 'w',
+    minggu: 'w'
 };
 
 let db = null;
@@ -58,9 +80,16 @@ function scheduleSave() {
 
 export function tzOffsetMs(ms, zone = tz()) {
     const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+        timeZone: zone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
     }).formatToParts(new Date(ms));
-    const get = (t) => Number(parts.find(p => p.type === t)?.value);
+    const get = t => Number(parts.find(p => p.type === t)?.value);
     const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
     return asUtc - Math.floor(ms / 1000) * 1000;
 }
@@ -74,19 +103,38 @@ export function localToUtc(y, mo, d, h, mi, zone = tz()) {
 
 export function formatLocal(ms, zone = tz(), lang = 'id') {
     return new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-GB', {
-        timeZone: zone, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).format(new Date(ms)).replace(/\./g, ':');
+        timeZone: zone,
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+    })
+        .format(new Date(ms))
+        .replace(/\./g, ':');
 }
 
 export function nowParts(ms = Date.now(), zone = tz()) {
-    const f = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-        .formatToParts(new Date(ms));
-    const g = (t) => Number(f.find(p => p.type === t)?.value);
+    const f = new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+    }).formatToParts(new Date(ms));
+    const g = t => Number(f.find(p => p.type === t)?.value);
     return { y: g('year'), mo: g('month'), d: g('day'), h: g('hour'), mi: g('minute') };
 }
 
 export function parseDuration(text) {
-    const s = String(text || '').toLowerCase().replace(/,/g, ' ').replace(/\band\b|\bdan\b/g, ' ');
+    const s = String(text || '')
+        .toLowerCase()
+        .replace(/,/g, ' ')
+        .replace(/\band\b|\bdan\b/g, ' ');
     let total = 0;
     let matched = 0;
     for (const m of s.matchAll(/(\d+(?:\.\d+)?)\s*([a-z]+)/g)) {
@@ -101,11 +149,14 @@ export function parseDuration(text) {
 }
 
 export function parseWhen(spec, now = Date.now()) {
-    const s = String(spec || '').trim().replace(/\s+/g, ' ');
+    const s = String(spec || '')
+        .trim()
+        .replace(/\s+/g, ' ');
     let m = /^(?:in|dalam)\s+(.+)$/i.exec(s);
     if (m) {
         const ms = parseDuration(m[1]);
-        if (!ms || ms < 1000) throw new Error(`Cannot read duration "${m[1]}". Use e.g. "in 30m", "in 2h 15m", "in 1d".`);
+        if (!ms || ms < 1000)
+            throw new Error(`Cannot read duration "${m[1]}". Use e.g. "in 30m", "in 2h 15m", "in 1d".`);
         return now + ms;
     }
     m = /^(?:at|pada)\s+(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/i.exec(s);
@@ -117,34 +168,69 @@ export function parseWhen(spec, now = Date.now()) {
         if (due <= now) due = localToUtc(p.y, p.mo, p.d + 1, +m[1], +m[2]);
         return due;
     }
-    throw new Error('Unknown time format. Use "in 30m", "in 2h", "at 07:00" (next occurrence) or "at 2026-11-07 07:00" (local time, ' + tz() + ').');
+    throw new Error(
+        'Unknown time format. Use "in 30m", "in 2h", "at 07:00" (next occurrence) or "at 2026-11-07 07:00" (local time, ' +
+            tz() +
+            ').'
+    );
 }
 
 export function parseRepeat(spec) {
-    const s = String(spec || '').trim().toLowerCase();
+    const s = String(spec || '')
+        .trim()
+        .toLowerCase();
     if (!s) return null;
     if (/^(daily|harian|every day|setiap hari|tiap hari)$/.test(s)) return { everyMs: UNIT_MS.d, label: 'daily' };
-    if (/^(weekly|mingguan|every week|setiap minggu|tiap minggu)$/.test(s)) return { everyMs: UNIT_MS.w, label: 'weekly' };
+    if (/^(weekly|mingguan|every week|setiap minggu|tiap minggu)$/.test(s))
+        return { everyMs: UNIT_MS.w, label: 'weekly' };
     const m = /^(?:every|setiap|tiap)\s+(.+)$/.exec(s);
     const ms = parseDuration(m ? m[1] : s);
     if (!ms) throw new Error('Unknown repeat. Use "daily", "weekly" or "every 2h".');
     return { everyMs: ms, label: `every ${m ? m[1] : s}` };
 }
 
-export async function addSchedule({ owner, chat, type = 'remind', text, due, repeat = null, isOwner = false, lang = 'id', mention = null }) {
+export async function addSchedule({
+    owner,
+    chat,
+    type = 'remind',
+    text,
+    due,
+    repeat = null,
+    isOwner = false,
+    lang = 'id',
+    mention = null
+}) {
     await load();
-    const body = String(text || '').trim().slice(0, MAX_TEXT);
+    const body = String(text || '')
+        .trim()
+        .slice(0, MAX_TEXT);
     if (!body) throw new Error('Message required.');
     const now = Date.now();
     if (due < now - 1000) throw new Error('That time is already in the past.');
     if (due - now > MAX_HORIZON_MS) throw new Error('Too far ahead (max 1 year).');
     if (repeat) {
         const min = isOwner ? MIN_REPEAT_OWNER_MS : MIN_REPEAT_USER_MS;
-        if (repeat.everyMs < min) throw new Error(`Repeat interval too short (min ${isOwner ? '1 minute' : '1 hour'}).`);
+        if (repeat.everyMs < min)
+            throw new Error(`Repeat interval too short (min ${isOwner ? '1 minute' : '1 hour'}).`);
     }
     const pending = db.items.filter(i => i.owner === owner).length;
-    if (pending >= (isOwner ? MAX_PENDING_OWNER : MAX_PENDING_USER)) throw new Error(`Too many pending reminders (max ${isOwner ? MAX_PENDING_OWNER : MAX_PENDING_USER}). Cancel some first.`);
-    const item = { id: db.nextId++, owner, chat, type, text: body, due: Math.max(due, now + 1000), repeat, isOwner: !!isOwner, lang, mention, createdAt: now };
+    if (pending >= (isOwner ? MAX_PENDING_OWNER : MAX_PENDING_USER))
+        throw new Error(
+            `Too many pending reminders (max ${isOwner ? MAX_PENDING_OWNER : MAX_PENDING_USER}). Cancel some first.`
+        );
+    const item = {
+        id: db.nextId++,
+        owner,
+        chat,
+        type,
+        text: body,
+        due: Math.max(due, now + 1000),
+        repeat,
+        isOwner: !!isOwner,
+        lang,
+        mention,
+        createdAt: now
+    };
     db.items.push(item);
     scheduleSave();
     return item;

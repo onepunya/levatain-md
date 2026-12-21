@@ -24,16 +24,22 @@ function levelFromBody(body) {
 function findParticipant(participants, targetId) {
     if (!participants?.length || !targetId) return null;
     const num = targetId.replace(/\D/g, '');
-    return participants.find((x) =>
-        (x.id && x.id.replace(/\D/g, '') === num) ||
-        (x.lid && String(x.lid).replace(/\D/g, '') === num) ||
-        (x.phoneNumber && String(x.phoneNumber).replace(/\D/g, '') === num)
-    ) || null;
+    return (
+        participants.find(
+            x =>
+                (x.id && x.id.replace(/\D/g, '') === num) ||
+                (x.lid && String(x.lid).replace(/\D/g, '') === num) ||
+                (x.phoneNumber && String(x.phoneNumber).replace(/\D/g, '') === num)
+        ) || null
+    );
 }
 
 function activityLabel(slot) {
     if (!slot || !slot.count) {
-        return { level: 'unknown', summary: 'No tracked group messages yet (bot only counts after this feature was added).' };
+        return {
+            level: 'unknown',
+            summary: 'No tracked group messages yet (bot only counts after this feature was added).'
+        };
     }
     const days = slot.lastAt ? Math.max(0, Math.floor((Date.now() - slot.lastAt) / 86400000)) : null;
     const tenureDays = slot.firstAt ? Math.max(0, Math.floor((Date.now() - slot.firstAt) / 86400000)) : null;
@@ -71,7 +77,7 @@ async function collectWaProfile(sock, lookupId) {
         about: null,
         business: null,
         hasProfilePic: null,
-        phoneVisible: lookupId?.includes('@s.whatsapp.net') || false,
+        phoneVisible: lookupId?.includes('@s.whatsapp.net') || false
     };
     if (!lookupId) return out;
 
@@ -81,17 +87,7 @@ async function collectWaProfile(sock, lookupId) {
     return out;
 }
 
-function buildMaterials({
-    name,
-    level,
-    reason,
-    roleLabel,
-    activity,
-    tenure,
-    wa,
-    userDb,
-    isSelf,
-}) {
+function buildMaterials({ name, level, reason, roleLabel, activity, tenure, wa, userDb, isSelf }) {
     const lines = [];
     lines.push(`Display name: ${name}`);
     if (isSelf) lines.push('Note: they asked to roast themselves.');
@@ -138,7 +134,7 @@ function systemPrompt(level) {
         'Struktur: 2–5 kalimat pendek. Observasi → dilebih-lebihkan → punchline.',
         'Jangan mengarang kejahatan, penipuan, atau klaim medis. Jangan puji di akhir. Tanpa hashtag. Tanpa pembuka seperti "Berikut roastnya".',
         'Kalau datanya tipis, fokus ke kebiasaan chat/penonton, tetap konkret.',
-        'Output teks biasa saja, tanpa markdown berlebihan.',
+        'Output teks biasa saja, tanpa markdown berlebihan.'
     ].join(' ');
 }
 
@@ -150,103 +146,101 @@ export default plugin('roast', 'roasting')
     .signal('User wants to roast or insult someone for fun in the group', [
         'roast @user',
         'roasting dia',
-        'roast hard @user read doang',
+        'roast hard @user read doang'
     ])
-    .run(async (sock, {
-        from,
-        body,
-        message,
-        mentionedJid,
-        participants,
-        isGroup,
-        primaryId,
-        gdb,
-        pushname,
-        typing,
-        reply
-    }) => {
-        const targetId = resolveTarget({ message, mentionedJid })?.id;
-        if (!targetId) {
-            return reply([
-                    '🔥 *Roast*',
-                    '',
-                    'Tag or reply to someone:',
-                    '• *.roast @user*',
-                    '• *.roast hard @user*',
-                    '• *.roast @user read doang, sok sibuk*',
-                    '',
-                    '_Uses WA about/business + group activity when available._',
-                ].join('\n'));
-        }
+    .run(
+        async (
+            sock,
+            { from, body, message, mentionedJid, participants, isGroup, primaryId, gdb, pushname, typing, reply }
+        ) => {
+            const targetId = resolveTarget({ message, mentionedJid })?.id;
+            if (!targetId) {
+                return reply(
+                    [
+                        '🔥 *Roast*',
+                        '',
+                        'Tag or reply to someone:',
+                        '• *.roast @user*',
+                        '• *.roast hard @user*',
+                        '• *.roast @user read doang, sok sibuk*',
+                        '',
+                        '_Uses WA about/business + group activity when available._'
+                    ].join('\n')
+                );
+            }
 
-        const level = levelFromBody(body);
-        const reason = reasonFromBody(body);
-        const isSelf = targetId === primaryId || targetId.split('@')[0] === String(primaryId).split('@')[0];
+            const level = levelFromBody(body);
+            const reason = reasonFromBody(body);
+            const isSelf = targetId === primaryId || targetId.split('@')[0] === String(primaryId).split('@')[0];
 
-        const p = findParticipant(participants, targetId);
-        const lookupId = p?.phoneNumber
-            || (targetId.includes('@s.whatsapp.net') ? targetId : null)
-            || targetId;
+            const p = findParticipant(participants, targetId);
+            const lookupId = p?.phoneNumber || (targetId.includes('@s.whatsapp.net') ? targetId : null) || targetId;
 
-        const userDb = gdb.users?.[targetId]
-            || gdb.users?.[lookupId]
-            || (p?.lid && gdb.users?.[p.lid])
-            || {};
+            const userDb = gdb.users?.[targetId] || gdb.users?.[lookupId] || (p?.lid && gdb.users?.[p.lid]) || {};
 
-        const name = userDb.name
-            || userDb.username
-            || (isSelf ? pushname : null)
-            || `User ${String(lookupId || targetId).split('@')[0].slice(-4)}`;
+            const name =
+                userDb.name ||
+                userDb.username ||
+                (isSelf ? pushname : null) ||
+                `User ${String(lookupId || targetId)
+                    .split('@')[0]
+                    .slice(-4)}`;
 
-        const roleLabel = !isGroup ? null
-            : p?.admin === 'superadmin' ? 'superadmin'
-            : p?.admin === 'admin' ? 'admin'
-            : 'member';
+            const roleLabel = !isGroup
+                ? null
+                : p?.admin === 'superadmin'
+                  ? 'superadmin'
+                  : p?.admin === 'admin'
+                    ? 'admin'
+                    : 'member';
 
-        const activityMap = isGroup ? (gdb.groups?.[from]?.activity || {}) : {};
-        const slot = activityMap[targetId]
-            || activityMap[lookupId]
-            || (p?.lid && activityMap[p.lid])
-            || null;
-        const activity = activityLabel(slot);
-        const tenure = memberTenureHint(slot, isGroup);
+            const activityMap = isGroup ? gdb.groups?.[from]?.activity || {} : {};
+            const slot = activityMap[targetId] || activityMap[lookupId] || (p?.lid && activityMap[p.lid]) || null;
+            const activity = activityLabel(slot);
+            const tenure = memberTenureHint(slot, isGroup);
 
-        await typing();
-        await reply('🔥 Gathering profile signals & cooking the roast...');
+            await typing();
+            await reply('🔥 Gathering profile signals & cooking the roast...');
 
-        let wa;
-        try {
-            wa = await collectWaProfile(sock, lookupId);
-        } catch {
-            wa = { about: null, business: null, hasProfilePic: null, phoneVisible: false };
-        }
+            let wa;
+            try {
+                wa = await collectWaProfile(sock, lookupId);
+            } catch {
+                wa = { about: null, business: null, hasProfilePic: null, phoneVisible: false };
+            }
 
-        const materials = buildMaterials({
-            name,
-            level,
-            reason,
-            roleLabel,
-            activity,
-            tenure,
-            wa,
-            userDb,
-            isSelf,
-        });
-
-        try {
-            const roastText = await api.chatAI(
-                [{ role: 'user', content: `Buat roast orang ini. Tulis SEMUA kalimat roast dalam Bahasa Indonesia.\n\n${materials}` }],
-                systemPrompt(level)
-            );
-
-            const text = String(roastText || '').trim();
-            if (!text) throw new Error('Empty roast from AI');
-
-            await reply({
-                text: `🔥 *Roast for ${name}*\n\n${text}`,
-                mentions: [targetId],
+            const materials = buildMaterials({
+                name,
+                level,
+                reason,
+                roleLabel,
+                activity,
+                tenure,
+                wa,
+                userDb,
+                isSelf
             });
-        } catch (e) {
-            await reply(msg('fail.generic', { msg: e.message }));
+
+            try {
+                const roastText = await api.chatAI(
+                    [
+                        {
+                            role: 'user',
+                            content: `Buat roast orang ini. Tulis SEMUA kalimat roast dalam Bahasa Indonesia.\n\n${materials}`
+                        }
+                    ],
+                    systemPrompt(level)
+                );
+
+                const text = String(roastText || '').trim();
+                if (!text) throw new Error('Empty roast from AI');
+
+                await reply({
+                    text: `🔥 *Roast for ${name}*\n\n${text}`,
+                    mentions: [targetId]
+                });
+            } catch (e) {
+                await reply(msg('fail.generic', { msg: e.message }));
+            }
         }
-    });
+    );

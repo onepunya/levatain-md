@@ -8,13 +8,12 @@ export default plugin('upscale', 'hd', 'enhance')
     .desc('Upscale image resolution/quality (HD enhance)')
     .prefixOnly()
     .cooldown(15)
-    .signal('User asks to upscale an image, increase resolution, or enhance photo quality buram', ['upscale this photo', 'hd enhance this', 'enhance this image'])
-    .run(async (sock, {
-        message,
-        raw,
-        reply,
-        typing
-    }) => {
+    .signal('User asks to upscale an image, increase resolution, or enhance photo quality buram', [
+        'upscale this photo',
+        'hd enhance this',
+        'enhance this image'
+    ])
+    .run(async (sock, { message, raw, reply, typing }) => {
         const result = await downloadMedia(raw, message.quoted, ['image']);
         if (!result) return reply(msg('need.image'));
 

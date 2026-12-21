@@ -17,8 +17,12 @@ export function runFfmpegTempFile(buffer, { inExt = 'in', outExt = 'out', idPref
         const outputFile = path.join(tempDir, `${id}.${outExt}`);
 
         const cleanup = () => {
-            try { if (fs.existsSync(inputFile)) fs.unlinkSync(inputFile); } catch {}
-            try { if (fs.existsSync(outputFile)) fs.unlinkSync(outputFile); } catch {}
+            try {
+                if (fs.existsSync(inputFile)) fs.unlinkSync(inputFile);
+            } catch {}
+            try {
+                if (fs.existsSync(outputFile)) fs.unlinkSync(outputFile);
+            } catch {}
         };
 
         fs.writeFileSync(inputFile, buffer);
@@ -44,16 +48,13 @@ export function runFfmpegTempFile(buffer, { inExt = 'in', outExt = 'out', idPref
     });
 }
 
-export const toVoiceNoteOpus = buffer => runFfmpegTempFile(buffer, {
-    inExt: 'mp3',
-    outExt: 'ogg',
-    idPrefix: 'vn',
-    configure: command => command
-        .audioCodec('libopus')
-        .audioBitrate(64)
-        .audioChannels(1)
-        .format('ogg'),
-});
+export const toVoiceNoteOpus = buffer =>
+    runFfmpegTempFile(buffer, {
+        inExt: 'mp3',
+        outExt: 'ogg',
+        idPrefix: 'vn',
+        configure: command => command.audioCodec('libopus').audioBitrate(64).audioChannels(1).format('ogg')
+    });
 
 export function applyAudioFilter(buffer, filterChain) {
     return new Promise((resolve, reject) => {
@@ -95,7 +96,7 @@ export function guessMediaType(url = '', hint = '') {
 }
 
 async function detectRealMediaType(url) {
-    const fromHeader = (ct) => {
+    const fromHeader = ct => {
         if (!ct) return null;
         if (ct.startsWith('image/')) return 'image';
         if (ct.startsWith('video/')) return 'video';
@@ -108,7 +109,6 @@ async function detectRealMediaType(url) {
         if (type) return type;
     } catch {}
     try {
-
         const res = await fetch(url, { method: 'GET', headers: { Range: 'bytes=0-64' }, redirect: 'follow' });
         return fromHeader(res.headers.get('content-type'));
     } catch {}
@@ -117,7 +117,7 @@ async function detectRealMediaType(url) {
 
 export async function sendAnyMedia(sock, jid, item, options = {}) {
     const { caption = '', quoted } = options;
-    const url = typeof item === 'string' ? item : (item.url || item.media);
+    const url = typeof item === 'string' ? item : item.url || item.media;
     if (!url) throw new Error('sendAnyMedia: URL media kosong.');
 
     const hint = typeof item === 'string' ? '' : item.type;
@@ -129,7 +129,9 @@ export async function sendMediaBatch(sock, jid, items, options = {}) {
     const list = Array.isArray(items) ? items : [items];
     const results = [];
     for (let i = 0; i < list.length; i++) {
-        results.push(await sendAnyMedia(sock, jid, list[i], { ...options, caption: i === 0 ? (options.caption || '') : '' }));
+        results.push(
+            await sendAnyMedia(sock, jid, list[i], { ...options, caption: i === 0 ? options.caption || '' : '' })
+        );
     }
     return results;
 }
@@ -139,12 +141,13 @@ export function getMediaMessage(raw, quoted, types = ['image', 'video', 'audio',
     const qMsg = msg?.extendedTextMessage?.contextInfo?.quotedMessage || quoted?.raw?.message;
     for (const type of types) {
         const key = `${type}Message`;
-        const found = msg?.[key]
-            || msg?.viewOnceMessage?.message?.[key]
-            || msg?.viewOnceMessageV2?.message?.[key]
-            || qMsg?.[key]
-            || qMsg?.viewOnceMessage?.message?.[key]
-            || qMsg?.viewOnceMessageV2?.message?.[key];
+        const found =
+            msg?.[key] ||
+            msg?.viewOnceMessage?.message?.[key] ||
+            msg?.viewOnceMessageV2?.message?.[key] ||
+            qMsg?.[key] ||
+            qMsg?.viewOnceMessage?.message?.[key] ||
+            qMsg?.viewOnceMessageV2?.message?.[key];
         if (found) return { media: found, type };
     }
     return null;
@@ -177,16 +180,35 @@ export async function downloadMedia(raw, quoted, types = ['image', 'video', 'aud
     return { buffer, type: result.type, mimetype: result.media.mimetype || null, size };
 }
 
-export const getExtFromMime = (mime) => {
-    const clean = String(mime || '').toLowerCase().trim();
+export const getExtFromMime = mime => {
+    const clean = String(mime || '')
+        .toLowerCase()
+        .trim();
     const [typePart = '', subtypePart = ''] = clean.split('/');
     const subtype = subtypePart.split(';')[0].trim();
     const map = {
-        jpeg: 'jpg', jpg: 'jpg', png: 'png', gif: 'gif', webp: 'webp',
-        mp4: 'mp4', webm: 'webm', quicktime: 'mov', 'x-matroska': 'mkv', '3gpp': '3gp',
-        mpeg: 'mp3', mp3: 'mp3', ogg: 'ogg', opus: 'ogg', wav: 'wav', 'x-wav': 'wav',
-        'mp4a-latm': 'm4a', m4a: 'm4a', aac: 'aac', flac: 'flac',
-        pdf: 'pdf', zip: 'zip'
+        jpeg: 'jpg',
+        jpg: 'jpg',
+        png: 'png',
+        gif: 'gif',
+        webp: 'webp',
+        mp4: 'mp4',
+        webm: 'webm',
+        quicktime: 'mov',
+        'x-matroska': 'mkv',
+        '3gpp': '3gp',
+        mpeg: 'mp3',
+        mp3: 'mp3',
+        ogg: 'ogg',
+        opus: 'ogg',
+        wav: 'wav',
+        'x-wav': 'wav',
+        'mp4a-latm': 'm4a',
+        m4a: 'm4a',
+        aac: 'aac',
+        flac: 'flac',
+        pdf: 'pdf',
+        zip: 'zip'
     };
     if (map[subtype]) return map[subtype];
     if (subtype) return subtype.replace(/^x-/, '');
@@ -215,7 +237,10 @@ const _litterbox = async (buffer, mime) => {
     form.append('reqtype', 'fileupload');
     form.append('time', '72h');
     form.append('fileToUpload', new Blob([buffer], { type: mime }), `upload.${_getExt(mime)}`);
-    const res = await _withTimeout(fetch('https://litterbox.catbox.moe/resources/internals/api.php', { method: 'POST', body: form }), 20000);
+    const res = await _withTimeout(
+        fetch('https://litterbox.catbox.moe/resources/internals/api.php', { method: 'POST', body: form }),
+        20000
+    );
     const txt = await res.text();
     if (!txt.startsWith('https://')) throw new Error(txt.slice(0, 80));
     return txt.trim();
@@ -234,23 +259,26 @@ const _tmpfiles = async (buffer, mime) => {
 const _0x0st = async (buffer, mime) => {
     const form = new FormData();
     form.append('file', new Blob([buffer], { type: mime }), `upload.${_getExt(mime)}`);
-    const res = await _withTimeout(fetch('https://0x0.st', {
-        method: 'POST',
-        body: form,
-        headers: { 'User-Agent': 'curl/8.0' }
-    }), 20000);
+    const res = await _withTimeout(
+        fetch('https://0x0.st', {
+            method: 'POST',
+            body: form,
+            headers: { 'User-Agent': 'curl/8.0' }
+        }),
+        20000
+    );
     const txt = (await res.text()).trim();
     if (!txt.startsWith('https://') && !txt.startsWith('http://')) throw new Error(txt.slice(0, 80));
     return txt;
 };
 
 export const uploadToUrl = async (buffer, mimetype = 'application/octet-stream') => {
-    const safeMime = (typeof mimetype === 'string' && mimetype.trim()) ? mimetype.trim() : 'application/octet-stream';
+    const safeMime = typeof mimetype === 'string' && mimetype.trim() ? mimetype.trim() : 'application/octet-stream';
     const services = [
         { name: 'catbox', fn: () => _catbox(buffer, safeMime) },
         { name: '0x0.st', fn: () => _0x0st(buffer, safeMime) },
         { name: 'litterbox', fn: () => _litterbox(buffer, safeMime) },
-        { name: 'tmpfiles', fn: () => _tmpfiles(buffer, safeMime) },
+        { name: 'tmpfiles', fn: () => _tmpfiles(buffer, safeMime) }
     ];
     const errors = [];
     for (const svc of services) {
@@ -300,9 +328,7 @@ export function shuffle(arr) {
 
 export function truncate(text = '', max = 3500) {
     if (!text) return '';
-    return text.length > max
-        ? text.slice(0, max) + `\n… (dipotong, ${text.length - max} karakter lagi)`
-        : text;
+    return text.length > max ? text.slice(0, max) + `\n… (dipotong, ${text.length - max} karakter lagi)` : text;
 }
 
 export function msToTime(ms) {
@@ -316,7 +342,9 @@ export function msToTime(ms) {
 
 export function formatUptime(sec) {
     const { days, hours, minutes, seconds } = msToTime(sec * 1000);
-    return [days && `${days}h`, hours && `${hours}j`, minutes && `${minutes}m`, `${seconds}d`].filter(Boolean).join(' ');
+    return [days && `${days}h`, hours && `${hours}j`, minutes && `${minutes}m`, `${seconds}d`]
+        .filter(Boolean)
+        .join(' ');
 }
 
 export function formatUptimeFull(ms) {
@@ -346,7 +374,7 @@ export async function fetchJson(url, options = {}) {
         method,
         headers: body ? { 'Content-Type': 'application/json', ...headers } : headers,
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(timeout),
+        signal: AbortSignal.timeout(timeout)
     });
     if (!res.ok) throw new Error(`fetchJson: HTTP ${res.status} ${url}`);
     return res.json();

@@ -16,7 +16,7 @@ export async function runScheduledTask(item, deps = {}) {
             history: [],
             userCtx,
             toolCtx: { primaryId: item.owner, from: item.chat, sock: global.sock, scheduled: true, lang },
-            options: config.agent,
+            options: config.agent
         });
     } catch (e) {
         logger.error(`[scheduled task #${item.id}] ${e.message}`);
@@ -27,9 +27,10 @@ export async function runScheduledTask(item, deps = {}) {
     const parts = [...(result.messages || []), result.message].map(x => String(x || '').trim()).filter(Boolean);
     let out = parts.join('\n\n');
     if (result.command && result.command !== 'chat') {
-        const note = lang === 'id'
-            ? `(Tugas meminta fitur \`${result.command}\` yang tidak bisa dijalankan tanpa pengawasan.)`
-            : `(The task asked for \`${result.command}\`, which cannot run unattended.)`;
+        const note =
+            lang === 'id'
+                ? `(Tugas meminta fitur \`${result.command}\` yang tidak bisa dijalankan tanpa pengawasan.)`
+                : `(The task asked for \`${result.command}\`, which cannot run unattended.)`;
         out = out ? `${out}\n\n${note}` : note;
     }
     if (!out) out = lang === 'id' ? 'Selesai, tetapi tidak ada hasil teks.' : 'Finished, but there was no text result.';

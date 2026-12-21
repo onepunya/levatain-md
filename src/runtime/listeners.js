@@ -1,9 +1,14 @@
 import { logger } from '../util/index.js';
-import {
-    extractBody, detectDevice, setGroupMetaCache, cacheMessage
-} from '../wa/index.js';
+import { extractBody, detectDevice, setGroupMetaCache, cacheMessage } from '../wa/index.js';
 import { handler, participantsUpdate } from '../core/handler.js';
-import { handleCaptchaAnswer } from '../groups/groupEvents.js';
+import { handleCaptchaAnswer, startCaptchaSweep } from '../groups/groupEvents.js';
+import {
+    handleCall,
+    handleContactsUpdate,
+    handleGroupsUpsert,
+    handleMessageRevoke,
+    handleMessagesUpdate
+} from './events.js';
 
 const seenIds = new Map();
 const SEEN_TTL = 120_000;
@@ -29,8 +34,11 @@ function drainHandlerQueue() {
             while (state.jobs.length) {
                 const job = state.jobs.shift();
                 queuedHandlers--;
-                try { await job(); }
-                catch (e) { logger.error(`[upsert] ${e.message}`); }
+                try {
+                    await job();
+                } catch (e) {
+                    logger.error(`[upsert] ${e.message}`);
+                }
             }
         })().finally(() => {
             state.active = false;
@@ -95,19 +103,22 @@ async function onMessages(sock, { messages, type }) {
             if (m.key?.id && isDuplicate(m)) continue;
             cacheMessage(m);
             if (m.key.fromMe) continue;
+            if (await handleMessageRevoke(sock, m)) continue;
 
             const body = extractBody(m);
-            if (handleCaptchaAnswer(sock, m, body)) continue;
+            if (await handleCaptchaAnswer(sock, m, body)) continue;
 
-            enqueueHandler(m.key.remoteJid, () => handler(sock, {
-                from: m.key.remoteJid,
-                body,
-                sender: { id: m.key.participant || m.key.remoteJid },
-                pushname: m.pushName || 'User',
-                isGroup: m.key.remoteJid.endsWith('@g.us'),
-                raw: m,
-                device: detectDevice(m)
-            }));
+            enqueueHandler(m.key.remoteJid, () =>
+                handler(sock, {
+                    from: m.key.remoteJid,
+                    body,
+                    sender: { id: m.key.participant || m.key.remoteJid },
+                    pushname: m.pushName || 'User',
+                    isGroup: m.key.remoteJid.endsWith('@g.us'),
+                    raw: m,
+                    device: detectDevice(m)
+                })
+            );
         } catch (e) {
             logger.error(`[upsert] ${e.message}`);
         }
@@ -133,12 +144,33 @@ export function bindSocketEvents(sock, { saveCreds, onOpen, onClose }) {
         else if (connection === 'open') await onOpen(sock);
     });
 
-    sock.ev.on('messages.upsert', (u) => onMessages(sock, u));
+    sock.ev.on('messages.upsert', u => onMessages(sock, u));
 
-    sock.ev.on('group-participants.update', async (event) => {
-        try { await participantsUpdate(sock, event); }
-        catch (e) { logger.error(`[participants] ${e.message}`); }
+    sock.ev.on('group-participants.update', async event => {
+        try {
+            await participantsUpdate(sock, event);
+        } catch (e) {
+            logger.error(`[participants] ${e.message}`);
+        }
     });
 
-    sock.ev.on('groups.update', (updates) => refreshGroupCache(sock, updates));
+    sock.ev.on('messages.update', updates => {
+        handleMessagesUpdate(sock, updates).catch(e => logger.error(`[messages.update] ${e.message}`));
+    });
+
+    sock.ev.on('call', calls => {
+        handleCall(sock, calls).catch(e => logger.error(`[call] ${e.message}`));
+    });
+
+    sock.ev.on('contacts.update', updates => {
+        handleContactsUpdate(updates).catch(e => logger.debug(`[contacts.update] ${e.message}`));
+    });
+
+    sock.ev.on('groups.update', updates => refreshGroupCache(sock, updates));
+
+    sock.ev.on('groups.upsert', groups => {
+        handleGroupsUpsert(sock, groups).catch(e => logger.error(`[groups.upsert] ${e.message}`));
+    });
+
+    startCaptchaSweep(sock);
 }

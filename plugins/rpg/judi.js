@@ -11,7 +11,7 @@ import {
     coinFlip,
     formatGambleWait,
     GAMBLE_MIN,
-    GAMBLE_MAX,
+    GAMBLE_MAX
 } from '../../src/rpg/index.js';
 
 export default plugin('judi', 'bet', 'gamble', 'coin')
@@ -22,7 +22,7 @@ export default plugin('judi', 'bet', 'gamble', 'coin')
     .signal('User wants to gamble or coinflip bet Aether', [
         '.judi coin 100 head',
         '.judi coin 50 gambar',
-        '.bet coin 100 tail',
+        '.bet coin 100 tail'
     ])
     .run(async (sock, { primaryId, gdb, body, reply }) => {
         const user = gdb.users[primaryId];
@@ -65,7 +65,9 @@ export default plugin('judi', 'bet', 'gamble', 'coin')
                     return reply(t('gamble_max', lang, formatAether(GAMBLE_MAX)));
                 }
                 if (bet.reason === 'NO_MONEY') {
-                    return reply(t('no_money', lang, formatAether(Math.floor(Number(betRaw) || 0)), formatAether(bet.have || 0)));
+                    return reply(
+                        t('no_money', lang, formatAether(Math.floor(Number(betRaw) || 0)), formatAether(bet.have || 0))
+                    );
                 }
             }
 
@@ -81,18 +83,27 @@ export default plugin('judi', 'bet', 'gamble', 'coin')
             markGamble(primaryId);
             await persist();
 
-            const pickLabel = result.pick === 'heads'
-                ? (lang === 'en' ? 'Head' : 'Angka')
-                : (lang === 'en' ? 'Tail' : 'Gambar');
-            const resultLabel = result.result === 'heads'
-                ? (lang === 'en' ? 'Head' : 'Angka')
-                : (lang === 'en' ? 'Tail' : 'Gambar');
+            const pickLabel =
+                result.pick === 'heads' ? (lang === 'en' ? 'Head' : 'Angka') : lang === 'en' ? 'Tail' : 'Gambar';
+            const resultLabel =
+                result.result === 'heads' ? (lang === 'en' ? 'Head' : 'Angka') : lang === 'en' ? 'Tail' : 'Gambar';
 
             if (result.win) {
-                return reply(t('gamble_win', lang, pickLabel, resultLabel, formatAether(result.payout), formatAether(result.wallet)));
+                return reply(
+                    t(
+                        'gamble_win',
+                        lang,
+                        pickLabel,
+                        resultLabel,
+                        formatAether(result.payout),
+                        formatAether(result.wallet)
+                    )
+                );
             }
 
-            return reply(t('gamble_lose', lang, pickLabel, resultLabel, formatAether(result.amount), formatAether(result.wallet)));
+            return reply(
+                t('gamble_lose', lang, pickLabel, resultLabel, formatAether(result.amount), formatAether(result.wallet))
+            );
         }
 
         return reply(t('gamble_help', lang));

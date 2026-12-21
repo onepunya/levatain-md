@@ -9,23 +9,31 @@ import { findVoiceModel, listVoiceModels } from '../../src/api/voicemodels.js';
 
 const SESSION_FILE = new URL('../../.aisong-session.json', import.meta.url);
 let saved = {};
-try { saved = JSON.parse(readFileSync(SESSION_FILE, 'utf8')); } catch {}
+try {
+    saved = JSON.parse(readFileSync(SESSION_FILE, 'utf8'));
+} catch {}
 
 const lastLogs = new Map();
-const sendLog = (sock, from, raw, log) => sock.sendMessage(from, {
-    document: Buffer.from(JSON.stringify(log, null, 2)),
-    mimetype: 'application/json',
-    fileName: 'rvc-last-log.json',
-}, { quoted: raw });
+const sendLog = (sock, from, raw, log) =>
+    sock.sendMessage(
+        from,
+        {
+            document: Buffer.from(JSON.stringify(log, null, 2)),
+            mimetype: 'application/json',
+            fileName: 'rvc-last-log.json'
+        },
+        { quoted: raw }
+    );
 
 let client;
-const getClient = () => (client ??= new AisongMakerClient({
-    ...saved,
-    onSessionUpdate: (s) => {
-        syncAisongSession(s);
-        writeFileSync(SESSION_FILE, JSON.stringify(s), { mode: 0o600 });
-    },
-}));
+const getClient = () =>
+    (client ??= new AisongMakerClient({
+        ...saved,
+        onSessionUpdate: s => {
+            syncAisongSession(s);
+            writeFileSync(SESSION_FILE, JSON.stringify(s), { mode: 0o600 });
+        }
+    }));
 
 export default plugin('rvc', 'vcover')
     .in('tools')
@@ -36,7 +44,7 @@ export default plugin('rvc', 'vcover')
     .run(async (sock, { body, message, raw, reply, typing, from }) => {
         const input = String(getArgs(body) || '').trim();
         if (!input || /^list\b/i.test(input)) {
-            const list = listVoiceModels(input.replace(/^list\b/i, '').trim()).map((m) => `• ${m.title} (${m.tag})`);
+            const list = listVoiceModels(input.replace(/^list\b/i, '').trim()).map(m => `• ${m.title} (${m.tag})`);
             return reply(`Reply audio dengan .rvc <nama>\n\n${list.join('\n') || 'Model tidak ditemukan.'}`);
         }
 
@@ -53,7 +61,7 @@ export default plugin('rvc', 'vcover')
 
         await typing();
         const bar = new ProgressMessage(sock, from, raw);
-        const label = (step) => `🎤 Voice cover: ${voice.title}\n${step}`;
+        const label = step => `🎤 Voice cover: ${voice.title}\n${step}`;
         const log = { voice: voice.title, start: new Date().toISOString(), steps: [] };
         lastLogs.set(from, log);
         const note = (step, info) => {
@@ -73,15 +81,19 @@ export default plugin('rvc', 'vcover')
             await show('Memeriksa sesi AisongMaker', 8);
             const session = await ensureAisongSession({
                 minCredit: 10,
-                onStatus: (status) => show(status, 10),
+                onStatus: status => show(status, 10)
             });
             api.setSession(session);
             if (session.fresh) {
-                writeFileSync(SESSION_FILE, JSON.stringify({
-                    accessToken: session.accessToken,
-                    refreshToken: session.refreshToken,
-                    email: session.email,
-                }), { mode: 0o600 });
+                writeFileSync(
+                    SESSION_FILE,
+                    JSON.stringify({
+                        accessToken: session.accessToken,
+                        refreshToken: session.refreshToken,
+                        email: session.email
+                    }),
+                    { mode: 0o600 }
+                );
             }
 
             await show('Mengunggah audio', 15);
@@ -89,7 +101,7 @@ export default plugin('rvc', 'vcover')
                 inExt: 'bin',
                 outExt: 'mp3',
                 idPrefix: 'rvc',
-                configure: (c) => c.audioCodec('libmp3lame').audioBitrate(128).format('mp3'),
+                configure: c => c.audioCodec('libmp3lame').audioBitrate(128).format('mp3')
             });
             const uploaded = await api.uploadSongAudio(mp3);
             note('upload', uploaded);
@@ -103,10 +115,11 @@ export default plugin('rvc', 'vcover')
                 voiceModelKey: voice.key,
                 title: `Cover ${voice.title}`,
                 imgUrl: voice.img,
-                channelId,
+                channelId
             });
             note('create', created);
-            const id = typeof created === 'string' ? created : (created?.id ?? created?.generationId ?? created?.songId);
+            const id =
+                typeof created === 'string' ? created : (created?.id ?? created?.generationId ?? created?.songId);
             if (!id) throw new Error('ID cover tidak ada');
 
             let percent = 35;
@@ -118,11 +131,11 @@ export default plugin('rvc', 'vcover')
             let lastPoll = '';
             const data = await api.waitForSongCover(id, {
                 channelId,
-                onProgress: (res) => {
+                onProgress: res => {
                     const now = JSON.stringify(res);
                     if (now !== lastPoll) note('poll', res);
                     lastPoll = now;
-                },
+                }
             });
             clearInterval(timer);
             const audioUrl =
@@ -134,7 +147,9 @@ export default plugin('rvc', 'vcover')
                 data?.data?.audio_url;
 
             if (typeof audioUrl !== 'string' || !/^https?:\/\//i.test(audioUrl)) {
-                throw new Error(`Cover selesai, tetapi URL audio tidak ditemukan: ${JSON.stringify(data).slice(0, 500)}`);
+                throw new Error(
+                    `Cover selesai, tetapi URL audio tidak ditemukan: ${JSON.stringify(data).slice(0, 500)}`
+                );
             }
 
             await show('Mengunduh hasil', 90);
@@ -144,7 +159,7 @@ export default plugin('rvc', 'vcover')
                 url: audioUrl,
                 status: res.status,
                 type: res.headers.get('content-type'),
-                bytes: file.length,
+                bytes: file.length
             });
             if (!res.ok || !file.length) throw new Error(`Unduh hasil gagal (HTTP ${res.status}, ${file.length} byte)`);
 
@@ -153,7 +168,7 @@ export default plugin('rvc', 'vcover')
                 inExt: 'bin',
                 outExt: 'mp3',
                 idPrefix: 'rvc-out',
-                configure: (c) => c.noVideo().audioCodec('libmp3lame').audioBitrate(128).format('mp3'),
+                configure: c => c.noVideo().audioCodec('libmp3lame').audioBitrate(128).format('mp3')
             });
             note('convert', { bytes: output.length });
 
@@ -164,7 +179,7 @@ export default plugin('rvc', 'vcover')
                     audio: output,
                     mimetype: 'audio/mpeg',
                     fileName: `Cover ${voice.title}.mp3`,
-                    ptt: false,
+                    ptt: false
                 },
                 { quoted: raw }
             );
@@ -175,7 +190,7 @@ export default plugin('rvc', 'vcover')
             clearInterval(timer);
             note('error', { message: e.message, status: e.status, body: e.body, stack: e.stack });
             await bar.fail(`Gagal membuat cover: ${e.message}`).catch(() => {});
-            await sendLog(sock, from, raw, log).catch((err) => console.error('[rvc] gagal kirim log', err));
+            await sendLog(sock, from, raw, log).catch(err => console.error('[rvc] gagal kirim log', err));
         } finally {
             clearInterval(timer);
         }

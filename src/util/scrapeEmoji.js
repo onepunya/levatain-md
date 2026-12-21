@@ -1,4 +1,3 @@
-
 const BASE_URL = 'https://emojidb.org';
 
 function decodeEntities(str) {
@@ -12,11 +11,7 @@ function decodeEntities(str) {
 }
 
 function toSlug(query) {
-    return query
-        .trim()
-        .toLowerCase()
-        .replace(/-/g, '--')
-        .replace(/\s+/g, '-');
+    return query.trim().toLowerCase().replace(/-/g, '--').replace(/\s+/g, '-');
 }
 
 export async function scrapeEmoji(query, opts = {}) {
@@ -33,8 +28,8 @@ export async function scrapeEmoji(query, opts = {}) {
         headers: {
             'user-agent':
                 'Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36',
-            accept: 'text/html,application/xhtml+xml',
-        },
+            accept: 'text/html,application/xhtml+xml'
+        }
     });
 
     if (!res.ok) {
@@ -42,8 +37,7 @@ export async function scrapeEmoji(query, opts = {}) {
     }
 
     const html = await res.text();
-    const ctnRegex =
-        /<div class="emoji-ctn"\s*style="([^"]*)">\s*<div class="emoji"\s*>([\s\S]*?)<\/div>/g;
+    const ctnRegex = /<div class="emoji-ctn"\s*style="([^"]*)">\s*<div class="emoji"\s*>([\s\S]*?)<\/div>/g;
 
     const results = [];
     let match;
@@ -64,12 +58,8 @@ export async function scrapeEmoji(query, opts = {}) {
         if (/No emojis found/i.test(html)) {
             return { query, url, results: [] };
         }
-        throw new Error(
-            'Tidak menemukan hasil — kemungkinan struktur HTML emojidb.org berubah.'
-        );
+        throw new Error('Tidak menemukan hasil — kemungkinan struktur HTML emojidb.org berubah.');
     }
 
     return { query, url, results };
 }
-
-export default scrapeEmoji;

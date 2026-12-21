@@ -12,14 +12,9 @@ export default plugin('setleft')
     .ai({
         trigger: 'User asks to set leave/goodbye message when a member leaves the group',
         examples: ['setleft goodbye @user from @group', 'setleft off'],
-        args: { text: 'Message text, can use @user and @group' },
+        args: { text: 'Message text, can use @user and @group' }
     })
-    .run(async (sock, {
-        body,
-        from,
-        gdb,
-        reply
-    }) => {
+    .run(async (sock, { body, from, gdb, reply }) => {
         const text = getArgs(body);
         const grp = gdb.groups[from];
 

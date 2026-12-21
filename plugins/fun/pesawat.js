@@ -1,4 +1,5 @@
 import { sendInlineWebUI, WEBUI_MAX_PAYLOAD_BYTES, msg } from '../../src/wa/index.js';
+import { isIos } from '../../src/wa/card.js';
 import { plugin } from '../../src/core/plugin.js';
 
 export default plugin('pesawat', 'plane', 'shooter')
@@ -6,8 +7,17 @@ export default plugin('pesawat', 'plane', 'shooter')
     .desc('Canvas plane shooter game')
     .prefixOnly()
     .signal('User wants to play plane shooter or space shooter', ['pesawat', 'plane', 'shooter'])
-    .run(async (sock, { from, pushname, reply }) => {
-        const name = String(pushname || 'Player').replace(/[<>'\\']/g, '').slice(0, 20);
+    .run(async (sock, {
+        from,
+        pushname,
+        reply,
+        raw
+    }) => {
+        if (isIos(raw)) return reply('📵 This feature is only available for Android users.');
+
+        const name = String(pushname || 'Player')
+            .replace(/[<>'\\']/g, '')
+            .slice(0, 20);
         await reply(msg('game.open_panel'));
         const html = build(name);
         if (Buffer.byteLength(html, 'utf-8') > WEBUI_MAX_PAYLOAD_BYTES) {
@@ -21,7 +31,8 @@ export default plugin('pesawat', 'plane', 'shooter')
     });
 
 function build(name) {
-    return `<!DOCTYPE html>
+    return (
+        `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -49,7 +60,9 @@ h1{font-size:15px;color:#58a6ff;margin-bottom:2px}
 <div id="msg">Shoot & dodge!</div>
 <script>
 (function(){
-document.getElementById('nm').textContent='` + name + `';
+document.getElementById('nm').textContent='` +
+        name +
+        `';
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var scEl=document.getElementById('sc'),msg=document.getElementById('msg');
 var W=280,H=260;
@@ -120,5 +133,6 @@ document.getElementById('fire').onclick=fire;
 document.getElementById('go').onclick=init;
 init();
 })();
-</script></body></html>`;
+</script></body></html>`
+    );
 }

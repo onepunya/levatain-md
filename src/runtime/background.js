@@ -12,6 +12,8 @@ export function startBackgroundJobs() {
     global.dashboardServer = startDashboard(port);
     console.log(`[dashboard] port ${port} (source: ${src})`);
     startIpWatcher(port);
-    setTimeout(() => { startCloudflaredTunnel(port).catch(() => {}); }, 2500);
+    setTimeout(() => {
+        startCloudflaredTunnel(port).catch(() => {});
+    }, 2500);
     setInterval(cleanTempFiles, TEMP_CLEAN_INTERVAL);
 }

@@ -8,12 +8,7 @@ export default plugin('plan', 'harga')
     .desc('View limit packages & how to buy')
     .prefixOnly()
     .signal('User asks about limit plans prices or how to buy premium', ['.plan', '.harga'])
-    .run(async (sock, {
-        primaryId,
-        gdb,
-        pushname,
-        reply
-    }) => {
+    .run(async (sock, { primaryId, gdb, pushname, reply }) => {
         const user = gdb.users[primaryId];
         const info = user ? getLimitInfo(user) : null;
         const ownerNum = (config.owner.number || '').replace(/\D/g, '');
@@ -22,11 +17,13 @@ export default plugin('plan', 'harga')
         const text = [
             `💎 *${config.bot.persona} Limit Packages*`,
             ``,
-            ...Object.entries(PLANS).map(([key, p]) => [
-                `• *${p.label}*${p.days ? ` · ${p.days} days` : ''}${key === 'registered' ? ' (.register user age province)' : ''}`,
-                `  Limit *${p.max}%* · resets every ${config.limits.resetHours} hours`,
-                `  Price: ${p.price ? `*Rp ${p.price.toLocaleString('id-ID')}*` : 'free'}`,
-            ].join('\n')),
+            ...Object.entries(PLANS).map(([key, p]) =>
+                [
+                    `• *${p.label}*${p.days ? ` · ${p.days} days` : ''}${key === 'registered' ? ' (.register user age province)' : ''}`,
+                    `  Limit *${p.max}%* · resets every ${config.limits.resetHours} hours`,
+                    `  Price: ${p.price ? `*Rp ${p.price.toLocaleString('id-ID')}*` : 'free'}`
+                ].join('\n')
+            ),
             ``,
             `📌 *How to buy*`,
             `1. Transfer the package price`,
@@ -37,8 +34,10 @@ export default plugin('plan', 'harga')
             ``,
             info ? buildLimitCard(info, user?.name || pushname || 'User') : '',
             ``,
-            `_Limit resets automatically every ${config.limits.resetHours} hours, even if the bot restarts._`,
-        ].filter(Boolean).join('\n');
+            `_Limit resets automatically every ${config.limits.resetHours} hours, even if the bot restarts._`
+        ]
+            .filter(Boolean)
+            .join('\n');
 
         await reply(text);
     });

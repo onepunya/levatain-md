@@ -1,12 +1,5 @@
 import { plugin } from '../../src/core/plugin.js';
-import {
-    getCharacter,
-    claimDaily,
-    formatWait,
-    formatAether,
-    persist,
-    t,
-} from '../../src/rpg/index.js';
+import { getCharacter, claimDaily, formatWait, formatAether, persist, t } from '../../src/rpg/index.js';
 
 export default plugin('daily', 'klaim', 'hadiah')
     .in('rpg')

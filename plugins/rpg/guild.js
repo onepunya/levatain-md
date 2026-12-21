@@ -10,7 +10,7 @@ import {
     getGuild,
     buildGuildText,
     buildGuildListText,
-    GUILD_CREATE_COST,
+    GUILD_CREATE_COST
 } from '../../src/rpg/index.js';
 
 export default plugin('guild', 'serikat')
@@ -22,7 +22,7 @@ export default plugin('guild', 'serikat')
         '.guild',
         '.guild create Dragon',
         '.guild join Dragon',
-        '.guild leave',
+        '.guild leave'
     ])
     .run(async (sock, { primaryId, gdb, body, reply }) => {
         const user = gdb.users[primaryId];
@@ -62,7 +62,12 @@ export default plugin('guild', 'serikat')
                     IN_GUILD: t('guild_in', lang),
                     BAD_NAME: t('guild_bad_name', lang),
                     NAME_TAKEN: t('guild_taken', lang),
-                    NO_MONEY: t('no_money', lang, formatAether(result.need || GUILD_CREATE_COST), formatAether(char.aether)),
+                    NO_MONEY: t(
+                        'no_money',
+                        lang,
+                        formatAether(result.need || GUILD_CREATE_COST),
+                        formatAether(char.aether)
+                    )
                 };
                 return reply(map[result.reason] || `❌ ${result.reason}`);
             }
@@ -81,7 +86,7 @@ export default plugin('guild', 'serikat')
                 const map = {
                     IN_GUILD: t('guild_in', lang),
                     NOT_FOUND: t('guild_not_found', lang),
-                    FULL: t('guild_full', lang),
+                    FULL: t('guild_full', lang)
                 };
                 return reply(map[result.reason] || `❌ ${result.reason}`);
             }

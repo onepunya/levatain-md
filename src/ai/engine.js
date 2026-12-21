@@ -27,9 +27,10 @@ export const intentEngine = async (text, history, userCtx, scratch = []) => {
         return await api.intent(text, getPluginList(), history, userCtx, toolsPrompt, scratch);
     } catch (e) {
         logger.error(`[engine] ${e.message}`);
-        const refusedText = userCtx?.lang === 'id'
-            ? '⚠️ AI menolak menjawab pesan ini. Coba persingkat, ubah kalimatnya, atau kirim bagian kodenya saja.'
-            : '⚠️ The AI refused to answer this message. Try shortening it, rewording, or sending only part of the code.';
+        const refusedText =
+            userCtx?.lang === 'id'
+                ? '⚠️ AI menolak menjawab pesan ini. Coba persingkat, ubah kalimatnya, atau kirim bagian kodenya saja.'
+                : '⚠️ The AI refused to answer this message. Try shortening it, rewording, or sending only part of the code.';
         return {
             command: 'chat',
             args: '',
@@ -39,7 +40,7 @@ export const intentEngine = async (text, history, userCtx, scratch = []) => {
             voice: false,
             messages: [],
             preReply: '',
-            isError: true,
+            isError: true
         };
     }
 };

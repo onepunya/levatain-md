@@ -11,15 +11,10 @@ export default plugin('setgname', 'setgdesc', 'linkgroup', 'revoklink')
     .ai({
         trigger: 'User asks to change group name, description, get invite link, or reset the group link',
         examples: ['setgname Nama Baru', 'setgdesc Deskripsi baru', 'linkgroup', 'revoklink'],
-        args: { text: 'New name/description text (for setgname/setgdesc)' },
+        args: { text: 'New name/description text (for setgname/setgdesc)' }
     })
     .botAdmin()
-    .run(async (sock, {
-        body,
-        from,
-        command,
-        reply
-    }) => {
+    .run(async (sock, { body, from, command, reply }) => {
         if (command === 'setgname') {
             const text = getArgs(body);
             if (!text) return reply(msg('need.gname'));

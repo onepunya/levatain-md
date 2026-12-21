@@ -12,16 +12,11 @@ export default plugin('lang', 'language')
         'set language english',
         'change language to indonesian',
         'lang en',
-        'lang id',
+        'lang id'
     ])
-    .run(async (sock, {
-        body,
-        db,
-        saveDb,
-        reply
-    }) => {
+    .run(async (sock, { body, db, saveDb, reply }) => {
         const arg = body.split(/\s+/).slice(1).join(' ').trim().toLowerCase();
-        const current = (db?.lang === 'id' ? 'id' : 'en');
+        const current = db?.lang === 'id' ? 'id' : 'en';
 
         if (!arg) {
             return reply(msg('lang.current', { lang: current }) + '\n\n' + msg('lang.usage'));

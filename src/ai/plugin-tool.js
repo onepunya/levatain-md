@@ -1,32 +1,55 @@
 const RUN_TIMEOUT_MS = 60_000;
 const MAX_CAPTURE_CHARS = 3500;
 const PURE_TEXT_KEYS = new Set(['text', 'mentions']);
-const MEDIA_KEYS = ['image', 'video', 'audio', 'sticker', 'document', 'location', 'contacts', 'poll', 'buttons', 'interactiveMessage', 'sections', 'react', 'delete', 'forward', 'viewOnce'];
+const MEDIA_KEYS = [
+    'image',
+    'video',
+    'audio',
+    'sticker',
+    'document',
+    'location',
+    'contacts',
+    'poll',
+    'buttons',
+    'interactiveMessage',
+    'sections',
+    'react',
+    'delete',
+    'forward',
+    'viewOnce'
+];
 const BLOCKED_FOR_TOOL = new Set(['ai', 'tanya', 'reset_memory']);
 
 async function loadDeps(ctx) {
     if (ctx._deps) return ctx._deps;
-    const [{ plugins }, { denyReason }, { isTarget }, { checkAndConsume }, { makeSendHelpers }, { LIMIT_EXEMPT }] = await Promise.all([
-        import('../core/loader.js'),
-        import('../core/access.js'),
-        import('../core/praiseGate.js'),
-        import('../limits/limit.js'),
-        import('../wa/reply.js'),
-        import('../core/pipeline.js'),
-    ]);
+    const [{ plugins }, { denyReason }, { isTarget }, { checkAndConsume }, { makeSendHelpers }, { LIMIT_EXEMPT }] =
+        await Promise.all([
+            import('../core/loader.js'),
+            import('../core/access.js'),
+            import('../core/praiseGate.js'),
+            import('../limits/limit.js'),
+            import('../wa/reply.js'),
+            import('../core/pipeline.js')
+        ]);
     return { plugins, denyReason, isTarget, checkAndConsume, makeSendHelpers, LIMIT_EXEMPT };
 }
 
 export function splitCommand(args) {
-    const raw = String(args || '').trim().replace(/^[°•π÷×¶∆£¢€¥®™+✓_=|~!?@#$%^&.©<>:;\\/(){}[\]\-,]/, '');
+    const raw = String(args || '')
+        .trim()
+        .replace(/^[°•π÷×¶∆£¢€¥®™+✓_=|~!?@#$%^&.©<>:;\\/(){}[\]\-,]/, '');
     const m = /^(\S+)(?:\s+([\s\S]*))?$/.exec(raw);
     if (!m) return { command: '', rest: '' };
     return { command: m[1].toLowerCase(), rest: (m[2] || '').trim() };
 }
 
 function describeMedia(content) {
-    const kind = MEDIA_KEYS.find(k => k in content) || Object.keys(content).find(k => k !== 'caption' && k !== 'mimetype') || 'message';
-    const caption = typeof content.caption === 'string' ? content.caption.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
+    const kind =
+        MEDIA_KEYS.find(k => k in content) ||
+        Object.keys(content).find(k => k !== 'caption' && k !== 'mimetype') ||
+        'message';
+    const caption =
+        typeof content.caption === 'string' ? content.caption.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
     return `[sent directly to chat: ${kind}${caption ? ` — caption: "${caption}"` : ''}]`;
 }
 
@@ -37,7 +60,8 @@ export function makeCaptureSock(sock, from) {
 
     const sendMessage = async (jid, content = {}, opts) => {
         const keys = Object.keys(content || {});
-        const isPureText = jid === from && typeof content.text === 'string' && keys.every(k => PURE_TEXT_KEYS.has(k) || k === 'edit');
+        const isPureText =
+            jid === from && typeof content.text === 'string' && keys.every(k => PURE_TEXT_KEYS.has(k) || k === 'edit');
         if (isPureText) {
             const editId = content.edit?.id;
             if (editId && keyIndex.has(editId)) {
@@ -61,7 +85,7 @@ export function makeCaptureSock(sock, from) {
             if (prop === 'sendMessage') return sendMessage;
             const v = Reflect.get(target, prop, target);
             return typeof v === 'function' ? v.bind(target) : v;
-        },
+        }
     });
     return { proxy, captured, sentOther };
 }
@@ -85,10 +109,14 @@ export async function runPluginTool(args, ctx = {}) {
     const denied = deps.denyReason(iface, { isOwner, isAdmin, isGroup });
     if (denied) throw new Error(`Not allowed for this user (${denied}).`);
     if ((iface.isOwner || iface.isAdmin) && ctx.tainted) {
-        throw new Error('Blocked: this run already read untrusted web content, so privileged commands are disabled. Ask the user to send the request again.');
+        throw new Error(
+            'Blocked: this run already read untrusted web content, so privileged commands are disabled. Ask the user to send the request again.'
+        );
     }
     if (!isOwner && deps.isTarget(base.senderIds || [])) {
-        throw new Error('This command needs the user to confirm it directly. Tell them to send it as a normal command.');
+        throw new Error(
+            'This command needs the user to confirm it directly. Tell them to send it as a normal command.'
+        );
     }
 
     const user = base.gdb?.users?.[primaryId] || base.db;
@@ -104,14 +132,16 @@ export async function runPluginTool(args, ctx = {}) {
         ...helpers,
         body: rest ? `${command} ${rest}` : command,
         message: base.m || base.message,
-        command,
+        command
     };
 
     let timer;
     try {
         await Promise.race([
             plugin.run(proxy, runCtx),
-            new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Plugin ${command} timed out.`)), RUN_TIMEOUT_MS); }),
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(`Plugin ${command} timed out.`)), RUN_TIMEOUT_MS);
+            })
         ]);
     } finally {
         clearTimeout(timer);

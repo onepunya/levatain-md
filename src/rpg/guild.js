@@ -23,7 +23,9 @@ export function createGuild(db, leaderId, leaderChar, name) {
     if (leaderChar.guildId && db.guilds[leaderChar.guildId]) {
         return { ok: false, reason: 'IN_GUILD' };
     }
-    name = String(name || '').trim().slice(0, 20);
+    name = String(name || '')
+        .trim()
+        .slice(0, 20);
     if (name.length < 3) return { ok: false, reason: 'BAD_NAME' };
     if (!/^[a-zA-Z0-9 _\-]+$/.test(name)) return { ok: false, reason: 'BAD_NAME' };
 
@@ -44,7 +46,7 @@ export function createGuild(db, leaderId, leaderChar, name) {
         name,
         leader: leaderId,
         members: [leaderId],
-        createdAt: Date.now(),
+        createdAt: Date.now()
     };
     leaderChar.guildId = id;
     return { ok: true, guild: db.guilds[id] };
@@ -55,7 +57,9 @@ export function joinGuild(db, userId, char, guildName) {
     if (char.guildId && db.guilds[char.guildId]) {
         return { ok: false, reason: 'IN_GUILD' };
     }
-    const name = String(guildName || '').trim().toLowerCase();
+    const name = String(guildName || '')
+        .trim()
+        .toLowerCase();
     let guild = null;
     for (const g of Object.values(db.guilds)) {
         if (g.name.toLowerCase() === name) {
@@ -76,7 +80,7 @@ export function leaveGuild(db, userId, char) {
     const guild = getGuild(db, char);
     if (!guild) return { ok: false, reason: 'NO_GUILD' };
 
-    guild.members = guild.members.filter((id) => id !== userId);
+    guild.members = guild.members.filter(id => id !== userId);
     char.guildId = null;
 
     if (guild.members.length === 0) {
@@ -120,16 +124,14 @@ export function buildGuildText(db, guild, lang = 'id') {
         lang === 'en' ? `Leader: *${leaderName}*` : `Leader: *${leaderName}*`,
         ``,
         lang === 'en' ? `*Members*` : `*Anggota*`,
-        ...memberLines,
+        ...memberLines
     ].join('\n');
 }
 
 export function buildGuildListText(db, lang = 'id') {
     const list = listGuilds(db);
     if (!list.length) {
-        return lang === 'en'
-            ? '_No guilds yet_\n*.guild create <name>*'
-            : '_Belum ada guild_\n*.guild create <nama>*';
+        return lang === 'en' ? '_No guilds yet_\n*.guild create <name>*' : '_Belum ada guild_\n*.guild create <nama>*';
     }
 
     const lines = list.slice(0, 20).map((g, i) => {
@@ -142,8 +144,6 @@ export function buildGuildListText(db, lang = 'id') {
         `━━━━━━━━━━━━━━━━`,
         ...lines,
         `━━━━━━━━━━━━━━━━`,
-        lang === 'en'
-            ? `*.guild join <name>* · Total: ${list.length}`
-            : `*.guild join <nama>* · Total: ${list.length}`,
+        lang === 'en' ? `*.guild join <name>* · Total: ${list.length}` : `*.guild join <nama>* · Total: ${list.length}`
     ].join('\n');
 }

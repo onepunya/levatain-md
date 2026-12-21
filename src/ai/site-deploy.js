@@ -42,7 +42,7 @@ const MIME = {
     '.woff2': 'font/woff2',
     '.ttf': 'font/ttf',
     '.wasm': 'application/wasm',
-    '.xml': 'application/xml; charset=utf-8',
+    '.xml': 'application/xml; charset=utf-8'
 };
 
 const sites = new Map();
@@ -55,16 +55,24 @@ function plain(res, code, text, extra = {}) {
 export function createStaticServer(root) {
     const base = path.resolve(root);
     let realBase;
-    try { realBase = fs.realpathSync(base); } catch { realBase = base; }
+    try {
+        realBase = fs.realpathSync(base);
+    } catch {
+        realBase = base;
+    }
 
     return http.createServer((req, res) => {
-        if (req.method !== 'GET' && req.method !== 'HEAD') return plain(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
+        if (req.method !== 'GET' && req.method !== 'HEAD')
+            return plain(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
 
         let rel;
-        try { rel = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
-        catch { return plain(res, 400, 'Bad Request'); }
+        try {
+            rel = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+        } catch {
+            return plain(res, 400, 'Bad Request');
+        }
         if (rel.includes('\0')) return plain(res, 400, 'Bad Request');
-        if (rel.split('/').some((seg) => seg.startsWith('.') && seg !== '')) return plain(res, 404, 'Not Found');
+        if (rel.split('/').some(seg => seg.startsWith('.') && seg !== '')) return plain(res, 404, 'Not Found');
 
         let file = path.resolve(base, '.' + rel);
         if (file !== base && !file.startsWith(base + path.sep)) return plain(res, 403, 'Forbidden');
@@ -83,7 +91,7 @@ export function createStaticServer(root) {
                 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
                 'Content-Length': st.size,
                 'Cache-Control': 'no-store',
-                'X-Content-Type-Options': 'nosniff',
+                'X-Content-Type-Options': 'nosniff'
             });
             if (req.method === 'HEAD') return res.end();
             const stream = fs.createReadStream(real);
@@ -113,9 +121,13 @@ export function stageFromSandbox(dir) {
         const src = path.resolve(SANDBOX_ROOT, rel);
         if (!src.startsWith(SANDBOX_ROOT + path.sep) || src.startsWith(SITES_ROOT + path.sep)) continue;
         const cleanRel = path.relative(SANDBOX_ROOT, src);
-        if (cleanRel.split(path.sep).some((seg) => seg.startsWith('.'))) continue;
+        if (cleanRel.split(path.sep).some(seg => seg.startsWith('.'))) continue;
         let st;
-        try { st = fs.lstatSync(src); } catch { continue; }
+        try {
+            st = fs.lstatSync(src);
+        } catch {
+            continue;
+        }
         if (!st.isFile() || st.size > 10 * 1024 * 1024) continue;
         const dest = path.join(dir, cleanRel);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -134,16 +146,27 @@ function listen(server) {
 
 function openTunnel(bin, port) {
     return new Promise((resolve, reject) => {
-        const child = spawn(bin, [
-            'tunnel',
-            '--url', `http://127.0.0.1:${port}`,
-            '--no-autoupdate',
-            '--protocol', 'http2',
-            '--edge-ip-version', '4',
-        ], {
-            stdio: ['ignore', 'pipe', 'pipe'],
-            env: { PATH: process.env.PATH || '', HOME: process.env.HOME || process.cwd(), TMPDIR: process.env.TMPDIR || '/tmp' },
-        });
+        const child = spawn(
+            bin,
+            [
+                'tunnel',
+                '--url',
+                `http://127.0.0.1:${port}`,
+                '--no-autoupdate',
+                '--protocol',
+                'http2',
+                '--edge-ip-version',
+                '4'
+            ],
+            {
+                stdio: ['ignore', 'pipe', 'pipe'],
+                env: {
+                    PATH: process.env.PATH || '',
+                    HOME: process.env.HOME || process.cwd(),
+                    TMPDIR: process.env.TMPDIR || '/tmp'
+                }
+            }
+        );
 
         let url = null;
         let registered = false;
@@ -151,7 +174,15 @@ function openTunnel(bin, port) {
         let tail = '';
         let graceTimer = null;
 
-        const hardTimer = setTimeout(() => fail(new Error(`Tunnel tidak siap dalam ${TUNNEL_TIMEOUT_MS / 1000} detik. ${tail.trim().split('\n').pop() || ''}`)), TUNNEL_TIMEOUT_MS);
+        const hardTimer = setTimeout(
+            () =>
+                fail(
+                    new Error(
+                        `Tunnel tidak siap dalam ${TUNNEL_TIMEOUT_MS / 1000} detik. ${tail.trim().split('\n').pop() || ''}`
+                    )
+                ),
+            TUNNEL_TIMEOUT_MS
+        );
 
         function cleanup() {
             clearTimeout(hardTimer);
@@ -161,7 +192,9 @@ function openTunnel(bin, port) {
             if (settled) return;
             settled = true;
             cleanup();
-            try { child.kill('SIGTERM'); } catch {}
+            try {
+                child.kill('SIGTERM');
+            } catch {}
             reject(err);
         }
         function ok() {
@@ -186,8 +219,14 @@ function openTunnel(bin, port) {
 
         child.stdout.on('data', onData);
         child.stderr.on('data', onData);
-        child.on('error', (e) => fail(e));
-        child.on('exit', (code, signal) => fail(new Error(`cloudflared berhenti (code=${code} signal=${signal || '-'}). ${tail.trim().split('\n').pop() || ''}`)));
+        child.on('error', e => fail(e));
+        child.on('exit', (code, signal) =>
+            fail(
+                new Error(
+                    `cloudflared berhenti (code=${code} signal=${signal || '-'}). ${tail.trim().split('\n').pop() || ''}`
+                )
+            )
+        );
     });
 }
 
@@ -202,8 +241,13 @@ export async function stopSite(name) {
     sites.delete(name);
     clearTimeout(site.timer);
     site.stopping = true;
-    try { site.child.kill('SIGTERM'); } catch {}
-    try { site.server.close(); site.server.closeAllConnections?.(); } catch {}
+    try {
+        site.child.kill('SIGTERM');
+    } catch {}
+    try {
+        site.server.close();
+        site.server.closeAllConnections?.();
+    } catch {}
     logger.info(`[site] ${name} dihentikan`);
     return true;
 }
@@ -214,18 +258,23 @@ export function stopAllSites() {
 
 process.on('exit', () => {
     for (const site of sites.values()) {
-        try { site.child.kill('SIGTERM'); } catch {}
+        try {
+            site.child.kill('SIGTERM');
+        } catch {}
     }
 });
 
 export async function deploySite(name, ttlMin = DEFAULT_TTL_MIN) {
-    if (!NAME_RX.test(name || '')) throw new Error('Nama situs harus huruf kecil/angka/strip, maksimal 31 karakter. Contoh: site_deploy demo-1');
+    if (!NAME_RX.test(name || ''))
+        throw new Error('Nama situs harus huruf kecil/angka/strip, maksimal 31 karakter. Contoh: site_deploy demo-1');
 
     const dir = path.join(SITES_ROOT, name);
     if (!fs.existsSync(path.join(dir, 'index.html'))) {
         const staged = stageFromSandbox(dir);
         if (!staged) {
-            throw new Error(`Belum ada index.html. Tulis lewat sandbox_write sites/${name}/index.html (atau index.html di root .sandbox) lalu panggil site_deploy ${name} lagi.`);
+            throw new Error(
+                `Belum ada index.html. Tulis lewat sandbox_write sites/${name}/index.html (atau index.html di root .sandbox) lalu panggil site_deploy ${name} lagi.`
+            );
         }
     }
 
@@ -234,7 +283,9 @@ export async function deploySite(name, ttlMin = DEFAULT_TTL_MIN) {
         return `🌐 ${name} sudah hidup: ${existing.url}\nSisa waktu ±${formatLeft(existing.expiresAt - Date.now())}. Pakai site_stop ${name} dulu kalau mau mulai ulang.`;
     }
     if (sites.size >= MAX_SITES) {
-        throw new Error(`Sudah ada ${sites.size} situs aktif (maks ${MAX_SITES}): ${[...sites.keys()].join(', ')}. Hentikan satu dengan site_stop <nama>.`);
+        throw new Error(
+            `Sudah ada ${sites.size} situs aktif (maks ${MAX_SITES}): ${[...sites.keys()].join(', ')}. Hentikan satu dengan site_stop <nama>.`
+        );
     }
 
     const ttl = Math.min(Math.max(Number(ttlMin) || DEFAULT_TTL_MIN, 1), MAX_TTL_MIN);
@@ -246,7 +297,9 @@ export async function deploySite(name, ttlMin = DEFAULT_TTL_MIN) {
     try {
         tunnel = await openTunnel(bin, port);
     } catch (e) {
-        try { server.close(); } catch {}
+        try {
+            server.close();
+        } catch {}
         throw e;
     }
 
@@ -259,9 +312,11 @@ export async function deploySite(name, ttlMin = DEFAULT_TTL_MIN) {
         startedAt: Date.now(),
         expiresAt: Date.now() + ttl * 60_000,
         stopping: false,
-        timer: null,
+        timer: null
     };
-    site.timer = setTimeout(() => { stopSite(name); }, ttl * 60_000);
+    site.timer = setTimeout(() => {
+        stopSite(name);
+    }, ttl * 60_000);
     site.timer.unref?.();
     tunnel.child.on('exit', () => {
         if (!site.stopping && sites.get(name) === site) stopSite(name);
@@ -273,7 +328,10 @@ export async function deploySite(name, ttlMin = DEFAULT_TTL_MIN) {
 }
 
 function parseDeployArgs(args) {
-    const tokens = String(args || '').trim().split(/\s+/).filter(Boolean);
+    const tokens = String(args || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
     let name = '';
     let ttl;
     for (const t of tokens) {
@@ -290,13 +348,14 @@ export const SITE_TOOL_DEFS = [
         aliases: ['deploy_site', 'site_up'],
         ownerOnly: true,
         dangerous: true,
-        description: 'Publish a STATIC website (HTML/CSS/JS/images) from .sandbox/sites/<name>/ (must contain index.html) to a temporary public https URL via Cloudflare quick tunnel. Write the files first with sandbox_write using paths like sites/<name>/index.html (an index.html at the .sandbox root, plus the local files it references, is also picked up automatically). Auto-stops after a TTL (default 60 min, max 360). Returns the public URL. No backend/server code, static files only',
+        description:
+            'Publish a STATIC website (HTML/CSS/JS/images) from .sandbox/sites/<name>/ (must contain index.html) to a temporary public https URL via Cloudflare quick tunnel. Write the files first with sandbox_write using paths like sites/<name>/index.html (an index.html at the .sandbox root, plus the local files it references, is also picked up automatically). Auto-stops after a TTL (default 60 min, max 360). Returns the public URL. No backend/server code, static files only',
         examples: ['site_deploy demo', 'site_deploy portfolio ttl=120'],
         argsHint: 'name [ttl=minutes]',
-        run: async (args) => {
+        run: async args => {
             const { name, ttl } = parseDeployArgs(args);
             return deploySite(name, ttl);
-        },
+        }
     },
     {
         name: 'site_list',
@@ -309,9 +368,9 @@ export const SITE_TOOL_DEFS = [
         run: async () => {
             if (!sites.size) return 'Tidak ada situs yang sedang online.';
             return [...sites.values()]
-                .map((s) => `• ${s.name} → ${s.url} (sisa ±${formatLeft(s.expiresAt - Date.now())})`)
+                .map(s => `• ${s.name} → ${s.url} (sisa ±${formatLeft(s.expiresAt - Date.now())})`)
                 .join('\n');
-        },
+        }
     },
     {
         name: 'site_stop',
@@ -321,8 +380,11 @@ export const SITE_TOOL_DEFS = [
         description: 'Stop a running tunneled test site by name, or "all" to stop every site',
         examples: ['site_stop demo', 'site_stop all'],
         argsHint: 'name | all',
-        run: async (args) => {
-            const name = String(args || '').trim().split(/\s+/)[0]?.toLowerCase();
+        run: async args => {
+            const name = String(args || '')
+                .trim()
+                .split(/\s+/)[0]
+                ?.toLowerCase();
             if (!name) throw new Error('Nama situs wajib. Contoh: site_stop demo');
             if (name === 'all') {
                 const n = sites.size;
@@ -331,6 +393,6 @@ export const SITE_TOOL_DEFS = [
             }
             const ok = await stopSite(name);
             return ok ? `✅ Situs "${name}" dihentikan.` : `Situs "${name}" tidak sedang online.`;
-        },
-    },
+        }
+    }
 ];

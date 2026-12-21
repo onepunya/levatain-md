@@ -13,7 +13,7 @@ export default plugin('emoticon', 'emoji', 'emo', 'kaomoji')
         'find cat emoji',
         'emoticon sad',
         'kaomoji love',
-        'smile emoji',
+        'smile emoji'
     ])
     .run(async (sock, { body, reply, typing }) => {
         const query = getArgs(body, 1);
@@ -35,7 +35,7 @@ export default plugin('emoticon', 'emoji', 'emo', 'kaomoji')
             const text = msg('emo.result', {
                 query,
                 count: results.length,
-                list,
+                list
             });
 
             await reply(text);

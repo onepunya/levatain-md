@@ -9,7 +9,8 @@ const API_DIR = './src/api';
 const SCAN_ROOTS = ['src/api', 'src/media', 'src/util/utils.js', 'src/storage/githubSync.js'];
 const PROBE_TIMEOUT = 8000;
 const PROBE_CONCURRENCY = 8;
-const PROBE_AGENT = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
+const PROBE_AGENT =
+    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
 
 const IGNORED_HOSTS = new Set([
     'chat.whatsapp.com',
@@ -38,8 +39,8 @@ let infoCache = new Map();
 let exportCache = null;
 let memberCache = null;
 
-const toPosix = (path) => path.split('\\').join('/');
-const relative_ = (path) => toPosix(relative(process.cwd(), path));
+const toPosix = path => path.split('\\').join('/');
+const relative_ = path => toPosix(relative(process.cwd(), path));
 
 function isScannable(path) {
     const rel = relative_(path);
@@ -47,7 +48,9 @@ function isScannable(path) {
 }
 
 function scannableFiles() {
-    return SCAN_ROOTS.flatMap(root => root.endsWith('.js') ? [resolve(root)] : getAllFiles(`./${root}`).map(f => resolve(f)));
+    return SCAN_ROOTS.flatMap(root =>
+        root.endsWith('.js') ? [resolve(root)] : getAllFiles(`./${root}`).map(f => resolve(f))
+    );
 }
 
 function stripNoise(text) {
@@ -88,12 +91,17 @@ function exportIndex() {
 
     for (const file of scannableFiles()) {
         const text = readFileSync(file, 'utf8');
-        for (const m of text.matchAll(/^export\s+(?:async\s+)?(?:const|let|var|function\*?|class)\s+([A-Za-z_$][\w$]*)/gm)) {
+        for (const m of text.matchAll(
+            /^export\s+(?:async\s+)?(?:const|let|var|function\*?|class)\s+([A-Za-z_$][\w$]*)/gm
+        )) {
             exportCache.set(m[1], file);
         }
         for (const m of text.matchAll(/^export\s*\{([^}]*)\}/gm)) {
             for (const part of m[1].split(',')) {
-                const name = part.trim().split(/\s+as\s+/).pop();
+                const name = part
+                    .trim()
+                    .split(/\s+as\s+/)
+                    .pop();
                 if (name) exportCache.set(name, file);
             }
         }
@@ -230,10 +238,8 @@ function extractConfig(text) {
             origins.set(value, `https://${value}`);
         }
 
-        const empty = value === undefined
-            || value === null
-            || value === ''
-            || (Array.isArray(value) && value.length === 0);
+        const empty =
+            value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 
         if (empty && !OPTIONAL_CONFIG.has(path)) missing.push(`config.${path}`);
     }
@@ -280,7 +286,8 @@ function describeError(e) {
 
 function classifyResponse(res) {
     const { status } = res;
-    if (res.headers.get('cf-mitigated') === 'challenge') return { state: 'restricted', detail: `HTTP ${status} (Cloudflare challenge)` };
+    if (res.headers.get('cf-mitigated') === 'challenge')
+        return { state: 'restricted', detail: `HTTP ${status} (Cloudflare challenge)` };
     if (status === 403 || status === 429) return { state: 'restricted', detail: `HTTP ${status}` };
     if (status >= 500) return { state: 'down', detail: `HTTP ${status}` };
     return { state: 'ok', detail: `HTTP ${status}` };
@@ -295,7 +302,9 @@ export async function probeOrigin(origin) {
             headers: { 'user-agent': PROBE_AGENT, accept: '*/*' },
             signal: AbortSignal.timeout(PROBE_TIMEOUT)
         });
-        try { await res.body?.cancel(); } catch {}
+        try {
+            await res.body?.cancel();
+        } catch {}
         return { ...classifyResponse(res), ms: Date.now() - started };
     } catch (e) {
         return { state: 'down', detail: describeError(e), ms: Date.now() - started };
@@ -335,9 +344,7 @@ function findCollisions(entries) {
             owners.get(cmd).add(entry.file);
         }
     }
-    return [...owners]
-        .filter(([, files]) => files.size > 1)
-        .map(([cmd, files]) => ({ cmd, files: [...files] }));
+    return [...owners].filter(([, files]) => files.size > 1).map(([cmd, files]) => ({ cmd, files: [...files] }));
 }
 
 export async function checkPlugins({ only = null, probe = true } = {}) {
@@ -363,7 +370,9 @@ export async function checkPlugins({ only = null, probe = true } = {}) {
         : entries;
 
     const origins = [...new Set(selected.flatMap(entry => entry.origins))];
-    const probes = probe ? await probeAll(origins) : new Map(origins.map(origin => [origin, { state: 'skipped', detail: 'tidak dicek' }]));
+    const probes = probe
+        ? await probeAll(origins)
+        : new Map(origins.map(origin => [origin, { state: 'skipped', detail: 'tidak dicek' }]));
 
     for (const entry of selected) entry.level = resolveLevel(entry, probes);
 
@@ -386,7 +395,7 @@ function describeEntry(entry, report) {
     return lines.join('\n');
 }
 
-export function formatReport(report, { full = false, bold = (text) => `*${text}*` } = {}) {
+export function formatReport(report, { full = false, bold = text => `*${text}*` } = {}) {
     const groups = { error: [], down: [], warn: [], ok: [] };
     for (const entry of report.files) groups[entry.level].push(entry);
 

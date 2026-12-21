@@ -7,7 +7,7 @@ const TEMPLATES_PATH = path.join(ASSET_DIR, 'templates.json');
 
 let cache = null;
 
-const toTimeline = (segments) => (duration, _grid) => {
+const toTimeline = segments => (duration, _grid) => {
     const list = Array.isArray(segments) ? segments : [];
     const max = Number(duration) || Infinity;
     return list
@@ -17,18 +17,22 @@ const toTimeline = (segments) => (duration, _grid) => {
             start: Math.max(0, Number(s.start)),
             end: Math.min(max, Number(s.end)),
             motion: s.motion || 'zoomIn',
+            axis: s.axis === 'y' ? 'y' : 'x',
+            swayPeriod: Number(s.swayPeriod) || 0,
+            swayAmp: Number(s.swayAmp) || 0,
             inFx: s.inFx || null,
             outFx: s.outFx || null,
             flash: !!s.flash,
             bw: !!s.bw,
-            soft: s.soft !== false
+            soft: s.soft !== false,
+            beat: !!s.beat
         }))
         .filter(s => s.end > s.start);
 };
 
-const hydrate = (raw) => {
+const hydrate = raw => {
     if (!raw || !raw.id) return null;
-    const segments = Array.isArray(raw.segments) ? raw.segments : (Array.isArray(raw.timeline) ? raw.timeline : []);
+    const segments = Array.isArray(raw.segments) ? raw.segments : Array.isArray(raw.timeline) ? raw.timeline : [];
     return {
         id: String(raw.id),
         name: String(raw.name || raw.id),
@@ -49,7 +53,7 @@ const readDisk = async () => {
     try {
         const text = await fs.readFile(TEMPLATES_PATH, 'utf8');
         const data = JSON.parse(text);
-        const list = Array.isArray(data) ? data : (Array.isArray(data?.templates) ? data.templates : []);
+        const list = Array.isArray(data) ? data : Array.isArray(data?.templates) ? data.templates : [];
         return list.map(hydrate).filter(Boolean);
     } catch (e) {
         if (e.code === 'ENOENT') return [];
@@ -57,7 +61,7 @@ const readDisk = async () => {
     }
 };
 
-const writeDisk = async (list) => {
+const writeDisk = async list => {
     const payload = list.map(t => ({
         id: t.id,
         name: t.name,
@@ -80,20 +84,22 @@ export const loadTemplates = async (force = false) => {
 
 export const getTemplates = () => cache || [];
 
-export const findTemplate = (input) => {
+export const findTemplate = input => {
     const list = getTemplates();
-    const key = String(input || '').trim().toLowerCase();
+    const key = String(input || '')
+        .trim()
+        .toLowerCase();
     if (!key) return null;
     if (/^\d+$/.test(key)) return list[Number(key) - 1] || null;
     return list.find(t => t.id === key || t.name.toLowerCase() === key) || null;
 };
 
-const syncExport = (list) => {
+const syncExport = list => {
     JJ_TEMPLATES.length = 0;
     for (const t of list) JJ_TEMPLATES.push(t);
 };
 
-export const saveTemplate = async (template) => {
+export const saveTemplate = async template => {
     const item = hydrate(template);
     if (!item) throw new Error('Invalid template.');
     const list = await loadTemplates(true);
@@ -106,16 +112,6 @@ export const saveTemplate = async (template) => {
     return item;
 };
 
-export const removeTemplate = async (id) => {
-    const list = await loadTemplates(true);
-    const next = list.filter(t => t.id !== id);
-    if (next.length === list.length) return false;
-    await writeDisk(next);
-    cache = next;
-    syncExport(next);
-    return true;
-};
-
 export const ensureTemplatesLoaded = async () => {
     const list = await loadTemplates();
     syncExport(list);
@@ -125,4 +121,6 @@ export const ensureTemplatesLoaded = async () => {
 // Back-compat mutable array (kept in sync with cache)
 export const JJ_TEMPLATES = [];
 
-loadTemplates().then(syncExport).catch(() => {});
+loadTemplates()
+    .then(syncExport)
+    .catch(() => {});

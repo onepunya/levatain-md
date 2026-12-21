@@ -6,9 +6,8 @@ const HEADERS = {
     accept: '*/*',
     origin: BASE,
     referer: `${BASE}/online-tools/free-ai-text-to-image-generation-with-flux-1-1/`,
-    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36'
 };
-// Urutan coba: tercepat dulu. Model non-gated diutamakan, schnell jadi cadangan terakhir.
 const MODELS = ['sana-sprint', 'flux2-klein', 'qwen-image-flash', 'z-image-turbo', 'schnell'];
 const MODEL_BUDGET_MS = 20000;
 
@@ -26,7 +25,12 @@ async function submit({ model, prompt, width, height }) {
     const fields = { model, prompt, width, height, guidance: 0, seed_type: 'random', seed_value: '' };
     for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
 
-    const res = await fetch(`${BASE}/flux-image/generate`, { method: 'POST', headers: HEADERS, body: form, signal: AbortSignal.timeout(15000) });
+    const res = await fetch(`${BASE}/flux-image/generate`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: form,
+        signal: AbortSignal.timeout(15000)
+    });
     const data = await readJson(res, 'GENERATE');
     if (!data.task_id) throw new Error(`NO_TASK_ID: ${JSON.stringify(data).slice(0, 120)}`);
     return data.task_id;
@@ -48,7 +52,10 @@ async function runModel(opts) {
 
     while (Date.now() - started < MODEL_BUDGET_MS) {
         await sleep(1000);
-        const res = await fetch(`${BASE}/flux-image/status/${taskId}`, { headers: HEADERS, signal: AbortSignal.timeout(10000) });
+        const res = await fetch(`${BASE}/flux-image/status/${taskId}`, {
+            headers: HEADERS,
+            signal: AbortSignal.timeout(10000)
+        });
         const result = await readJson(res, 'STATUS');
         if (result.status === 'done') {
             const buffer = await toBuffer(result.image);

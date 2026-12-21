@@ -15,26 +15,27 @@ const fluxRetry = async (fn, max = 2) => {
     }
 };
 
-const generateFlux = (prompt) => fluxRetry(async () => {
-    const { default: axios } = await import('axios');
-    const seed = Math.floor(Math.random() * 1000000);
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=768&model=flux&seed=${seed}&nologo=true`;
+const generateFlux = prompt =>
+    fluxRetry(async () => {
+        const { default: axios } = await import('axios');
+        const seed = Math.floor(Math.random() * 1000000);
+        const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=768&model=flux&seed=${seed}&nologo=true`;
 
-    const res = await axios.get(url, {
-        responseType: 'arraybuffer',
-        headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-        },
-        timeout: 45000,
+        const res = await axios.get(url, {
+            responseType: 'arraybuffer',
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36'
+            },
+            timeout: 45000
+        });
+
+        const buffer = Buffer.from(res.data);
+        if (buffer.length < 1000) throw new Error('NO_IMAGE_BUFFER: Hasil generate terlalu kecil / invalid');
+        return buffer;
     });
 
-    const buffer = Buffer.from(res.data);
-    if (buffer.length < 1000) throw new Error('NO_IMAGE_BUFFER: Hasil generate terlalu kecil / invalid');
-    return buffer;
-});
-
 export const mediaApi = {
-    imagine: async (prompt) => {
+    imagine: async prompt => {
         let txtz = prompt;
         try {
             const email = config.translateEmail ? `&de=${config.translateEmail}` : '';
@@ -63,17 +64,20 @@ export const mediaApi = {
     ytdl: async (url, format = 'mp4', onProgress) => await ytHandler.download(url, format, onProgress),
     ytplay: async (query, onProgress) => await ytHandler.play(query, onProgress),
 
-    tiktok: async (url) => {
+    tiktok: async url => {
         const { default: axios } = await import('axios');
         const TIKWM = 'https://www.tikwm.com';
-        const abs = (u) => (u && u.startsWith('/') ? `${TIKWM}${u}` : u);
+        const abs = u => (u && u.startsWith('/') ? `${TIKWM}${u}` : u);
 
         let res;
         for (let i = 0; i < 3; i++) {
             const { data } = await axios.get(`${TIKWM}/api/`, {
                 params: { url },
-                headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' },
-                timeout: 25000,
+                headers: {
+                    'User-Agent':
+                        'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+                },
+                timeout: 25000
             });
             res = data;
             if (data && data.code === 0 && data.data) break;
@@ -93,7 +97,7 @@ export const mediaApi = {
             format: 'mp4',
             media,
             cover: abs(d.cover),
-            size: d.size || 'unknown',
+            size: d.size || 'unknown'
         };
     },
 
@@ -117,7 +121,7 @@ export const mediaApi = {
             'image/jpg': 'image/jpeg',
             'image/png': 'image/png',
             'image/webp': 'image/webp',
-            'image/gif': 'image/gif',
+            'image/gif': 'image/gif'
         };
         const mime = mimeMap[mimetype] || 'image/jpeg';
         const ext = mime.split('/')[1] === 'jpeg' ? 'jpg' : mime.split('/')[1];
@@ -128,20 +132,20 @@ export const mediaApi = {
             {
                 encodedImage: dataURL,
                 title: `image.${ext}`,
-                mimeType: mime,
+                mimeType: mime
             },
             {
                 headers: {
                     'Content-Type': 'application/json',
-                    'Origin': 'https://background-remover.com',
-                    'Referer': 'https://background-remover.com/upload',
-                    'Accept': '*/*',
+                    Origin: 'https://background-remover.com',
+                    Referer: 'https://background-remover.com/upload',
+                    Accept: '*/*',
                     'User-Agent':
-                        'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
+                        'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36'
                 },
                 timeout: 60000,
                 maxContentLength: 50 * 1024 * 1024,
-                maxBodyLength: 50 * 1024 * 1024,
+                maxBodyLength: 50 * 1024 * 1024
             }
         );
 
@@ -159,6 +163,5 @@ export const mediaApi = {
         return pngBuffer;
     },
 
-    tourl: async (buffer, mimetype = 'application/octet-stream') => uploadToUrl(buffer, mimetype),
-
+    tourl: async (buffer, mimetype = 'application/octet-stream') => uploadToUrl(buffer, mimetype)
 };

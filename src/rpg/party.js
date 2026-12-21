@@ -28,7 +28,7 @@ export function createParty(db, leaderId, leaderChar) {
         leader: leaderId,
         members: [leaderId],
         invites: {},
-        createdAt: Date.now(),
+        createdAt: Date.now()
     };
     leaderChar.partyId = id;
     return { ok: true, party: db.parties[id] };
@@ -68,7 +68,7 @@ export function leaveParty(db, userId, char) {
     const party = getParty(db, char);
     if (!party) return { ok: false, reason: 'NO_PARTY' };
 
-    party.members = party.members.filter((id) => id !== userId);
+    party.members = party.members.filter(id => id !== userId);
     delete party.invites[userId];
     char.partyId = null;
 
@@ -105,7 +105,9 @@ export function buildPartyText(db, party, lang = 'id') {
     });
 
     return [
-        lang === 'en' ? `👥 *Party* (${party.members.length}/${MAX_PARTY})` : `👥 *Party* (${party.members.length}/${MAX_PARTY})`,
+        lang === 'en'
+            ? `👥 *Party* (${party.members.length}/${MAX_PARTY})`
+            : `👥 *Party* (${party.members.length}/${MAX_PARTY})`,
         lang === 'en' ? `Leader: *${leaderName}*` : `Leader: *${leaderName}*`,
         ``,
         lang === 'en' ? `*Members*` : `*Anggota*`,
@@ -113,6 +115,6 @@ export function buildPartyText(db, party, lang = 'id') {
         ``,
         lang === 'en'
             ? `Bonus EXP: +${Math.round(partyExpBonus(party.members.length) * 100)}%`
-            : `Bonus EXP: +${Math.round(partyExpBonus(party.members.length) * 100)}%`,
+            : `Bonus EXP: +${Math.round(partyExpBonus(party.members.length) * 100)}%`
     ].join('\n');
 }

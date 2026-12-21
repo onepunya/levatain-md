@@ -26,7 +26,7 @@ export function collectPlayers(db) {
             level: char.level || 1,
             aether: char.aether || 0,
             power: calcPower(char),
-            lang: char.lang || 'id',
+            lang: char.lang || 'id'
         });
     }
     return list;
@@ -62,45 +62,31 @@ export function buildLeaderboardText(db, type, lang = 'id') {
     }
 
     if (type === 'aether') {
-        return section(
-            lang === 'en' ? '💰 Top Aether' : '💰 Top Aether',
-            'aether',
-            (p) => formatAether(p.aether),
-        );
+        return section(lang === 'en' ? '💰 Top Aether' : '💰 Top Aether', 'aether', p => formatAether(p.aether));
     }
     if (type === 'level') {
-        return section(
-            lang === 'en' ? '📊 Top Level' : '📊 Top Level',
-            'level',
-            (p) => `Lv ${p.level}`,
-        );
+        return section(lang === 'en' ? '📊 Top Level' : '📊 Top Level', 'level', p => `Lv ${p.level}`);
     }
     if (type === 'power') {
-        return section(
-            lang === 'en' ? '⚡ Top Power' : '⚡ Top Power',
-            'power',
-            (p) => `${p.power} PWR`,
-        );
+        return section(lang === 'en' ? '⚡ Top Power' : '⚡ Top Power', 'power', p => `${p.power} PWR`);
     }
 
     return [
         lang === 'en' ? '🏆 *Leaderboard*' : '🏆 *Papan Peringkat*',
         `━━━━━━━━━━━━━━━━`,
-        section(lang === 'en' ? '💰 Aether' : '💰 Aether', 'aether', (p) => formatAether(p.aether)),
+        section(lang === 'en' ? '💰 Aether' : '💰 Aether', 'aether', p => formatAether(p.aether)),
         ``,
-        section(lang === 'en' ? '📊 Level' : '📊 Level', 'level', (p) => `Lv ${p.level}`),
+        section(lang === 'en' ? '📊 Level' : '📊 Level', 'level', p => `Lv ${p.level}`),
         ``,
-        section(lang === 'en' ? '⚡ Power' : '⚡ Power', 'power', (p) => `${p.power} PWR`),
+        section(lang === 'en' ? '⚡ Power' : '⚡ Power', 'power', p => `${p.power} PWR`),
         `━━━━━━━━━━━━━━━━`,
-        lang === 'en'
-            ? `*.lb aether* · *.lb level* · *.lb power*`
-            : `*.lb aether* · *.lb level* · *.lb power*`,
+        lang === 'en' ? `*.lb aether* · *.lb level* · *.lb power*` : `*.lb aether* · *.lb level* · *.lb power*`
     ].join('\n');
 }
 
 export function findPlayerRank(db, primaryId) {
     const players = collectPlayers(db);
-    const me = players.find((p) => p.id === primaryId);
+    const me = players.find(p => p.id === primaryId);
     if (!me) return null;
 
     const byLevel = rankBy(players, 'level', players.length);
@@ -109,9 +95,9 @@ export function findPlayerRank(db, primaryId) {
 
     return {
         me,
-        level: byLevel.findIndex((p) => p.id === primaryId) + 1,
-        aether: byAether.findIndex((p) => p.id === primaryId) + 1,
-        power: byPower.findIndex((p) => p.id === primaryId) + 1,
-        total: players.length,
+        level: byLevel.findIndex(p => p.id === primaryId) + 1,
+        aether: byAether.findIndex(p => p.id === primaryId) + 1,
+        power: byPower.findIndex(p => p.id === primaryId) + 1,
+        total: players.length
     };
 }

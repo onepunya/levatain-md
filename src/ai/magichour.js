@@ -1,9 +1,6 @@
 import { getExtFromMime, sleep } from '../util/index.js';
 import { config } from '../config.js';
 
-// Shared Magic Hour AI image editor. Used by the `editimage` plugin and by the
-// `lev_photo` agent tool, so both go through the same keys and the same flow.
-
 const apiKeys = config.magicHour.keys;
 let keyIndex = 0;
 
@@ -15,8 +12,8 @@ async function uploadToMagicHour(currentKey, buffer, mimetype) {
     const urlRes = await fetch('https://api.magichour.ai/v1/files/upload-urls', {
         method: 'POST',
         headers: {
-            'accept': 'application/json',
-            'authorization': `Bearer ${currentKey}`,
+            accept: 'application/json',
+            authorization: `Bearer ${currentKey}`,
             'content-type': 'application/json'
         },
         body: JSON.stringify({ items: [{ type: 'image', extension: ext }] })
@@ -59,8 +56,8 @@ export async function editImageWithPrompt({ buffer, mimetype, prompt, onStarted 
     const initResponse = await fetch('https://api.magichour.ai/v1/ai-image-editor', {
         method: 'POST',
         headers: {
-            'accept': 'application/json',
-            'authorization': `Bearer ${currentKey}`,
+            accept: 'application/json',
+            authorization: `Bearer ${currentKey}`,
             'content-type': 'application/json'
         },
         body: JSON.stringify({
@@ -91,8 +88,8 @@ export async function editImageWithPrompt({ buffer, mimetype, prompt, onStarted 
         const checkResponse = await fetch(`https://api.magichour.ai/v1/image-projects/${projectId}`, {
             method: 'GET',
             headers: {
-                'accept': 'application/json',
-                'authorization': `Bearer ${currentKey}`
+                accept: 'application/json',
+                authorization: `Bearer ${currentKey}`
             }
         });
 

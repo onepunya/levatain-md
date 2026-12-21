@@ -31,7 +31,11 @@ function binDir() {
 }
 
 function isFile(p) {
-    try { return fs.statSync(p).isFile(); } catch { return false; }
+    try {
+        return fs.statSync(p).isFile();
+    } catch {
+        return false;
+    }
 }
 
 function findBinary() {
@@ -43,11 +47,13 @@ function findBinary() {
     const candidates = [
         path.join(binDir(), 'cloudflared'),
         path.join(process.cwd(), 'cloudflared'),
-        '/home/container/cloudflared',
+        '/home/container/cloudflared'
     ];
     for (const p of candidates) {
         if (isFile(p)) {
-            try { fs.chmodSync(p, 0o755); } catch {}
+            try {
+                fs.chmodSync(p, 0o755);
+            } catch {}
             return p;
         }
     }
@@ -57,35 +63,39 @@ function findBinary() {
 function downloadFile(url, dest, redirects = 0) {
     return new Promise((resolve, reject) => {
         if (redirects > 8) return reject(new Error('too many redirects'));
-        const req = https.get(url, {
-            headers: { 'User-Agent': 'levatain-md-tunnel' },
-            timeout: 120_000,
-        }, (res) => {
-            if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-                res.resume();
-                const next = new URL(res.headers.location, url).href;
-                return downloadFile(next, dest, redirects + 1).then(resolve, reject);
-            }
-            if (res.statusCode !== 200) {
-                res.resume();
-                return reject(new Error(`download HTTP ${res.statusCode}`));
-            }
-            const tmp = dest + '.part';
-            const out = fs.createWriteStream(tmp);
-            res.pipe(out);
-            out.on('error', reject);
-            out.on('finish', () => {
-                out.close(() => {
-                    try {
-                        fs.renameSync(tmp, dest);
-                        fs.chmodSync(dest, 0o755);
-                        resolve(dest);
-                    } catch (e) {
-                        reject(e);
-                    }
+        const req = https.get(
+            url,
+            {
+                headers: { 'User-Agent': 'levatain-md-tunnel' },
+                timeout: 120_000
+            },
+            res => {
+                if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+                    res.resume();
+                    const next = new URL(res.headers.location, url).href;
+                    return downloadFile(next, dest, redirects + 1).then(resolve, reject);
+                }
+                if (res.statusCode !== 200) {
+                    res.resume();
+                    return reject(new Error(`download HTTP ${res.statusCode}`));
+                }
+                const tmp = dest + '.part';
+                const out = fs.createWriteStream(tmp);
+                res.pipe(out);
+                out.on('error', reject);
+                out.on('finish', () => {
+                    out.close(() => {
+                        try {
+                            fs.renameSync(tmp, dest);
+                            fs.chmodSync(dest, 0o755);
+                            resolve(dest);
+                        } catch (e) {
+                            reject(e);
+                        }
+                    });
                 });
-            });
-        });
+            }
+        );
         req.on('error', reject);
         req.on('timeout', () => {
             req.destroy();
@@ -126,7 +136,12 @@ function ingest(chunk) {
         logger.success(`Tunnel public: ${tunnelUrl}`);
     }
     if (/failed to request quick Tunnel|Unable to reach|connection refused|context canceled/i.test(text)) {
-        lastError = text.split('\n').map(s => s.trim()).filter(Boolean).pop() || 'tunnel error';
+        lastError =
+            text
+                .split('\n')
+                .map(s => s.trim())
+                .filter(Boolean)
+                .pop() || 'tunnel error';
     }
 }
 
@@ -146,7 +161,7 @@ export function getTunnelStatus() {
         running: !!(child && !child.killed),
         error: lastError,
         pid: child?.pid || null,
-        installing,
+        installing
     };
 }
 
@@ -158,7 +173,9 @@ export async function startCloudflaredTunnel(port, { force = false } = {}) {
     stopping = false;
     const enabled = config.tunnel.enabled;
     if (!enabled) {
-        logger.info('Cloudflare tunnel disabled. Set CLOUDFLARE_TUNNEL=true and DASHBOARD_PASSWORD to enable protected remote access.');
+        logger.info(
+            'Cloudflare tunnel disabled. Set CLOUDFLARE_TUNNEL=true and DASHBOARD_PASSWORD to enable protected remote access.'
+        );
         return;
     }
 
@@ -168,7 +185,9 @@ export async function startCloudflaredTunnel(port, { force = false } = {}) {
     if (child && !child.killed && !force) return;
 
     if (child && !child.killed) {
-        try { child.kill('SIGTERM'); } catch {}
+        try {
+            child.kill('SIGTERM');
+        } catch {}
         child = null;
     }
 
@@ -192,13 +211,20 @@ export async function startCloudflaredTunnel(port, { force = false } = {}) {
     }
 
     try {
-        child = spawn(bin, [
-            'tunnel',
-            '--url', `http://127.0.0.1:${targetPort}`,
-            '--no-autoupdate',
-            '--protocol', 'http2',
-            '--edge-ip-version', '4',
-        ], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+        child = spawn(
+            bin,
+            [
+                'tunnel',
+                '--url',
+                `http://127.0.0.1:${targetPort}`,
+                '--no-autoupdate',
+                '--protocol',
+                'http2',
+                '--edge-ip-version',
+                '4'
+            ],
+            { stdio: ['ignore', 'pipe', 'pipe'], env: process.env }
+        );
     } catch (e) {
         starting = false;
         lastError = e.message;
@@ -212,7 +238,7 @@ export async function startCloudflaredTunnel(port, { force = false } = {}) {
 
     child.stdout.on('data', ingest);
     child.stderr.on('data', ingest);
-    child.on('error', (e) => {
+    child.on('error', e => {
         lastError = e.message;
         logger.warn(`Tunnel process error: ${e.message}`);
     });
@@ -232,7 +258,9 @@ export function stopCloudflaredTunnel() {
         restartTimer = null;
     }
     if (child && !child.killed) {
-        try { child.kill('SIGTERM'); } catch {}
+        try {
+            child.kill('SIGTERM');
+        } catch {}
     }
     child = null;
 }

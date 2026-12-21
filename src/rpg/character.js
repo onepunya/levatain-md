@@ -22,7 +22,7 @@ export function createCharacter(user, { classId, lang, name }) {
     const char = createCharacterSchema({
         classId,
         lang: lang === 'en' ? 'en' : 'id',
-        name: safeCharName({ name }, user, 'Adventurer'),
+        name: safeCharName({ name }, user, 'Adventurer')
     });
     user.rpg = char;
     return char;
@@ -81,7 +81,7 @@ export function buildProfile(char, displayName) {
         `*Equipment*`,
         buildEquipmentText(char, lang),
         `━━━━━━━━━━━━━━━━`,
-        `🌐 Lang: ${lang === 'en' ? 'English' : 'Indonesia'}  ·  *.setlang en/id*`,
+        `🌐 Lang: ${lang === 'en' ? 'English' : 'Indonesia'}  ·  *.setlang en/id*`
     ];
 
     return lines.join('\n');

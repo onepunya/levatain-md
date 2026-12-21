@@ -1,6 +1,23 @@
-import { TAG_META, collectGrouped, buildAllMenuText, buildHomeCaption, buildCategoryText, buildListSections, resolveMenuArg, labelize, backHint } from '../../src/menu/menuCatalog.js';
+import {
+    TAG_META,
+    collectGrouped,
+    buildAllMenuText,
+    buildHomeCaption,
+    buildCategoryText,
+    buildListSections,
+    resolveMenuArg,
+    labelize,
+    backHint
+} from '../../src/menu/menuCatalog.js';
 import { getArgs } from '../../src/util/index.js';
-import { detectDevice, deviceLabel, supportsInteractive, sendCategoryMenu, sendThumbFromUrl, msg } from '../../src/wa/index.js';
+import {
+    detectDevice,
+    deviceLabel,
+    supportsInteractive,
+    sendCategoryMenu,
+    sendThumbFromUrl,
+    msg
+} from '../../src/wa/index.js';
 import { plugin } from '../../src/core/plugin.js';
 
 export default plugin('menu', 'allmenu')
@@ -8,16 +25,7 @@ export default plugin('menu', 'allmenu')
     .desc('Category menu (Android list / iPhone text) and allmenu')
     .showAllAliases()
     .signal('User asks for command list, menu, help, or allmenu', ['menu', 'allmenu', 'command apa aja', 'help'])
-    .run(async (sock, {
-        raw,
-        from,
-        pushname,
-        isOwner,
-        command,
-        body,
-        device: deviceHint,
-        reply
-    }) => {
+    .run(async (sock, { raw, from, pushname, isOwner, command, body, device: deviceHint, reply }) => {
         const device = deviceHint || detectDevice(raw);
         const arg = command === 'allmenu' ? 'all' : getArgs(body);
         const target = resolveMenuArg(arg, isOwner);
@@ -51,6 +59,6 @@ export default plugin('menu', 'allmenu')
             quoted: raw,
             sections: buildListSections(isOwner),
             device,
-            thumbUrl: global.thumb,
+            thumbUrl: global.thumb
         });
     });

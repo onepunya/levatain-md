@@ -1,5 +1,6 @@
-import { sendInlineWebUI, renderInfoCard, htmlEscape, findParticipant, getAbout } from '../../src/wa/index.js';
+import { findParticipant, getAbout } from '../../src/wa/index.js';
 import { resolveTarget } from '../../src/core/identity.js';
+import { sendCard } from '../../src/wa/card.js';
 import { plugin } from '../../src/core/plugin.js';
 
 export default plugin('infouser', 'whois', 'userinfo')
@@ -15,7 +16,9 @@ export default plugin('infouser', 'whois', 'userinfo')
         isGroup,
         primaryId,
         gdb,
-        pushname
+        pushname,
+        raw,
+        reply
     }) => {
         const targetId = resolveTarget({ message, mentionedJid })?.id ?? primaryId;
         const p = isGroup ? findParticipant(participants, targetId) : null;
@@ -25,32 +28,40 @@ export default plugin('infouser', 'whois', 'userinfo')
 
         const about = (await getAbout(sock, lookupId)) || '-';
 
-        const roleLabel = p?.admin === 'superadmin' ? '👑 Super Admin'
-            : p?.admin === 'admin' ? '🛡️ Admin'
-            : isGroup ? '👤 Member' : '-';
+        const roleLabel =
+            p?.admin === 'superadmin'
+                ? '👑 Super Admin'
+                : p?.admin === 'admin'
+                  ? '🛡️ Admin'
+                  : isGroup
+                    ? '👤 Member'
+                    : '-';
 
         const jidDisplay = p?.phoneNumber || (targetId.includes('@s.whatsapp.net') ? targetId : '-');
         const lidDisplay = p?.lid || (targetId.includes('@lid') ? targetId : userDb.lid || '-');
         const name = userDb.name || pushname || 'User';
 
         const rows = [
-            ['JID', htmlEscape(jidDisplay)],
-            ['LID', htmlEscape(lidDisplay)],
-            ...(isGroup ? [['Role', htmlEscape(roleLabel)]] : []),
-            ['Status/Bio', htmlEscape(about)],
+            ['JID', jidDisplay],
+            ['LID', lidDisplay],
+            ...(isGroup ? [['Role', roleLabel]] : []),
+            ['Status/Bio', about],
             ['Bot Chats', String(userDb.hit || 0)],
             ['Warn', String(userDb.warns || 0)],
-            ['Banned', userDb.banned
-                ? `<span class="bad">🚫 Ya (${htmlEscape(userDb.bannedReason || '-')})</span>`
-                : '<span class="ok">✅ No</span>'],
-            ['Last Chat', htmlEscape(userDb.lastChat ? new Date(userDb.lastChat).toLocaleString('en-US') : '-')],
+            [
+                'Banned',
+                userDb.banned ? `🚫 Yes (${userDb.bannedReason || '-'})` : '✅ No',
+                userDb.banned ? 'bad' : 'ok'
+            ],
+            ['Last Chat', userDb.lastChat ? new Date(userDb.lastChat).toLocaleString('en-US') : '-']
         ];
 
-        const html = renderInfoCard({
+        await sendCard(sock, from, {
+            raw,
+            reply,
             title: `👤 ${name}`,
             subtitle: 'User Info',
             rows,
+            windowTitle: 'User Info'
         });
-
-        await sendInlineWebUI(sock, from, html, 'User Info');
     });

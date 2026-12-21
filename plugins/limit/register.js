@@ -6,14 +6,11 @@ export default plugin('register', 'daftar')
     .in('limit')
     .desc(`Register account for ${PLANS.registered.max}% limit`)
     .prefixOnly()
-    .signal('User wants to register account for limit bonus', ['.register username 18 West Java', '.daftar levatain 20 Jakarta'])
-    .run(async (sock, {
-        primaryId,
-        gdb,
-        pushname,
-        body,
-        reply
-    }) => {
+    .signal('User wants to register account for limit bonus', [
+        '.register username 18 West Java',
+        '.daftar levatain 20 Jakarta'
+    ])
+    .run(async (sock, { primaryId, gdb, pushname, body, reply }) => {
         const user = gdb.users[primaryId];
         if (!user) return;
 
@@ -22,18 +19,23 @@ export default plugin('register', 'daftar')
             const extra = [
                 user.username ? `👤 Username: *${user.username}*` : null,
                 user.age ? `🎂 Age: *${user.age}*` : null,
-                user.province ? `📍 Province: *${user.province}*` : null,
-            ].filter(Boolean).join('\n');
-            return reply([
+                user.province ? `📍 Province: *${user.province}*` : null
+            ]
+                .filter(Boolean)
+                .join('\n');
+            return reply(
+                [
                     `✅ You are already registered!`,
                     extra ? `\n${extra}\n` : '',
-                    buildLimitCard(info, user.username || user.name || pushname),
-                ].join('\n'));
+                    buildLimitCard(info, user.username || user.name || pushname)
+                ].join('\n')
+            );
         }
 
         const parts = (body || '').trim().split(/\s+/).slice(1);
         if (parts.length < 3) {
-            return reply([
+            return reply(
+                [
                     `📝 *Registration format*`,
                     ``,
                     `*.register <username> <age> <province>*`,
@@ -47,8 +49,9 @@ export default plugin('register', 'daftar')
                     `• Age must be a valid number (1–120)`,
                     `• Province of origin is required`,
                     ``,
-                    `After registering your limit becomes *${PLANS.registered.max}%*.`,
-                ].join('\n'));
+                    `After registering your limit becomes *${PLANS.registered.max}%*.`
+                ].join('\n')
+            );
         }
 
         const username = parts[0].trim();
@@ -84,11 +87,14 @@ export default plugin('register', 'daftar')
 
         if (!ok) {
             const info = getLimitInfo(user);
-            return reply(`✅ You are already registered!\n\n${buildLimitCard(info, user.username || user.name || pushname)}`);
+            return reply(
+                `✅ You are already registered!\n\n${buildLimitCard(info, user.username || user.name || pushname)}`
+            );
         }
 
         const info = getLimitInfo(user);
-        await reply([
+        await reply(
+            [
                 `🎉 *Registration successful!*`,
                 ``,
                 `👤 Username: *${username}*`,
@@ -100,6 +106,7 @@ export default plugin('register', 'daftar')
                 ``,
                 buildLimitCard(info, username),
                 ``,
-                `Type *.plan* to see upgrade packages.`,
-            ].join('\n'));
+                `Type *.plan* to see upgrade packages.`
+            ].join('\n')
+        );
     });

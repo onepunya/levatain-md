@@ -12,7 +12,7 @@ function getHeaders() {
         Authorization: `Bearer ${config.github.token}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'Levatain-MD',
+        'User-Agent': 'Levatain-MD'
     };
 }
 
@@ -26,7 +26,7 @@ export async function fetchRemoteDb() {
 
     try {
         const res = await fetch(getContentsUrl(), {
-            headers: getHeaders(),
+            headers: getHeaders()
         });
 
         if (res.status === 404) {
@@ -71,16 +71,16 @@ export async function pushRemoteDb(db, knownSha = null) {
         const body = {
             message: `chore(db): sync database ${new Date().toISOString()}`,
             content,
-            ...(sha ? { sha } : {}),
+            ...(sha ? { sha } : {})
         };
 
         const res = await fetch(getContentsUrl(), {
             method: 'PUT',
             headers: {
                 ...getHeaders(),
-                'Content-Type': 'application/json',
+                'Content-Type': 'application/json'
             },
-            body: JSON.stringify(body),
+            body: JSON.stringify(body)
         });
 
         if (!res.ok) {

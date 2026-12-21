@@ -47,7 +47,7 @@ export function coinFlip(char, amount, pick) {
         payout,
         result: resultHeads ? 'heads' : 'tails',
         pick: playerHeads ? 'heads' : 'tails',
-        wallet: char.aether,
+        wallet: char.aether
     };
 }
 

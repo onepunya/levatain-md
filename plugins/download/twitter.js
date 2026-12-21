@@ -12,7 +12,7 @@ export default plugin('twitter', 'twi', 'x')
     .ai({
         trigger: 'User asks to download photo or video from Twitter/X with a URL',
         examples: ['tw https://x.com/user/status/xxx', 'download twitter ini'],
-        args: { url: 'Twitter/X URL' },
+        args: { url: 'Twitter/X URL' }
     })
     .run(async (sock, { body, reply, typing }) => {
         const url = getArgs(body);
@@ -28,14 +28,14 @@ export default plugin('twitter', 'twi', 'x')
                 const buffer = await fetchTwitterMedia(result.links[0]);
                 await reply({
                     video: buffer,
-                    caption: `🐦 *${result.title}*`,
+                    caption: `🐦 *${result.title}*`
                 });
             } else {
                 for (let i = 0; i < result.links.length; i++) {
                     const buffer = await fetchTwitterMedia(result.links[i]);
                     await reply({
                         image: buffer,
-                        caption: i === 0 ? `🐦 *${result.title}*` : '',
+                        caption: i === 0 ? `🐦 *${result.title}*` : ''
                     });
                 }
             }
@@ -45,7 +45,8 @@ export default plugin('twitter', 'twi', 'x')
         }
     });
 
-const USER_AGENT = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
+const USER_AGENT =
+    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
 
 async function twitterDownload(url) {
     const { data: html } = await axios.post(
@@ -53,10 +54,10 @@ async function twitterDownload(url) {
         new URLSearchParams({ page: url, ftype: 'all', ajax: '1' }),
         {
             headers: {
-                'accept': '*/*',
+                accept: '*/*',
                 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'origin': 'https://twmate.com',
-                'referer': 'https://twmate.com/en2/twitter-photo-downloader/',
+                origin: 'https://twmate.com',
+                referer: 'https://twmate.com/en2/twitter-photo-downloader/',
                 'user-agent': USER_AGENT,
                 'x-requested-with': 'XMLHttpRequest'
             },
@@ -91,8 +92,8 @@ async function fetchTwitterMedia(mediaUrl) {
     return fetchBufferLimited(mediaUrl, {
         headers: {
             'User-Agent': USER_AGENT,
-            'Referer': 'https://twmate.com/'
+            Referer: 'https://twmate.com/'
         },
-        timeout: 60000,
+        timeout: 60000
     });
 }

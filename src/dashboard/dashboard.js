@@ -81,8 +81,8 @@ export function getStatus() {
             pid: process.pid,
             cpuModel: os.cpus()?.[0]?.model || '-',
             cpuCores: os.cpus()?.length || 0,
-            loadavg: load.map(n => n.toFixed(2)),
-        },
+            loadavg: load.map(n => n.toFixed(2))
+        }
     };
 }
 
@@ -90,14 +90,16 @@ const MIME = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
-    '.svg': 'image/svg+xml',
+    '.svg': 'image/svg+xml'
 };
 
 function sendIndex(res) {
     fs.readFile(path.join(CLIENT_DIR, 'index.html'), 'utf8', (err, html) => {
         res.statusCode = err ? 404 : 200;
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.end(err ? 'Not found' : html.replaceAll('{{persona}}', String(config.bot.persona).replace(/[<>&\"']/g, '')));
+        res.end(
+            err ? 'Not found' : html.replaceAll('{{persona}}', String(config.bot.persona).replace(/[<>&\"']/g, ''))
+        );
     });
 }
 
@@ -113,7 +115,11 @@ function isAuthorized(req) {
     const match = header.match(/^Basic\s+([A-Za-z0-9+/=]+)$/i);
     if (!match) return false;
     let supplied;
-    try { supplied = Buffer.from(match[1], 'base64').toString('utf8'); } catch { return false; }
+    try {
+        supplied = Buffer.from(match[1], 'base64').toString('utf8');
+    } catch {
+        return false;
+    }
     const expected = Buffer.from(`${config.dashboard.username}:${password}`);
     const actual = Buffer.from(supplied);
     return actual.length === expected.length && timingSafeEqual(actual, expected);
@@ -129,7 +135,12 @@ function serveStatic(req, res, pathname) {
     const rel = pathname.slice('/dashboard-client/'.length);
     const full = path.resolve(CLIENT_DIR, rel);
     const relativePath = path.relative(CLIENT_DIR, full);
-    if (!relativePath || relativePath === '..' || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+    if (
+        !relativePath ||
+        relativePath === '..' ||
+        relativePath.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relativePath)
+    ) {
         res.statusCode = 403;
         res.end('Forbidden');
         return true;
@@ -159,14 +170,24 @@ export function startDashboard(port) {
 
         if (!isAuthorized(req)) {
             res.statusCode = config.dashboard.password ? 401 : 403;
-            if (config.dashboard.password) res.setHeader('WWW-Authenticate', 'Basic realm=\"Levatain Dashboard\", charset=\"UTF-8\"');
-            res.end(config.dashboard.password ? 'Authentication required' : 'Dashboard hanya tersedia dari localhost. Atur DASHBOARD_PASSWORD untuk akses jarak jauh.');
+            if (config.dashboard.password)
+                res.setHeader('WWW-Authenticate', 'Basic realm="Levatain Dashboard", charset="UTF-8"');
+            res.end(
+                config.dashboard.password
+                    ? 'Authentication required'
+                    : 'Dashboard hanya tersedia dari localhost. Atur DASHBOARD_PASSWORD untuk akses jarak jauh.'
+            );
             return;
         }
 
         let pathname;
-        try { pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname); }
-        catch { res.statusCode = 400; res.end('Bad request'); return; }
+        try {
+            pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
+        } catch {
+            res.statusCode = 400;
+            res.end('Bad request');
+            return;
+        }
 
         if (pathname === '/api/status') {
             res.statusCode = 200;
@@ -180,9 +201,12 @@ export function startDashboard(port) {
     });
 
     const host = config.dashboard.password && config.dashboard.public ? '0.0.0.0' : '127.0.0.1';
-    if (config.dashboard.public && !config.dashboard.password) logger.warn('DASHBOARD_PUBLIC diabaikan: DASHBOARD_PASSWORD belum diatur.');
+    if (config.dashboard.public && !config.dashboard.password)
+        logger.warn('DASHBOARD_PUBLIC diabaikan: DASHBOARD_PASSWORD belum diatur.');
     server.listen(port, host, () => {
-        logger.success(`Dashboard listen ${host}:${port}${config.dashboard.password ? ' (Basic Auth aktif)' : ' (localhost-only)'}`);
+        logger.success(
+            `Dashboard listen ${host}:${port}${config.dashboard.password ? ' (Basic Auth aktif)' : ' (localhost-only)'}`
+        );
         lookupPublicIp({ force: true }).catch(() => {});
     });
 

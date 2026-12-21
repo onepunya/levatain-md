@@ -9,19 +9,13 @@ export default plugin('tembak', 'lamar', 'terima', 'tolak')
     .showAllAliases()
     .groupOnly()
     .cooldown(10)
-    .signal('User wants to confess feelings or propose to someone in a group', ['tembak @user', 'lamar @user aku suka kamu', 'terima', 'tolak'])
-    .run(async (sock, {
-        from,
-        command,
-        message,
-        mentionedJid,
-        primaryId,
-        pushname,
-        botNumber,
-        gdb,
-        reply,
-        send
-    }) => {
+    .signal('User wants to confess feelings or propose to someone in a group', [
+        'tembak @user',
+        'lamar @user aku suka kamu',
+        'terima',
+        'tolak'
+    ])
+    .run(async (sock, { from, command, message, mentionedJid, primaryId, pushname, botNumber, gdb, reply, send }) => {
         const nameOf = (jid, fallbackName) => gdb?.users?.[jid]?.name || fallbackName || `+${jid.split('@')[0]}`;
 
         if (command === 'terima' || command === 'tolak') {
@@ -68,7 +62,9 @@ export default plugin('tembak', 'lamar', 'terima', 'tolak')
             if (!pending.has(key)) return;
             pending.delete(key);
             try {
-                await send(msg('tembak.timeout', { target: targetName, from: fromName }), { mentions: [target, primaryId] });
+                await send(msg('tembak.timeout', { target: targetName, from: fromName }), {
+                    mentions: [target, primaryId]
+                });
             } catch {}
         }, TIMEOUT_MS);
 
@@ -76,10 +72,10 @@ export default plugin('tembak', 'lamar', 'terima', 'tolak')
 
         await reply(
             `💘 *${fromName}* wants to confess to *${targetName}*!\n\n` +
-            `_${pick(PEMBUKA)}_\n\n` +
-            `*${targetName}*, reply within 5 minutes:\n` +
-            `• *.terima* — if you feel the same\n` +
-            `• *.tolak* — if you don't`,
+                `_${pick(PEMBUKA)}_\n\n` +
+                `*${targetName}*, reply within 5 minutes:\n` +
+                `• *.terima* — if you feel the same\n` +
+                `• *.tolak* — if you don't`,
             { mentions: [target, primaryId] }
         );
     });
@@ -91,18 +87,17 @@ const PEMBUKA = [
     'They say the greatest courage is not being unafraid of love, but speaking up even when you fear rejection.',
     'They say the greatest courage is speaking up even when you fear rejection.',
     'Love is like the wind — invisible, but you feel it. And now they want you to know.',
-    'An honest heart does not need fancy words, only the courage to speak. And here it is.',
+    'An honest heart does not need fancy words, only the courage to speak. And here it is.'
 ];
 
 const DITERIMA = [
     'Two honest hearts finally met on the same path. Congratulations on this new chapter. 💞',
     'Some say the biggest regret is not trying at all.',
-    'An honest heart does not need fancy words, only the courage to speak.',
+    'An honest heart does not need fancy words, only the courage to speak.'
 ];
 
 const DITOLAK = [
     'Two honest hearts finally met on the same path. Congratulations. 💞',
     'Love that grows from honesty always finds a way to last.',
-    'Sometimes all it takes is one brave moment and one yes.',
+    'Sometimes all it takes is one brave moment and one yes.'
 ];
-

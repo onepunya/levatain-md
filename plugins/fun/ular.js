@@ -1,4 +1,5 @@
 import { sendInlineWebUI, WEBUI_MAX_PAYLOAD_BYTES, msg } from '../../src/wa/index.js';
+import { isIos } from '../../src/wa/card.js';
 import { plugin } from '../../src/core/plugin.js';
 
 export default plugin('ular', 'snake')
@@ -6,8 +7,17 @@ export default plugin('ular', 'snake')
     .desc('Interactive solo snake game in WebUI')
     .prefixOnly()
     .signal('User wants to play snake', ['ular', 'snake'])
-    .run(async (sock, { from, pushname, reply }) => {
-        const name = String(pushname || 'Player').replace(/[<>'\\']/g, '').slice(0, 20);
+    .run(async (sock, {
+        from,
+        pushname,
+        reply,
+        raw
+    }) => {
+        if (isIos(raw)) return reply('📵 This feature is only available for Android users.');
+
+        const name = String(pushname || 'Player')
+            .replace(/[<>'\\']/g, '')
+            .slice(0, 20);
         await reply(msg('game.open_panel'));
         const html = build(name);
         if (Buffer.byteLength(html, 'utf-8') > WEBUI_MAX_PAYLOAD_BYTES) {
@@ -21,7 +31,8 @@ export default plugin('ular', 'snake')
     });
 
 function build(name) {
-    return `<!DOCTYPE html>
+    return (
+        `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -55,7 +66,9 @@ h1{font-size:17px;color:#3fb950;margin-bottom:4px}
 (function(){
 var S=12,T=260,snake,dir,nd,food,score,timer,dead,run;
 var board=document.getElementById('board'),sc=document.getElementById('sc'),ln=document.getElementById('ln'),msg=document.getElementById('msg'),dirEl=document.getElementById('dir');
-document.getElementById('nm').textContent='` + name + `';
+document.getElementById('nm').textContent='` +
+        name +
+        `';
 var ic={U:'⬆️',D:'⬇️',L:'⬅️',R:'➡️'};
 function k(x,y){return x+','+y}
 function rf(){var o={};for(var i=0;i<snake.length;i++)o[k(snake[i].x,snake[i].y)]=1;var f=[];for(var y=0;y<S;y++)for(var x=0;x<S;x++)if(!o[k(x,y)])f.push({x:x,y:y});return f.length?f[Math.floor(Math.random()*f.length)]:null}
@@ -72,5 +85,6 @@ document.getElementById('r').onclick=function(){setD('R')};
 document.getElementById('go').onclick=function(){reset()};
 reset();
 })();
-</script></body></html>`;
+</script></body></html>`
+    );
 }

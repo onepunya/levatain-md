@@ -10,14 +10,9 @@ export default plugin('tr', 'terjemah', 'translate')
     .cooldown(4)
     .signal('User asks to translate text into another language', [
         'terjemahkan ke inggris',
-        'translate this to japanese',
+        'translate this to japanese'
     ])
-    .run(async (sock, {
-        body,
-        message,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, message, reply, typing }) => {
         const args = (getArgs(body, 1) || '').trim();
         const first = args.split(/\s+/)[0] || '';
         const codeName = /^[a-z]{2}$/i.test(first) ? api.langName(first) : null;

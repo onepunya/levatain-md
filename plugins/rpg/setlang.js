@@ -23,15 +23,17 @@ export default plugin('setlang', 'rpgLang', 'bahasa')
         const lang = pickLang(parts[0]);
 
         if (!lang) {
-            return reply([
+            return reply(
+                [
                     `🌐 *RPG Language / Bahasa RPG*`,
                     ``,
                     `Current: *${char.lang === 'en' ? 'English' : 'Indonesia'}*`,
                     ``,
                     `Usage:`,
                     `*.setlang en*  — English`,
-                    `*.setlang id*  — Indonesia`,
-                ].join('\n'));
+                    `*.setlang id*  — Indonesia`
+                ].join('\n')
+            );
         }
 
         setLanguage(char, lang);

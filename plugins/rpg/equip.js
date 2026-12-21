@@ -1,10 +1,5 @@
 import { plugin } from '../../src/core/plugin.js';
-import {
-    getCharacter,
-    persist,
-    t,
-    equipItem,
-} from '../../src/rpg/index.js';
+import { getCharacter, persist, t, equipItem } from '../../src/rpg/index.js';
 
 export default plugin('equip', 'pakai', 'wear')
     .in('rpg')
@@ -40,7 +35,7 @@ export default plugin('equip', 'pakai', 'wear')
                 NOT_FOUND: t('item_not_found', lang),
                 NOT_EQUIPMENT: t('not_equipment', lang),
                 LEVEL: t('level_too_low', lang, result.req),
-                FULL: t('inv_full', lang),
+                FULL: t('inv_full', lang)
             };
             return reply(map[result.reason] || `❌ ${result.reason}`);
         }

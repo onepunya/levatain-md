@@ -6,11 +6,7 @@ import { plugin } from '../../src/core/plugin.js';
 import { config } from '../../src/config.js';
 
 function escapeXml(text) {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function wrapText(text, maxCharsPerLine) {
@@ -35,13 +31,13 @@ function buildTextBlock(text, width, fontSize, baseY, anchor) {
     const lines = wrapText(text.toUpperCase(), maxChars);
     const lineHeight = fontSize * 1.15;
 
-    return lines.map((line, i) => {
-        const y = anchor === 'top'
-            ? baseY + i * lineHeight
-            : baseY - (lines.length - 1 - i) * lineHeight;
+    return lines
+        .map((line, i) => {
+            const y = anchor === 'top' ? baseY + i * lineHeight : baseY - (lines.length - 1 - i) * lineHeight;
 
-        return `<text x="50%" y="${y}" font-family="Impact, Arial Black, sans-serif" font-size="${fontSize}" font-weight="900" fill="white" stroke="black" stroke-width="${fontSize * 0.06}" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">${escapeXml(line)}</text>`;
-    }).join('');
+            return `<text x="50%" y="${y}" font-family="Impact, Arial Black, sans-serif" font-size="${fontSize}" font-weight="900" fill="white" stroke="black" stroke-width="${fontSize * 0.06}" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">${escapeXml(line)}</text>`;
+        })
+        .join('');
 }
 
 export default plugin('smeme')
@@ -51,24 +47,18 @@ export default plugin('smeme')
     .signal('User asks to make a meme sticker with custom top/bottom text on an image or sticker', [
         'smeme welcome | guys',
         'smeme guys',
-        'smeme | guys',
+        'smeme | guys'
     ])
-    .run(async (sock, {
-        body,
-        message,
-        raw,
-        pushname,
-        typing,
-        reply,
-        send
-    }) => {
+    .run(async (sock, { body, message, raw, pushname, typing, reply, send }) => {
         const args = getArgs(body);
         if (!args) {
-            return reply(`❌ Provide the meme text.\n\n` +
+            return reply(
+                `❌ Provide the meme text.\n\n` +
                     `Format:\n` +
                     `*.smeme atas | bawah*\n` +
                     `*.smeme bawah saja*\n` +
-                    `*.smeme | bawah saja*`);
+                    `*.smeme | bawah saja*`
+            );
         }
 
         const parts = args.split('|');
@@ -96,7 +86,9 @@ export default plugin('smeme')
             if (top) svgParts += buildTextBlock(top, width, fontSize, fontSize * 1.1, 'top');
             if (bottom) svgParts += buildTextBlock(bottom, width, fontSize, height - fontSize * 0.4, 'bottom');
 
-            const overlay = Buffer.from(`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">${svgParts}</svg>`);
+            const overlay = Buffer.from(
+                `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">${svgParts}</svg>`
+            );
 
             const composed = await base
                 .composite([{ input: overlay, top: 0, left: 0 }])
@@ -107,7 +99,7 @@ export default plugin('smeme')
                 type: 'image',
                 pack: global.botName,
                 author: pushname || config.bot.stickerAuthor,
-                mode: 'orig',
+                mode: 'orig'
             });
             await send({ sticker: buffer });
         } catch (e) {

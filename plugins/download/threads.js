@@ -9,15 +9,9 @@ export default plugin('threads', 'thread')
     .ai({
         trigger: 'User asks to download media from Threads with a URL',
         examples: ['threads https://www.threads.net/@user/post/xxx', 'download threads ini'],
-        args: { url: 'Threads URL' },
+        args: { url: 'Threads URL' }
     })
-    .run(async (sock, {
-        body,
-        raw,
-        from,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, raw, from, reply, typing }) => {
         const url = getArgs(body);
         if (!url) return reply(msg('need.url.threads'));
 
@@ -28,19 +22,20 @@ export default plugin('threads', 'thread')
             const response = await fetch('https://www.threadsdl.app/api/threads', {
                 method: 'POST',
                 headers: {
-                    'authority': 'www.threadsdl.app',
-                    'accept': '*/*',
+                    authority: 'www.threadsdl.app',
+                    accept: '*/*',
                     'accept-language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
                     'content-type': 'application/json',
-                    'origin': 'https://www.threadsdl.app',
-                    'referer': 'https://www.threadsdl.app/id/',
+                    origin: 'https://www.threadsdl.app',
+                    referer: 'https://www.threadsdl.app/id/',
                     'sec-ch-ua': '"Chromium";v="137", "Not/A)Brand";v="24"',
                     'sec-ch-ua-mobile': '?1',
                     'sec-ch-ua-platform': '"Android"',
                     'sec-fetch-dest': 'empty',
                     'sec-fetch-mode': 'cors',
                     'sec-fetch-site': 'same-origin',
-                    'user-agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36'
+                    'user-agent':
+                        'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36'
                 },
                 body: JSON.stringify({ url: url })
             });
@@ -70,10 +65,15 @@ export default plugin('threads', 'thread')
 
                 if (!mediaUrl) continue;
 
-                await sendAnyMedia(sock, from, { url: mediaUrl, type: isVideo ? 'video' : 'image' }, {
-                    caption: captionText,
-                    quoted: raw,
-                });
+                await sendAnyMedia(
+                    sock,
+                    from,
+                    { url: mediaUrl, type: isVideo ? 'video' : 'image' },
+                    {
+                        caption: captionText,
+                        quoted: raw
+                    }
+                );
             }
         } catch (e) {
             await reply(msg('fail.generic', { msg: e.message }));

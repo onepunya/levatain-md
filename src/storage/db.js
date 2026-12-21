@@ -10,13 +10,13 @@ let _timer = null;
 let _remoteSha = null;
 let _remoteTimer = null;
 
-const userSchema = (m) => ({
+const userSchema = m => ({
     jid: '',
     lid: '',
     name: m?.pushname || 'User',
     hit: 0,
     banned: false,
-    bannedReason:'',
+    bannedReason: '',
     lastChat: Date.now(),
     warns: 0,
     registered: false,
@@ -26,25 +26,39 @@ const userSchema = (m) => ({
     plan: 'free',
     planExpiry: 0,
     limitUsed: 0,
-    lastLimitReset: 0,
+    lastLimitReset: 0
 });
 
 const groupSchema = () => ({
     welcome: false,
     antilink: false,
+    antilinkMode: 'kick',
+    antilinkWhitelist: [],
+    antispam: false,
+    antitagsw: false,
+    antitoxic: false,
+    antidelete: false,
+    anticall: false,
+    antiforward: false,
+    antimedia: false,
     mute: false,
     captcha: false,
+    captchaPending: {},
     autodl: false,
+    blacklist: [],
+    badwords: [],
     warns: {},
+    warnMeta: {},
     afk: {},
     leftText: '',
-    lastActivity: Date.now(),
+    lastActivity: Date.now()
 });
 
 const settingsSchema = () => ({
     maintenance: false,
     mode: 'public',
     stickerCmds: {},
+    knownGroups: []
 });
 
 export async function loadDb() {
@@ -157,4 +171,3 @@ export function ensureGroup(db, groupId) {
     if (!db.groups[groupId]) db.groups[groupId] = {};
     if (applyDefaults(db.groups[groupId], groupSchema())) _dirty = true;
 }
-

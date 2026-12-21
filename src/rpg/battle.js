@@ -142,7 +142,7 @@ export function resolveBattle(char, preferredId) {
         log,
         drops,
         playerHpLeft: Math.max(0, pHp),
-        playerHpMax: playerMaxHp(char),
+        playerHpMax: playerMaxHp(char)
     };
 }
 

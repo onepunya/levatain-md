@@ -1,24 +1,38 @@
-import { exec } from 'child_process';
 import { promisify, inspect } from 'util';
 import { logger } from '../util/index.js';
 import { routeSessionInput, getGroupMeta, detectDevice, msg, makeSendHelpers } from '../wa/index.js';
+import { exec } from 'child_process';
 import { loadDb, saveDb, ensureUser, ensureGroup } from '../storage/db.js';
 import { handleAI } from '../ai/index.js';
 import { plugins } from './loader.js';
-import { resolveIdentity, buildQuoted, mergeAlternateUser, resolvePermissions, getContextInfo, mentionsBot } from './identity.js';
-import { enforceAntilink, processAfk } from '../groups/groupGuards.js';
+import {
+    resolveIdentity,
+    buildQuoted,
+    mergeAlternateUser,
+    resolvePermissions,
+    getContextInfo,
+    mentionsBot
+} from './identity.js';
+import {
+    detectAutoDownload,
+    enforceAntilink,
+    enforceForward,
+    enforceMedia,
+    enforceSpam,
+    enforceTagAll,
+    enforceToxic,
+    processAfk
+} from '../groups/groupGuards.js';
 import { executeCommand } from './pipeline.js';
 import { isTarget, handleAttempt } from './praiseGate.js';
-
-export { participantsUpdate, getCaptchaPending } from '../groups/groupEvents.js';
+export { participantsUpdate } from '../groups/groupEvents.js';
 
 const execPromise = promisify(exec);
-
 const PREFIX_PATTERN = /^[°•π÷×¶∆£¢€¥®™+✓_=|~!?@#$%^&.©^<>:;\\/(){}\[\]\-,]/;
 const BAN_NOTICE_TTL = 10 * 60_000;
 const MAX_BAN_NOTICES = 5000;
 const banNoticeCooldown = new Map();
-const maskIdentity = (value) => {
+const maskIdentity = value => {
     const text = String(value || '');
     const at = text.indexOf('@');
     const local = at < 0 ? text : text.slice(0, at);
@@ -26,18 +40,28 @@ const maskIdentity = (value) => {
     const masked = local.replace(/\d(?=\d{4})/g, '•');
     return `${masked || '(hidden)'}${server}`;
 };
-const LANG_CHOICES = { lang_en: 'en', lang_id: 'id' };
+const LANG_CHOICES = {
+    lang_en: 'en',
+    lang_id: 'id'
+};
 
 function extractText(m, waMsg) {
-    return m.body
-        || waMsg?.documentMessage?.caption
-        || waMsg?.documentWithCaptionMessage?.message?.documentMessage?.caption
-        || '';
+    return (
+        m.body ||
+        waMsg?.documentMessage?.caption ||
+        waMsg?.documentWithCaptionMessage?.message?.documentMessage?.caption ||
+        ''
+    );
 }
 
 function parseCommand(body) {
     const prefix = PREFIX_PATTERN.exec(body)?.[0] ?? null;
-    if (prefix === null) return { prefix, isCmd: false, command: '' };
+    if (prefix === null)
+        return {
+            prefix,
+            isCmd: false,
+            command: ''
+        };
     return {
         prefix,
         isCmd: true,
@@ -46,11 +70,22 @@ function parseCommand(body) {
 }
 
 async function loadGroupState(sock, from, isGroup) {
-    if (!isGroup) return { groupMetadata: null, participants: [], adminEntries: [], admins: [] };
+    if (!isGroup)
+        return {
+            groupMetadata: null,
+            participants: [],
+            adminEntries: [],
+            admins: []
+        };
     const groupMetadata = await getGroupMeta(sock, from);
     const participants = groupMetadata?.participants || [];
     const adminEntries = participants.filter(v => v.admin !== null);
-    return { groupMetadata, participants, adminEntries, admins: adminEntries.map(v => v.id) };
+    return {
+        groupMetadata,
+        participants,
+        adminEntries,
+        admins: adminEntries.map(v => v.id)
+    };
 }
 
 async function passesGates(sock, { db, from, body, raw, primaryId, isCmd, isGroup, isOwner, isAdmin }) {
@@ -67,7 +102,9 @@ async function passesGates(sock, { db, from, body, raw, primaryId, isCmd, isGrou
                 }
             }
             banNoticeCooldown.set(primaryId, Date.now());
-            await sock.sendMessage(from, { text: msg('sys.banned') });
+            await sock.sendMessage(from, {
+                text: msg('sys.banned')
+            });
         }
         return false;
     }
@@ -75,7 +112,9 @@ async function passesGates(sock, { db, from, body, raw, primaryId, isCmd, isGrou
     if (isGroup && db.groups[from]?.mute && !isOwner && !isAdmin) return false;
 
     if (db.settings?.maintenance && !isOwner) {
-        await sock.sendMessage(from, { text: msg('sys.maintenance') });
+        await sock.sendMessage(from, {
+            text: msg('sys.maintenance')
+        });
         return false;
     }
 
@@ -90,9 +129,13 @@ async function runOwnerShell(sock, from, body, scope) {
     if (body.startsWith('$ ')) {
         try {
             const { stdout, stderr } = await execPromise(body.slice(2));
-            await sock.sendMessage(from, { text: stdout || stderr || 'Done.' });
+            await sock.sendMessage(from, {
+                text: stdout || stderr || 'Done.'
+            });
         } catch (err) {
-            await sock.sendMessage(from, { text: err.message });
+            await sock.sendMessage(from, {
+                text: err.message
+            });
         }
         return true;
     }
@@ -103,14 +146,19 @@ async function runOwnerShell(sock, from, body, scope) {
             const { sock: _s, ...vars } = scope;
             const names = Object.keys(vars);
             const fn = new (Object.getPrototypeOf(async () => {}).constructor)(
-                'sock', ...names,
+                'sock',
+                ...names,
                 code.includes('return') ? code : `return ${code}`
             );
             let result = await fn(sock, ...names.map(n => vars[n]));
             if (typeof result !== 'string') result = inspect(result);
-            await sock.sendMessage(from, { text: result });
+            await sock.sendMessage(from, {
+                text: result
+            });
         } catch (err) {
-            await sock.sendMessage(from, { text: String(err) });
+            await sock.sendMessage(from, {
+                text: String(err)
+            });
         }
         return true;
     }
@@ -125,7 +173,15 @@ async function handleLanguagePick(sock, { body, db, primaryId, from, raw }) {
         db.users[primaryId].lang = chosen;
         await saveDb();
     }
-    await sock.sendMessage(from, { text: msg(`lang.set_${chosen}`) }, { quoted: raw });
+    await sock.sendMessage(
+        from,
+        {
+            text: msg(`lang.set_${chosen}`)
+        },
+        {
+            quoted: raw
+        }
+    );
     return true;
 }
 
@@ -139,7 +195,14 @@ async function handleStickerCommand(sock, ctx) {
     if (!plugin) return false;
 
     await executeCommand(sock, {
-        plugin, command, label: `[stiker] ${command}`, m, baseCtx, db, primaryId, pushname
+        plugin,
+        command,
+        label: `[stiker] ${command}`,
+        m,
+        baseCtx,
+        db,
+        primaryId,
+        pushname
     });
     return true;
 }
@@ -149,7 +212,15 @@ export async function handler(sock, m) {
     const waMsg = raw.message;
     const body = extractText(m, waMsg);
 
-    if (!body && !waMsg?.imageMessage && !waMsg?.videoMessage && !waMsg?.stickerMessage && !waMsg?.documentMessage && !waMsg?.documentWithCaptionMessage) return;
+    if (
+        !body &&
+        !waMsg?.imageMessage &&
+        !waMsg?.videoMessage &&
+        !waMsg?.stickerMessage &&
+        !waMsg?.documentMessage &&
+        !waMsg?.documentWithCaptionMessage
+    )
+        return;
 
     const isGroup = from.endsWith('@g.us');
     const ctx = getContextInfo(waMsg);
@@ -177,11 +248,18 @@ export async function handler(sock, m) {
     if (lid) db.users[primaryId].lid = lid;
     if (isGroup) ensureGroup(db, from);
 
-    if (isGroup && (body || waMsg?.imageMessage || waMsg?.videoMessage || waMsg?.stickerMessage || waMsg?.audioMessage)) {
+    if (
+        isGroup &&
+        (body || waMsg?.imageMessage || waMsg?.videoMessage || waMsg?.stickerMessage || waMsg?.audioMessage)
+    ) {
         const grp = db.groups[from];
         if (grp) {
             if (!grp.activity || typeof grp.activity !== 'object') grp.activity = {};
-            const slot = grp.activity[primaryId] || { count: 0, lastAt: 0, firstAt: Date.now() };
+            const slot = grp.activity[primaryId] || {
+                count: 0,
+                lastAt: 0,
+                firstAt: Date.now()
+            };
             if (!slot.firstAt) slot.firstAt = Date.now();
             slot.count = (slot.count || 0) + 1;
             slot.lastAt = Date.now();
@@ -193,17 +271,62 @@ export async function handler(sock, m) {
     global.db = db;
 
     const { groupMetadata, participants, adminEntries, admins } = await loadGroupState(sock, from, isGroup);
-    const { isOwner, isAdmin, isBotAdmin } = resolvePermissions({ senderIds, botNumber, adminEntries, isGroup });
+    const { isOwner, isAdmin, isBotAdmin } = resolvePermissions({
+        senderIds,
+        botNumber,
+        adminEntries,
+        isGroup
+    });
 
-    logger.debug(`[owner-check] primaryId=${maskIdentity(primaryId)} lid=${maskIdentity(lid)} jid=${maskIdentity(jid)} senderIds=${JSON.stringify(senderIds.map(maskIdentity))} global.owner=${maskIdentity(global.owner)} global.ownerLid=${maskIdentity(global.ownerLid)} → isOwner=${isOwner}`);
+    logger.debug(
+        `[owner-check] primaryId=${maskIdentity(primaryId)} lid=${maskIdentity(lid)} jid=${maskIdentity(jid)} senderIds=${JSON.stringify(senderIds.map(maskIdentity))} global.owner=${maskIdentity(global.owner)} global.ownerLid=${maskIdentity(global.ownerLid)} → isOwner=${isOwner}`
+    );
 
-    if (!await passesGates(sock, { db, from, body, raw, primaryId, isCmd, isGroup, isOwner, isAdmin })) return;
-
-    if (isGroup && db.groups[from]?.antilink && isBotAdmin && !isOwner && !isAdmin) {
-        if (await enforceAntilink(sock, { from, raw, body, primaryId })) return;
-    }
+    if (
+        !(await passesGates(sock, {
+            db,
+            from,
+            body,
+            raw,
+            primaryId,
+            isCmd,
+            isGroup,
+            isOwner,
+            isAdmin
+        }))
+    )
+        return;
 
     if (isGroup && db.groups[from]) {
+        const grp = db.groups[from];
+        if (!isOwner && !isAdmin) {
+            const guardCtx = {
+                from,
+                raw,
+                body,
+                primaryId,
+                grp,
+                isBotAdmin,
+                mentionedJid,
+                waMsg,
+                ctx,
+                isMedia: Boolean(
+                    waMsg?.imageMessage ||
+                        waMsg?.videoMessage ||
+                        waMsg?.stickerMessage ||
+                        waMsg?.audioMessage ||
+                        waMsg?.documentMessage ||
+                        waMsg?.documentWithCaptionMessage
+                )
+            };
+            if (grp.antilink && (await enforceAntilink(sock, guardCtx))) return;
+            if (grp.antispam && (await enforceSpam(sock, guardCtx))) return;
+            if (grp.antitoxic && (await enforceToxic(sock, guardCtx))) return;
+            if (grp.antitagsw && (await enforceTagAll(sock, guardCtx))) return;
+            if (grp.antiforward && (await enforceForward(sock, guardCtx))) return;
+            if (grp.antimedia && (await enforceMedia(sock, guardCtx))) return;
+        }
+
         await processAfk(sock, {
             from,
             grp: db.groups[from],
@@ -215,42 +338,133 @@ export async function handler(sock, m) {
     }
 
     const baseCtx = {
-        body, raw, from,
+        body,
+        raw,
+        from,
         db: db.users[primaryId],
         gdb: db,
-        isOwner, isAdmin, isBotAdmin, isGroup, isMentioned,
-        participants, admins, groupMetadata,
-        senderIds, primaryId, botNumber, botNums,
-        mentionedJid, pushname, saveDb,
+        isOwner,
+        isAdmin,
+        isBotAdmin,
+        isGroup,
+        isMentioned,
+        participants,
+        admins,
+        groupMetadata,
+        senderIds,
+        primaryId,
+        botNumber,
+        botNums,
+        mentionedJid,
+        pushname,
+        saveDb,
         device: m.device || detectDevice(raw),
         ...makeSendHelpers(sock, from, raw)
     };
 
     if (!isOwner && body && isTarget(senderIds) && !(isCmd && plugins.has(command))) {
-        if (await handleAttempt(sock, { from, raw, primaryId, body })) return;
+        if (
+            await handleAttempt(sock, {
+                from,
+                raw,
+                primaryId,
+                body
+            })
+        )
+            return;
     }
 
-    if ((body || waMsg?.imageMessage || waMsg?.videoMessage) && await routeSessionInput(sock, primaryId, body, { ...baseCtx, message: m })) {
+    if (
+        (body || waMsg?.imageMessage || waMsg?.videoMessage) &&
+        (await routeSessionInput(sock, primaryId, body, {
+            ...baseCtx,
+            message: m
+        }))
+    ) {
         db.users[primaryId].hit = (db.users[primaryId].hit || 0) + 1;
         await saveDb();
         return;
     }
 
-    const pipeline = { waMsg, db, m, baseCtx, primaryId, pushname };
+    const pipeline = {
+        waMsg,
+        db,
+        m,
+        baseCtx,
+        primaryId,
+        pushname
+    };
 
     if (await handleStickerCommand(sock, pipeline)) return;
 
-    if (isOwner && await runOwnerShell(sock, from, body, {
-        sock, m, raw, from, body, db, isOwner, isAdmin, isGroup, primaryId, participants, groupMetadata, plugins
-    })) return;
+    if (
+        isOwner &&
+        (await runOwnerShell(sock, from, body, {
+            sock,
+            m,
+            raw,
+            from,
+            body,
+            db,
+            isOwner,
+            isAdmin,
+            isGroup,
+            primaryId,
+            participants,
+            groupMetadata,
+            plugins
+        }))
+    )
+        return;
 
-    if (await handleLanguagePick(sock, { body, db, primaryId, from, raw })) return;
+    if (
+        await handleLanguagePick(sock, {
+            body,
+            db,
+            primaryId,
+            from,
+            raw
+        })
+    )
+        return;
 
     if (isCmd && plugins.has(command)) {
-        return executeCommand(sock, { plugin: plugins.get(command), command, m, baseCtx, db, primaryId, pushname });
+        return executeCommand(sock, {
+            plugin: plugins.get(command),
+            command,
+            m,
+            baseCtx,
+            db,
+            primaryId,
+            pushname
+        });
     }
 
-    if (body) logger.chat(primaryId, body, { isGroup, groupName: groupMetadata?.subject });
+    if (!isCmd && isGroup && body && db.groups[from]?.autodl) {
+        const auto = detectAutoDownload(body);
+        const autoPlugin = auto && plugins.get(auto.command);
+        if (autoPlugin) {
+            return executeCommand(sock, {
+                plugin: autoPlugin,
+                command: auto.command,
+                label: `[autodl] ${auto.command}`,
+                m,
+                baseCtx: { ...baseCtx, body: `${auto.command} ${auto.url}` },
+                db,
+                primaryId,
+                pushname
+            });
+        }
+    }
 
-    await handleAI(sock, m, { ...baseCtx, m });
+    if (body)
+        logger.chat(primaryId, body, {
+            isGroup,
+            groupName: groupMetadata?.subject
+        });
+
+    await handleAI(sock, m, {
+        ...baseCtx,
+        m
+    });
 }

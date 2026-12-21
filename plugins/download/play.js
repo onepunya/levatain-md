@@ -13,17 +13,11 @@ export default plugin('play')
             'play shape of you',
             'play bohemian rhapsody',
             'download taylor swift song',
-            'play ed sheeran perfect',
+            'play ed sheeran perfect'
         ],
-        args: { query: 'Song title or artist' },
+        args: { query: 'Song title or artist' }
     })
-    .run(async (sock, {
-        body,
-        raw,
-        from,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, raw, from, reply, typing }) => {
         const searchQuery = getArgs(body);
         if (!searchQuery) {
             return reply(msg('need.query') + '\nExample: *.play shape of you*');
@@ -36,7 +30,9 @@ export default plugin('play')
             await typing();
             await bar.start('🔍 Searching for song...');
 
-            const data = await api.ytplay(searchQuery, percent => bar.update('⬇️ Downloading & converting...', percent));
+            const data = await api.ytplay(searchQuery, percent =>
+                bar.update('⬇️ Downloading & converting...', percent)
+            );
             filePath = data.url;
 
             if (data.size > MAX_FILE_SIZE) {
@@ -51,7 +47,7 @@ export default plugin('play')
                 audio: { url: filePath },
                 mimetype: 'audio/mpeg',
                 fileName: `${data.title}.mp3`,
-                ptt: false,
+                ptt: false
             });
         } catch (e) {
             await bar.fail(msg('fail.generic', { msg: e.message }));

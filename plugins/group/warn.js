@@ -1,24 +1,42 @@
 import { plugin } from '../../src/core/plugin.js';
 import { resolveTarget } from '../../src/core/identity.js';
-import { kick } from '../../src/wa/group.js';
+import { saveDb } from '../../src/storage/db.js';
 import { msg } from '../../src/wa/messages.js';
+import { addWarn, removeWarn, pruneWarns, MAX_WARN, WARN_TTL_MS } from '../../src/groups/warn.js';
+
 export default plugin('warn', 'unwarn', 'warnlist')
     .in('group')
-    .desc('Group member warn/strike system (auto-kick at 3rd warn)')
+    .desc('Group member warn system (auto-kick at 3 warns, warns expire after 7 days)')
     .showAllAliases()
     .adminOnly()
     .groupOnly()
-    .signal('User asks to warn, give a warning, or check group warn list', ['warn @user', 'unwarn @user', 'warnlist'])
+    .signal('User asks to warn, give a warning, or check group warn list', [
+        'warn @user spam',
+        'unwarn @user',
+        'warnlist'
+    ])
     .run(async (sock, ctx) => {
-        const { from, command, gdb, isBotAdmin, saveDb, reply } = ctx;
+        const { from, body, command, gdb, isBotAdmin, reply } = ctx;
         const grp = gdb.groups[from];
-        if (!grp.warns) grp.warns = {};
+        if (!grp) return reply(msg('fail.group_data'));
+        if (pruneWarns(grp)) await saveDb();
 
         if (command === 'warnlist') {
-            const entries = Object.entries(grp.warns).filter(([, c]) => c > 0);
+            const entries = Object.entries(grp.warns || {}).filter(([, c]) => c > 0);
             if (!entries.length) return reply(msg('done.no_warns'));
-            const text = entries.map(([jid, c]) => `• @${jid.split('@')[0]} — ${c}/${MAX_WARN}`).join('\n');
-            return reply(msg('warn.list', { text }), { mentions: entries.map(([j]) => j) });
+            const now = Date.now();
+            const text = entries
+                .map(([jid, count]) => {
+                    const meta = grp.warnMeta?.[jid];
+                    const days =
+                        meta?.at && WARN_TTL_MS - (now - meta.at) > 0
+                            ? Math.ceil((WARN_TTL_MS - (now - meta.at)) / 86_400_000)
+                            : null;
+                    const extra = [meta?.reason, days !== null ? `${days}d left` : ''].filter(Boolean).join(' · ');
+                    return `• @${jid.split('@')[0]} — ${count}/${MAX_WARN}${extra ? ` (${extra})` : ''}`;
+                })
+                .join('\n');
+            return reply(msg('warn.list', { text }), { mentions: entries.map(([jid]) => jid) });
         }
 
         const found = resolveTarget(ctx);
@@ -26,25 +44,17 @@ export default plugin('warn', 'unwarn', 'warnlist')
         const { id: target, tag } = found;
 
         if (command === 'unwarn') {
-            grp.warns[target] = Math.max(0, (grp.warns[target] || 0) - 1);
+            const left = removeWarn(grp, target);
             await saveDb();
-            return reply(msg('warn.reduced', { tag, n: grp.warns[target], max: MAX_WARN }), { mentions: [target] });
+            return reply(msg('warn.reduced', { tag, n: left, max: MAX_WARN }), { mentions: [target] });
         }
 
-        grp.warns[target] = (grp.warns[target] || 0) + 1;
+        const reason = body
+            .split(/\s+/)
+            .slice(1)
+            .filter(token => !token.startsWith('@'))
+            .join(' ')
+            .trim();
+        await addWarn(sock, { from, grp, target, by: ctx.primaryId, reason, isBotAdmin });
         await saveDb();
-
-        if (grp.warns[target] >= MAX_WARN) {
-            grp.warns[target] = 0;
-            await saveDb();
-            if (!isBotAdmin) {
-                return reply(msg('warn.kick_fail', { tag, max: MAX_WARN }), { mentions: [target] });
-            }
-            await reply(msg('done.warn_kick', { tag, max: MAX_WARN }), { mentions: [target] });
-            return kick(sock, from, target);
-        }
-
-        await reply(msg('warn.hit', { tag, n: grp.warns[target], max: MAX_WARN }), { mentions: [target] });
     });
-
-const MAX_WARN = 3;

@@ -44,7 +44,10 @@ function clean(list, def) {
     const out = [];
     for (const raw of Array.isArray(list) ? list : []) {
         if (typeof raw !== 'string') continue;
-        const s = raw.replace(/\s*\n+\s*/g, ' ').replace(/`/g, '').trim();
+        const s = raw
+            .replace(/\s*\n+\s*/g, ' ')
+            .replace(/`/g, '')
+            .trim();
         if (s.length < 3 || s.length > def.max) continue;
         if (def.must && !(typeof def.must === 'function' ? def.must(s) : def.must.test(s))) continue;
         const k = s.toLowerCase();
@@ -59,7 +62,11 @@ function parseJson(text) {
     const a = text.indexOf('{');
     const b = text.lastIndexOf('}');
     if (a === -1 || b <= a) return null;
-    try { return JSON.parse(text.slice(a, b + 1)); } catch { return null; }
+    try {
+        return JSON.parse(text.slice(a, b + 1));
+    } catch {
+        return null;
+    }
 }
 
 function chunkKeys() {
@@ -86,10 +93,12 @@ async function generateChunk(keys) {
         'Do not mention the user name. No line breaks. ' +
         'Reply with ONLY valid JSON — no explanation, no code fence.';
 
-    const spec = keys.map(k => {
-        const d = slots.get(k);
-        return `- "${k}": ${d.count} different variations, max ${d.max} characters. ${d.desc}`;
-    }).join('\n');
+    const spec = keys
+        .map(k => {
+            const d = slots.get(k);
+            return `- "${k}": ${d.count} different variations, max ${d.max} characters. ${d.desc}`;
+        })
+        .join('\n');
 
     const user = `Write text variations for the following slots. Format: {"slot":["text1","text2"]}\n${spec}`;
     const res = await api.chatAI([{ role: 'user', content: user }], system);
@@ -109,7 +118,8 @@ async function generateChunk(keys) {
 
 export function refreshMenuText({ force = false } = {}) {
     if (inflight) return inflight;
-    if (!force && Date.now() < nextTryAt) return Promise.resolve({ ok: false, slots: 0, error: 'waiting for retry cooldown' });
+    if (!force && Date.now() < nextTryAt)
+        return Promise.resolve({ ok: false, slots: 0, error: 'waiting for retry cooldown' });
 
     inflight = (async () => {
         let okTotal = 0;

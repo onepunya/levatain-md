@@ -9,14 +9,9 @@ export default plugin('tagall', 'hidetag')
     .ai({
         trigger: 'User asks to tag all group members or hidetag',
         examples: ['tagall attention', 'tag all members'],
-        args: { text: 'Message to send' },
+        args: { text: 'Message to send' }
     })
-    .run(async (sock, {
-        body,
-        command,
-        participants,
-        reply
-    }) => {
+    .run(async (sock, { body, command, participants, reply }) => {
         const text = body.split(' ').slice(1).join(' ') || '📢 Attention!';
         const mentions = participants.map(p => p.id);
 

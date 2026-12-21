@@ -60,5 +60,4 @@ export function renderInfoCard({ title, subtitle = '', rows = [], footer = '' })
 </body>
 
 </html>`;
-
 }

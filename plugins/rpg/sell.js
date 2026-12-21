@@ -1,11 +1,5 @@
 import { plugin } from '../../src/core/plugin.js';
-import {
-    getCharacter,
-    persist,
-    t,
-    sellItem,
-    formatAether,
-} from '../../src/rpg/index.js';
+import { getCharacter, persist, t, sellItem, formatAether } from '../../src/rpg/index.js';
 
 export default plugin('sell', 'jual')
     .in('rpg')
@@ -40,7 +34,7 @@ export default plugin('sell', 'jual')
         if (!result.ok) {
             const map = {
                 INVALID: t('item_not_found', lang),
-                NOT_FOUND: t('item_not_found', lang),
+                NOT_FOUND: t('item_not_found', lang)
             };
             return reply(map[result.reason] || `❌ ${result.reason}`);
         }

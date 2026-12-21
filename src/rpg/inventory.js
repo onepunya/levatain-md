@@ -17,7 +17,7 @@ export function invCount(char) {
 
 export function findInvEntry(char, itemId) {
     ensureInv(char);
-    return char.inventory.find((e) => e.id === itemId) || null;
+    return char.inventory.find(e => e.id === itemId) || null;
 }
 
 export function addItem(char, itemId, qty = 1) {
@@ -42,7 +42,7 @@ export function removeItem(char, itemId, qty = 1) {
     if (!entry || (entry.qty || 1) < qty) return { ok: false, reason: 'NOT_FOUND' };
     entry.qty = (entry.qty || 1) - qty;
     if (entry.qty <= 0) {
-        char.inventory = char.inventory.filter((e) => e.id !== itemId);
+        char.inventory = char.inventory.filter(e => e.id !== itemId);
     }
     return { ok: true };
 }
@@ -129,7 +129,7 @@ export function buildEquipmentText(char, lang = 'id') {
     const labels = {
         weapon: { en: 'Weapon', id: 'Senjata' },
         armor: { en: 'Armor', id: 'Armor' },
-        accessory: { en: 'Accessory', id: 'Aksesori' },
+        accessory: { en: 'Accessory', id: 'Aksesori' }
     };
     const lines = [];
     for (const slot of SLOTS) {

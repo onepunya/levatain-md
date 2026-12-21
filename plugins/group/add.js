@@ -11,7 +11,7 @@ export default plugin('add')
     .ai({
         trigger: 'User asks to add a member to the group using a phone number',
         examples: ['add 6281234567890'],
-        args: { text: 'Target WhatsApp number' },
+        args: { text: 'Target WhatsApp number' }
     })
     .botAdmin()
     .run(async (sock, { body, from, reply }) => {

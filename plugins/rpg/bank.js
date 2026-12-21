@@ -10,7 +10,7 @@ import {
     depositAll,
     withdrawAll,
     BANK_MIN,
-    BANK_MAX,
+    BANK_MAX
 } from '../../src/rpg/index.js';
 
 export default plugin('bank', 'bankaether', 'tabungan')
@@ -22,7 +22,7 @@ export default plugin('bank', 'bankaether', 'tabungan')
         '.bank',
         '.bank deposit 100',
         '.bank withdraw 50',
-        '.bank deposit all',
+        '.bank deposit all'
     ])
     .run(async (sock, { primaryId, gdb, body, reply }) => {
         const user = gdb.users[primaryId];
@@ -45,13 +45,15 @@ export default plugin('bank', 'bankaether', 'tabungan')
         const amountRaw = (parts[1] || '').toLowerCase();
 
         if (!action || action === 'status' || action === 'info') {
-            return reply([
+            return reply(
+                [
                     t('bank_title', lang),
                     `━━━━━━━━━━━━━━━━`,
                     t('bank_status', lang, formatAether(char.aether), formatAether(char.bank || 0)),
                     `━━━━━━━━━━━━━━━━`,
-                    t('bank_help', lang),
-                ].join('\n'));
+                    t('bank_help', lang)
+                ].join('\n')
+            );
         }
 
         if (action === 'deposit' || action === 'dep' || action === 'tabung' || action === 'simpan') {
@@ -65,17 +67,37 @@ export default plugin('bank', 'bankaether', 'tabungan')
             if (!result.ok) {
                 const map = {
                     MIN: t('bank_min', lang, formatAether(BANK_MIN)),
-                    NO_MONEY: t('no_money', lang, formatAether(result.have !== undefined ? amountRaw : BANK_MIN), formatAether(result.have || 0)),
-                    BANK_FULL: t('bank_full', lang, formatAether(BANK_MAX)),
+                    NO_MONEY: t(
+                        'no_money',
+                        lang,
+                        formatAether(result.have !== undefined ? amountRaw : BANK_MIN),
+                        formatAether(result.have || 0)
+                    ),
+                    BANK_FULL: t('bank_full', lang, formatAether(BANK_MAX))
                 };
                 if (result.reason === 'NO_MONEY') {
-                    return reply(t('no_money', lang, formatAether(Math.floor(Number(amountRaw) || BANK_MIN)), formatAether(result.have || 0)));
+                    return reply(
+                        t(
+                            'no_money',
+                            lang,
+                            formatAether(Math.floor(Number(amountRaw) || BANK_MIN)),
+                            formatAether(result.have || 0)
+                        )
+                    );
                 }
                 return reply(map[result.reason] || `❌ ${result.reason}`);
             }
 
             await persist();
-            return reply(t('bank_deposit_ok', lang, formatAether(result.amount), formatAether(result.wallet), formatAether(result.bank)));
+            return reply(
+                t(
+                    'bank_deposit_ok',
+                    lang,
+                    formatAether(result.amount),
+                    formatAether(result.wallet),
+                    formatAether(result.bank)
+                )
+            );
         }
 
         if (action === 'withdraw' || action === 'wd' || action === 'tarik' || action === 'ambil') {
@@ -97,7 +119,15 @@ export default plugin('bank', 'bankaether', 'tabungan')
             }
 
             await persist();
-            return reply(t('bank_withdraw_ok', lang, formatAether(result.amount), formatAether(result.wallet), formatAether(result.bank)));
+            return reply(
+                t(
+                    'bank_withdraw_ok',
+                    lang,
+                    formatAether(result.amount),
+                    formatAether(result.wallet),
+                    formatAether(result.bank)
+                )
+            );
         }
 
         return reply(t('bank_help', lang));

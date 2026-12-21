@@ -10,27 +10,40 @@ const OUT_FRAMES = { shrink: 6, tvoff: 6, punch: 5, bars: 6 };
 
 let tail = Promise.resolve();
 
-const enqueue = (task) => {
+const enqueue = task => {
     const next = tail.then(task, task);
     tail = next.catch(() => {});
     return next;
 };
 
-const run = (command, args) => new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', chunk => { stdout += chunk; });
-    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-4000); });
-    child.on('error', reject);
-    child.on('close', code => {
-        if (code === 0) return resolve(stdout);
-        reject(new Error(`${command} exited ${code}: ${stderr.split('\n').slice(-6).join(' ').trim()}`));
+const run = (command, args) =>
+    new Promise((resolve, reject) => {
+        const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', chunk => {
+            stdout += chunk;
+        });
+        child.stderr.on('data', chunk => {
+            stderr = (stderr + chunk).slice(-4000);
+        });
+        child.on('error', reject);
+        child.on('close', code => {
+            if (code === 0) return resolve(stdout);
+            reject(new Error(`${command} exited ${code}: ${stderr.split('\n').slice(-6).join(' ').trim()}`));
+        });
     });
-});
 
-const probeDuration = async (file) => {
-    const out = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', file]);
+const probeDuration = async file => {
+    const out = await run('ffprobe', [
+        '-v',
+        'error',
+        '-show_entries',
+        'format=duration',
+        '-of',
+        'default=noprint_wrappers=1:nokey=1',
+        file
+    ]);
     const value = Number(out.trim());
     if (!Number.isFinite(value) || value <= 0) throw new Error('Invalid media duration.');
     return value;
@@ -46,28 +59,55 @@ const zoomExtra = (segment, frames, fps, outLen) => {
     return extra;
 };
 
-const motionExpr = (segment, frames, beatFrames, offset, extra) => {
-    const bp = `mod((on+${offset.toFixed(2)})/${beatFrames.toFixed(3)},1)`;
-    // soft templates: gentler beat pulse (less "ketukan" / guncangan)
-    const pulse = segment.soft ? `exp(-9*${bp})` : `exp(-6*${bp})`;
-    const amp = segment.soft ? 0.28 : 1;
+const motionExpr = (segment, frames, fps, beatFrames, offset, extra) => {
     const t = `on/${frames}`;
     const cx = 'iw/2-(iw/zoom/2)';
     const cy = 'ih/2-(ih/zoom/2)';
-    const punch = (size) => (size * amp).toFixed(3);
-    if (segment.motion === 'zoomOut') return { z: `1.18-0.08*${t}+${punch(0.12)}*${pulse}${extra}`, x: cx, y: cy };
-    if (segment.motion === 'panL') return { z: `1.16+${punch(0.07)}*${pulse}${extra}`, x: `(iw-iw/zoom)*${t}`, y: cy };
-    if (segment.motion === 'panR') return { z: `1.16+${punch(0.07)}*${pulse}${extra}`, x: `(iw-iw/zoom)*(1-${t})`, y: cy };
-    if (segment.motion === 'tilt') return { z: `1.24+0.06*${t}+${punch(0.07)}*${pulse}${extra}`, x: cx, y: cy };
-    if (segment.motion === 'shake') {
-        // mild shake only — still gated by soft amp
+    // Beat pulse only if the reference itself pulsed on the beat.
+    const pulse = coeff => {
+        if (!segment.beat) return '';
+        const bp = `mod((on+${offset.toFixed(2)})/${beatFrames.toFixed(3)},1)`;
+        const amp = segment.soft ? 0.28 : 1;
+        return `+${(coeff * amp).toFixed(3)}*exp(-${segment.soft ? 9 : 6}*${bp})`;
+    };
+
+    // Gentle left-right (or up-down) floating sway, like the reference.
+    if (segment.motion === 'float') {
+        const period = Math.max(0.8, Math.min(6, Number(segment.swayPeriod) || 2.4));
+        const amp = Math.max(0.008, Math.min(0.06, Number(segment.swayAmp) || 0.03));
+        const wave = `sin(2*PI*on/${(fps * period).toFixed(4)})`;
+        const z = `1.16${pulse(0.07)}${extra}`;
+        if (segment.axis === 'y') {
+            return {
+                z,
+                x: cx,
+                y: `max(0,min(ih-ih/zoom,${cy}+${wave}*ih*${amp.toFixed(4)}))`
+            };
+        }
         return {
-            z: `1.12+${punch(0.06)}*${pulse}${extra}`,
-            x: `${cx}+sin(on*1.6)*iw*${punch(0.012)}*${pulse}`,
-            y: `${cy}+cos(on*1.3)*ih*${punch(0.012)}*${pulse}`
+            z,
+            x: `max(0,min(iw-iw/zoom,${cx}+${wave}*iw*${amp.toFixed(4)}))`,
+            y: cy
         };
     }
-    return { z: `1.06+0.08*${t}+${punch(0.12)}*${pulse}${extra}`, x: cx, y: cy };
+
+    if (segment.motion === 'none' || segment.motion === 'static') {
+        return { z: `1.02${extra}`, x: cx, y: cy };
+    }
+    if (segment.motion === 'zoomOut') return { z: `1.16-0.06*${t}${pulse(0.12)}${extra}`, x: cx, y: cy };
+    if (segment.motion === 'panL') return { z: `1.16${pulse(0.07)}${extra}`, x: `(iw-iw/zoom)*${t}`, y: cy };
+    if (segment.motion === 'panR') return { z: `1.16${pulse(0.07)}${extra}`, x: `(iw-iw/zoom)*(1-${t})`, y: cy };
+    if (segment.motion === 'tiltUp') return { z: `1.16${pulse(0.07)}${extra}`, x: cx, y: `(ih-ih/zoom)*(1-${t})` };
+    if (segment.motion === 'tiltDown') return { z: `1.16${pulse(0.07)}${extra}`, x: cx, y: `(ih-ih/zoom)*${t}` };
+    if (segment.motion === 'tilt') return { z: `1.24+0.06*${t}${pulse(0.07)}${extra}`, x: cx, y: cy };
+    if (segment.motion === 'shake') {
+        return {
+            z: `1.1${pulse(0.06)}${extra}`,
+            x: `max(0,min(iw-iw/zoom,${cx}+sin(on*1.6)*iw*0.008))`,
+            y: `max(0,min(ih-ih/zoom,${cy}+cos(on*1.3)*ih*0.008))`
+        };
+    }
+    return { z: `1.04+0.06*${t}${pulse(0.12)}${extra}`, x: cx, y: cy };
 };
 
 const BAR_SPOTS = [0.55, 0.15, 0.8, 0.35, 0.0, 0.68];
@@ -77,7 +117,7 @@ const renderClip = async ({ dir, name, source, segment, frames, videoOffset, bea
     const isVideo = source.type === 'video';
     const outLen = Math.min(frames - 1, OUT_FRAMES[segment.outFx] || 6);
     const startOut = frames - outLen;
-    const motion = motionExpr(segment, frames, beatFrames, offset, zoomExtra(segment, frames, fps, outLen));
+    const motion = motionExpr(segment, frames, fps, beatFrames, offset, zoomExtra(segment, frames, fps, outLen));
     const scale = isVideo ? 1.5 : 2;
 
     const chain = [];
@@ -97,7 +137,9 @@ const renderClip = async ({ dir, name, source, segment, frames, videoOffset, bea
     if (segment.flash) chain.push('fade=t=in:st=0:d=0.1:color=white');
     if (segment.outFx === 'bars') {
         BAR_SPOTS.slice(0, outLen).forEach((spot, i) => {
-            chain.push(`drawbox=x=${Math.round(width * spot)}:y=0:w=${Math.round(width * 0.07)}:h=${height}:color=black:t=fill:enable='gte(n,${startOut + i})'`);
+            chain.push(
+                `drawbox=x=${Math.round(width * spot)}:y=0:w=${Math.round(width * 0.07)}:h=${height}:color=black:t=fill:enable='gte(n,${startOut + i})'`
+            );
         });
     }
 
@@ -106,7 +148,10 @@ const renderClip = async ({ dir, name, source, segment, frames, videoOffset, bea
     let graph = `[0:v]${chain.join(',')}[v0];`;
     if (needsBackdrop) {
         const w = segment.outFx === 'shrink' ? `2*round(${width}*(1-0.94*pow(${progress},2))/2)` : String(width);
-        const h = segment.outFx === 'shrink' ? `2*round(${height}*(1-0.94*pow(${progress},2))/2)` : `2*round(${height}*(1-0.97*pow(${progress},2))/2)`;
+        const h =
+            segment.outFx === 'shrink'
+                ? `2*round(${height}*(1-0.94*pow(${progress},2))/2)`
+                : `2*round(${height}*(1-0.97*pow(${progress},2))/2)`;
         graph += `[v0]scale=w='${w}':h='${h}':eval=frame[sc];[1:v][sc]overlay=x='(W-w)/2':y='(H-h)/2':shortest=1,format=yuv420p[vo]`;
     } else {
         graph += '[v0]format=yuv420p[vo]';
@@ -114,11 +159,39 @@ const renderClip = async ({ dir, name, source, segment, frames, videoOffset, bea
 
     const output = path.join(dir, `${name}.mp4`);
     const input = isVideo
-        ? ['-stream_loop', '-1', '-ss', videoOffset.toFixed(2), '-t', (frames / fps + 0.3).toFixed(2), '-i', source.file]
+        ? [
+              '-stream_loop',
+              '-1',
+              '-ss',
+              videoOffset.toFixed(2),
+              '-t',
+              (frames / fps + 0.3).toFixed(2),
+              '-i',
+              source.file
+          ]
         : ['-loop', '1', '-i', source.file];
     if (needsBackdrop) input.push('-f', 'lavfi', '-i', `color=c=black:s=${width}x${height}:r=${fps}`);
 
-    await run('ffmpeg', ['-y', ...input, '-filter_complex', graph, '-map', '[vo]', '-frames:v', String(frames), '-an', '-c:v', 'libx264', '-preset', preset, '-crf', String(crf), '-r', String(fps), output]);
+    await run('ffmpeg', [
+        '-y',
+        ...input,
+        '-filter_complex',
+        graph,
+        '-map',
+        '[vo]',
+        '-frames:v',
+        String(frames),
+        '-an',
+        '-c:v',
+        'libx264',
+        '-preset',
+        preset,
+        '-crf',
+        String(crf),
+        '-r',
+        String(fps),
+        output
+    ]);
     return output;
 };
 
@@ -151,11 +224,35 @@ const renderInternal = async ({ template, media }) => {
             const length = frames / fps;
             const rel = (((segment.start - grid.phase) % grid.period) + grid.period) % grid.period;
             const offset = rel > grid.period - 0.002 ? 0 : rel * fps;
-            const key = [segment.slot, frames, segment.motion, segment.inFx, segment.outFx, !!segment.flash, !!segment.bw, !!segment.soft, Math.round(offset * 2), variant].join('|');
+            const key = [
+                segment.slot,
+                frames,
+                segment.motion,
+                segment.axis || 'x',
+                Math.round((segment.swayPeriod || 0) * 100),
+                Math.round((segment.swayAmp || 0) * 1000),
+                segment.inFx,
+                segment.outFx,
+                !!segment.flash,
+                !!segment.bw,
+                !!segment.soft,
+                !!segment.beat,
+                Math.round(offset * 2),
+                variant
+            ].join('|');
             if (!clips.has(key)) {
                 const maxOffset = Math.max(0, source.length - length);
-                const videoOffset = Math.min(source.length * variant / 3, maxOffset);
-                const file = await renderClip({ dir, name: `clip${clips.size}`, source, segment, frames, videoOffset, beatFrames: grid.period * fps, offset });
+                const videoOffset = Math.min((source.length * variant) / 3, maxOffset);
+                const file = await renderClip({
+                    dir,
+                    name: `clip${clips.size}`,
+                    source,
+                    segment,
+                    frames,
+                    videoOffset,
+                    beatFrames: grid.period * fps,
+                    offset
+                });
                 clips.set(key, file);
             }
             order.push(clips.get(key));
@@ -166,12 +263,32 @@ const renderInternal = async ({ template, media }) => {
 
         const output = path.join(dir, 'out.mp4');
         await run('ffmpeg', [
-            '-y', '-f', 'concat', '-safe', '0', '-i', listPath, '-i', audioPath,
-            '-map', '0:v:0', '-map', '1:a:0',
-            '-af', `afade=t=out:st=${Math.max(0, duration - 1).toFixed(2)}:d=1`,
-            '-t', duration.toFixed(2),
-            '-c:v', 'copy',
-            '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', output
+            '-y',
+            '-f',
+            'concat',
+            '-safe',
+            '0',
+            '-i',
+            listPath,
+            '-i',
+            audioPath,
+            '-map',
+            '0:v:0',
+            '-map',
+            '1:a:0',
+            '-af',
+            `afade=t=out:st=${Math.max(0, duration - 1).toFixed(2)}:d=1`,
+            '-t',
+            duration.toFixed(2),
+            '-c:v',
+            'copy',
+            '-c:a',
+            'aac',
+            '-b:a',
+            '160k',
+            '-movflags',
+            '+faststart',
+            output
         ]);
 
         return { buffer: await fs.readFile(output), duration, clips: clips.size };
@@ -180,4 +297,4 @@ const renderInternal = async ({ template, media }) => {
     }
 };
 
-export const renderJj = (input) => enqueue(() => renderInternal(input));
+export const renderJj = input => enqueue(() => renderInternal(input));

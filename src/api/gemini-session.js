@@ -8,7 +8,8 @@ import { fileURLToPath } from 'url';
 
 const BASE = 'https://gemini.google.com';
 const STREAM_PATH = '/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate';
-const USER_AGENT = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
+const USER_AGENT =
+    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
 
 const FALLBACK_BL = 'boq_gemini-web-uiserver_20261113.11_p0';
 const FALLBACK_SID = '-4966488158871472830';
@@ -19,25 +20,17 @@ const HANDSHAKE_FAIL_TTL_MS = 2 * 60_000;
 let handshakeFailedAt = 0;
 let handshakeFailMsg = '';
 
-// "fetch failed" saja tidak informatif; penyebab aslinya ada di e.cause (ENOTFOUND, ETIMEDOUT, dst).
-const describeError = (e) => {
+const describeError = e => {
     const c = e?.cause;
     const code = e?.code || c?.code || c?.name;
     const detail = c?.message && c.message !== e?.message ? `: ${c.message}` : '';
     return `${e?.message || e}${code ? ` [${code}${detail}]` : ''}`;
 };
 
-// --- Transport ---------------------------------------------------------------
-// Kenapa bukan fetch: fetch (undici) menolak respons dengan header > 16 KB
-// (UND_ERR_HEADERS_OVERFLOW -> "fetch failed"). Google bisa membalas dengan banyak
-// Set-Cookie, jadi pakai node:https dengan batas header 128 KB.
 const HEADER_LIMIT = 131072;
 const MAX_REDIRECTS = 5;
-// IPv4 dulu: container Pterodactyl sering tanpa rute IPv6 padahal DNS memberi alamat IPv6.
-// Set GEMINI_IP_FAMILY=0 di .env untuk auto, atau 6 untuk paksa IPv6.
-const IP_FAMILY = process.env.GEMINI_IP_FAMILY === undefined ? 4 : (Number(process.env.GEMINI_IP_FAMILY) || 0);
-const isGoogleHost = (h) => /(^|\.)google\.com$/i.test(h);
-
+const IP_FAMILY = process.env.GEMINI_IP_FAMILY === undefined ? 4 : Number(process.env.GEMINI_IP_FAMILY) || 0;
+const isGoogleHost = h => /(^|\.)google\.com$/i.test(h);
 const decodeBody = (res, buf) => {
     const enc = String(res.headers['content-encoding'] || '').toLowerCase();
     if (enc === 'gzip') return zlib.gunzipSync(buf);
@@ -58,7 +51,7 @@ export const httpRequest = (url, { method = 'GET', headers = {}, body, timeoutMs
 
         const isHttp = target.protocol === 'http:';
         const signal = AbortSignal.timeout(remaining);
-        const fail = (e) => {
+        const fail = e => {
             if (signal.aborted) {
                 const t = new Error(`Request timeout setelah ${timeoutMs}ms`);
                 t.name = 'TimeoutError';
@@ -67,42 +60,60 @@ export const httpRequest = (url, { method = 'GET', headers = {}, body, timeoutMs
             reject(e);
         };
 
-        const req = (isHttp ? http : https).request({
-            hostname: target.hostname,
-            port: target.port || (isHttp ? 80 : 443),
-            path: target.pathname + target.search,
-            method,
-            headers: reqHeaders,
-            maxHeaderSize: HEADER_LIMIT,
-            signal,
-            ...(IP_FAMILY ? { family: IP_FAMILY } : {}),
-        }, (res) => {
-            const status = res.statusCode;
-            if ([301, 302, 303, 307, 308].includes(status) && res.headers.location) {
-                res.resume();
-                if (hops >= MAX_REDIRECTS) return reject(new Error('Terlalu banyak redirect'));
-                const next = new URL(res.headers.location, target);
-                const nextHeaders = { ...lower };
-                if (!isGoogleHost(next.hostname)) delete nextHeaders.cookie;
-                const toGet = status === 303 || ((status === 301 || status === 302) && method === 'POST');
-                if (toGet) delete nextHeaders['content-type'];
-                return resolve(httpRequest(next, {
-                    method: toGet ? 'GET' : method,
-                    headers: nextHeaders,
-                    body: toGet ? undefined : body,
-                    timeoutMs,
-                    deadline: limit,
-                }, hops + 1));
+        const req = (isHttp ? http : https).request(
+            {
+                hostname: target.hostname,
+                port: target.port || (isHttp ? 80 : 443),
+                path: target.pathname + target.search,
+                method,
+                headers: reqHeaders,
+                maxHeaderSize: HEADER_LIMIT,
+                signal,
+                ...(IP_FAMILY ? { family: IP_FAMILY } : {})
+            },
+            res => {
+                const status = res.statusCode;
+                if ([301, 302, 303, 307, 308].includes(status) && res.headers.location) {
+                    res.resume();
+                    if (hops >= MAX_REDIRECTS) return reject(new Error('Terlalu banyak redirect'));
+                    const next = new URL(res.headers.location, target);
+                    const nextHeaders = { ...lower };
+                    if (!isGoogleHost(next.hostname)) delete nextHeaders.cookie;
+                    const toGet = status === 303 || ((status === 301 || status === 302) && method === 'POST');
+                    if (toGet) delete nextHeaders['content-type'];
+                    return resolve(
+                        httpRequest(
+                            next,
+                            {
+                                method: toGet ? 'GET' : method,
+                                headers: nextHeaders,
+                                body: toGet ? undefined : body,
+                                timeoutMs,
+                                deadline: limit
+                            },
+                            hops + 1
+                        )
+                    );
+                }
+                const chunks = [];
+                res.on('data', c => chunks.push(c));
+                res.on('error', fail);
+                res.on('end', () => {
+                    let text;
+                    try {
+                        text = decodeBody(res, Buffer.concat(chunks)).toString('utf8');
+                    } catch (e) {
+                        return reject(e);
+                    }
+                    resolve({
+                        status,
+                        ok: status >= 200 && status < 300,
+                        headers: res.headers,
+                        text: async () => text
+                    });
+                });
             }
-            const chunks = [];
-            res.on('data', (c) => chunks.push(c));
-            res.on('error', fail);
-            res.on('end', () => {
-                let text;
-                try { text = decodeBody(res, Buffer.concat(chunks)).toString('utf8'); } catch (e) { return reject(e); }
-                resolve({ status, ok: status >= 200 && status < 300, headers: res.headers, text: async () => text });
-            });
-        });
+        );
         req.on('error', fail);
         if (payload) req.write(payload);
         req.end();
@@ -115,11 +126,11 @@ let mem = null;
 let pending = null;
 let reqCounter = Math.floor(Math.random() * 900000) + 100000;
 
-const cookieKey = (cookie) => crypto.createHash('sha256').update(cookie).digest('hex').slice(0, 16);
+const cookieKey = cookie => crypto.createHash('sha256').update(cookie).digest('hex').slice(0, 16);
 
 const isFresh = (s, key) => s && s.key === key && s.snlm0e && Date.now() - s.fetchedAt < TTL_MS;
 
-const readCache = (key) => {
+const readCache = key => {
     try {
         const d = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
         if (isFresh(d, key)) return d;
@@ -127,7 +138,7 @@ const readCache = (key) => {
     return null;
 };
 
-const writeCache = (data) => {
+const writeCache = data => {
     try {
         fs.mkdirSync(CACHE_DIR, { recursive: true });
         fs.writeFileSync(CACHE_FILE, JSON.stringify(data), { mode: 0o600 });
@@ -145,13 +156,13 @@ const handshake = async (cookie, key) => {
             cookie,
             'user-agent': USER_AGENT,
             accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'accept-language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+            'accept-language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7'
         },
-        timeoutMs: HANDSHAKE_TIMEOUT_MS,
+        timeoutMs: HANDSHAKE_TIMEOUT_MS
     });
     if (!res.ok) throw new Error(`Handshake HTTP ${res.status}`);
     const html = await res.text();
-    const pick = (re) => html.match(re)?.[1] || '';
+    const pick = re => html.match(re)?.[1] || '';
 
     const snlm0e = pick(/"SNlM0e":"([^"]+)"/);
     if (!snlm0e) {
@@ -165,13 +176,15 @@ const handshake = async (cookie, key) => {
         snlm0e,
         buildLabel: pick(/"cfb2h":"([^"]+)"/) || pick(/"bl":"([^"]+)"/) || FALLBACK_BL,
         sid: pick(/"FdrFJe":"([^"]+)"/) || FALLBACK_SID,
-        fetchedAt: Date.now(),
+        fetchedAt: Date.now()
     };
 };
 
 export const invalidateSession = () => {
     mem = null;
-    try { fs.unlinkSync(CACHE_FILE); } catch {}
+    try {
+        fs.unlinkSync(CACHE_FILE);
+    } catch {}
 };
 
 export const getSession = async (cookie, force = false) => {
@@ -188,18 +201,30 @@ export const getSession = async (cookie, force = false) => {
     }
     if (!pending) {
         pending = handshake(cookie, key)
-            .then((s) => { mem = s; writeCache(s); handshakeFailedAt = 0; return s; })
-            .catch((e) => { handshakeFailedAt = Date.now(); handshakeFailMsg = describeError(e); throw e; })
-            .finally(() => { pending = null; });
+            .then(s => {
+                mem = s;
+                writeCache(s);
+                handshakeFailedAt = 0;
+                return s;
+            })
+            .catch(e => {
+                handshakeFailedAt = Date.now();
+                handshakeFailMsg = describeError(e);
+                throw e;
+            })
+            .finally(() => {
+                pending = null;
+            });
     }
     return pending;
 };
 
-const cleanText = (text) => String(text || '')
-    .replace(/\n*https?:\/\/googleusercontent\.com\/\w+_content\/[^\s]+/g, '')
-    .trim();
+const cleanText = text =>
+    String(text || '')
+        .replace(/\n*https?:\/\/googleusercontent\.com\/\w+_content\/[^\s]+/g, '')
+        .trim();
 
-export const parseStream = (rawText) => {
+export const parseStream = rawText => {
     let best = '';
     for (const line of String(rawText || '').split('\n')) {
         const t = line.trim();
@@ -240,7 +265,7 @@ const requestOnce = async (cookie, session, promptText, files) => {
     const inner = [
         [promptText, 0, null, files?.length ? files : null, null, null, 0],
         ['id'],
-        ['', '', '', null, null, null, null, null, null, ''],
+        ['', '', '', null, null, null, null, null, null, '']
     ];
     const body = new URLSearchParams();
     body.append('f.req', JSON.stringify([null, JSON.stringify(inner)]));
@@ -257,15 +282,18 @@ const requestOnce = async (cookie, session, promptText, files) => {
             referer: `${BASE}/`,
             'user-agent': USER_AGENT,
             'x-same-domain': '1',
-            cookie,
+            cookie
         },
         body: body.toString(),
-        timeoutMs: Math.max(30_000, Number(process.env.LLM_TIMEOUT_MS) || 180_000),
+        timeoutMs: Math.max(30_000, Number(process.env.LLM_TIMEOUT_MS) || 180_000)
     });
 
     if (res.status === 429 || res.status === 402) throw httpError('Rate limit tercapai.', { status: res.status });
     if (!res.ok) {
-        throw httpError(`HTTP Error ${res.status}`, { status: res.status, retryable: [400, 401, 403].includes(res.status) });
+        throw httpError(`HTTP Error ${res.status}`, {
+            status: res.status,
+            retryable: [400, 401, 403].includes(res.status)
+        });
     }
 
     const text = parseStream(await res.text());

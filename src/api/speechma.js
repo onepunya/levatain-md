@@ -1,43 +1,31 @@
-/**
- * Speechma TTS – Fully automatic (no paid API key required)
- *
- * Captcha solver priority:
- *   1. Local Tesseract OCR  (gratis, npm i tesseract.js)
- *   2. 2Captcha             (opsional, kalau TWOCAPTCHA_KEY ada)
- *
- * Rate-limit detection + exponential backoff + auto retry
- */
-
 import { logger } from '../util/logger.js';
 import { config } from '../config.js';
 import { createWorker } from 'tesseract.js';
 import sharp from 'sharp';
 
-// Speechma selalu minta kode 5 digit ("Please enter the 5-digit code")
 const CAPTCHA_LEN = 5;
-
 const BASE = 'https://speechma.com';
 const DEFAULT_VOICE = process.env.SPEECHMA_VOICE || config.tts?.speechmaVoice || 'ai-id-id-meditation-f';
 
-// Rate limit state
 const rateLimit = {
     blockedUntil: 0,
-    consecutiveFails: 0,
+    consecutiveFails: 0
 };
 
 const HEADERS = {
-    'accept': '*/*',
+    accept: '*/*',
     'accept-language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
     'content-type': 'application/json',
-    'origin': 'https://speechma.com',
-    'referer': 'https://speechma.com/voice/rina-indonesian',
-    'user-agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
+    origin: 'https://speechma.com',
+    referer: 'https://speechma.com/voice/rina-indonesian',
+    'user-agent':
+        'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
     'sec-ch-ua': '"Chromium";v="137", "Not/A)Brand";v="24"',
     'sec-ch-ua-mobile': '?1',
     'sec-ch-ua-platform': '"Android"',
     'sec-fetch-dest': 'empty',
     'sec-fetch-mode': 'cors',
-    'sec-fetch-site': 'same-origin',
+    'sec-fetch-site': 'same-origin'
 };
 
 function sleep(ms) {
@@ -57,28 +45,20 @@ function isRateLimited(msg = '') {
     );
 }
 
-// ───────────────────── Local OCR (Tesseract) ─────────────────────
 let _worker = null;
-
 async function getTesseractWorker() {
     if (_worker) return _worker;
     _worker = await createWorker('eng', 1, {
-        logger: () => {},
+        logger: () => {}
     });
     await _worker.setParameters({
         tessedit_char_whitelist: '0123456789',
         tessedit_pageseg_mode: '7',
-        user_defined_dpi: '300',
+        user_defined_dpi: '300'
     });
     return _worker;
 }
 
-/**
- * Bikin beberapa versi gambar captcha yang sudah dibersihkan.
- * Noise/garis di captcha sering dibaca Tesseract sebagai digit ekstra
- * (itu penyebab hasil 6 digit), jadi kita coba beberapa preprocessing
- * lalu ambil yang hasilnya tepat 5 digit.
- */
 async function buildVariants(buffer) {
     const base = () =>
         sharp(buffer)
@@ -92,9 +72,7 @@ async function buildVariants(buffer) {
     const add = async (name, pipeline) => {
         try {
             variants.push({ name, buf: await pipeline.png().toBuffer() });
-        } catch {
-            /* variant gagal dibuat, lewati */
-        }
+        } catch {}
     };
 
     await add('threshold-140', base().median(3).threshold(140));
@@ -118,7 +96,9 @@ async function solveWithTesseract(base64Image) {
     for (const v of variants) {
         let text = '';
         try {
-            ({ data: { text } } = await worker.recognize(v.buf));
+            ({
+                data: { text }
+            } = await worker.recognize(v.buf));
         } catch {
             continue;
         }
@@ -128,13 +108,11 @@ async function solveWithTesseract(base64Image) {
         if (digits.length === CAPTCHA_LEN) {
             const n = (votes.get(digits) || 0) + 1;
             votes.set(digits, n);
-            // Dua versi sepakat → cukup yakin, langsung pakai
             if (n >= 2) return digits;
         }
     }
 
     if (votes.size > 0) {
-        // Tidak ada yang sepakat; ambil yang suaranya terbanyak (urutan pertama kalau seri)
         return [...votes.entries()].sort((a, b) => b[1] - a[1])[0][0];
     }
 
@@ -143,7 +121,6 @@ async function solveWithTesseract(base64Image) {
     throw err;
 }
 
-// ───────────────────── 2Captcha (opsional) ─────────────────────
 async function solveWith2Captcha(base64Image) {
     const apiKey = config.tts?.twoCaptchaKey || process.env.TWOCAPTCHA_KEY;
     if (!apiKey) throw new Error('TWOCAPTCHA_KEY tidak di-set');
@@ -173,7 +150,6 @@ async function solveWith2Captcha(base64Image) {
     throw new Error('2Captcha timeout');
 }
 
-// ───────────────────── Solver utama (auto pilih) ─────────────────────
 async function solveCaptcha(base64Image) {
     try {
         const code = await solveWithTesseract(base64Image);
@@ -195,12 +171,9 @@ async function solveCaptcha(base64Image) {
         return code;
     }
 
-    throw new Error(
-        'Gagal solve captcha. Install tesseract.js (npm i tesseract.js) atau set TWOCAPTCHA_KEY'
-    );
+    throw new Error('Gagal solve captcha. Install tesseract.js (npm i tesseract.js) atau set TWOCAPTCHA_KEY');
 }
 
-// ───────────────────── Speechma Core ─────────────────────
 async function fetchCaptcha() {
     const res = await fetch(`${BASE}/com.api/captcha/captcha.php?t=${Date.now()}`, { headers: HEADERS });
     if (!res.ok) throw new Error(`Captcha GET failed: HTTP ${res.status}`);
@@ -213,7 +186,7 @@ async function validateCaptcha(code, token) {
     const res = await fetch(`${BASE}/com.api/captcha/captcha.php`, {
         method: 'POST',
         headers: HEADERS,
-        body: JSON.stringify({ code, token }),
+        body: JSON.stringify({ code, token })
     });
 
     if (!res.ok) {
@@ -222,12 +195,7 @@ async function validateCaptcha(code, token) {
     }
 
     const data = await res.json();
-    const pass =
-        data.captcha_pass ||
-        data.pass ||
-        data.token ||
-        data.data?.captcha_pass ||
-        data.result?.captcha_pass;
+    const pass = data.captcha_pass || data.pass || data.token || data.data?.captcha_pass || data.result?.captcha_pass;
 
     if (!pass) {
         const err = new Error(
@@ -245,7 +213,7 @@ async function createTtsJob(text, voice, captchaPass) {
     const res = await fetch(`${BASE}/com.api/studio-tts.php`, {
         method: 'POST',
         headers: HEADERS,
-        body: JSON.stringify({ text, voice, captcha_pass: captchaPass }),
+        body: JSON.stringify({ text, voice, captcha_pass: captchaPass })
     });
 
     const ct = res.headers.get('content-type') || '';
@@ -262,12 +230,11 @@ async function createTtsJob(text, voice, captchaPass) {
 }
 
 async function pollJob(jobToken, maxAttempts = 24) {
-    // Agresif di awal (1.2s), lalu pelan (2.5s) — total ~45s max
     for (let i = 0; i < maxAttempts; i++) {
         const res = await fetch(`${BASE}/com.api/studio-tts.php`, {
             method: 'POST',
             headers: HEADERS,
-            body: JSON.stringify({ action: 'poll', job_token: jobToken }),
+            body: JSON.stringify({ action: 'poll', job_token: jobToken })
         });
 
         const ct = res.headers.get('content-type') || '';
@@ -278,9 +245,10 @@ async function pollJob(jobToken, maxAttempts = 24) {
         }
 
         let data = {};
-        try { data = await res.json(); } catch {}
+        try {
+            data = await res.json();
+        } catch {}
 
-        // Server bilang sibuk / error → anggap gagal biar fallback cepat
         const msg = String(data.message || data.error || data.status || '').toLowerCase();
         if (data.error || data.success === false) {
             throw new Error(data.message || data.error || 'Poll gagal');
@@ -298,7 +266,6 @@ async function pollJob(jobToken, maxAttempts = 24) {
     throw new Error('Polling timeout (~45s) — Speechma lambat');
 }
 
-// ───────────────────── Public API ─────────────────────
 export const speechmaApi = {
     async tts(text, options = {}) {
         const voice = options.voice || DEFAULT_VOICE;
@@ -332,13 +299,11 @@ export const speechmaApi = {
                 rateLimit.consecutiveFails = 0;
                 logger.info(`[speechma] sukses – ${(audio.length / 1024).toFixed(1)} KB`);
                 return audio;
-
             } catch (err) {
                 lastError = err;
                 const msg = err.message || String(err);
                 logger.warn(`[speechma] attempt ${attempt} gagal: ${msg}`);
 
-                // Captcha salah/OCR meleset itu normal → jangan dihitung rate-limit
                 if (!err.captcha) rateLimit.consecutiveFails++;
 
                 if (isRateLimited(msg) || rateLimit.consecutiveFails >= 4) {
@@ -363,7 +328,5 @@ export const speechmaApi = {
 
     blockedSeconds() {
         return Math.max(0, Math.ceil((rateLimit.blockedUntil - Date.now()) / 1000));
-    },
+    }
 };
-
-export default speechmaApi;

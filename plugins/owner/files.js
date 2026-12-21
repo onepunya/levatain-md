@@ -13,9 +13,9 @@ export default plugin('writefile', 'readfile', 'deletefile', 'listdir', 'rmfile'
             'writefile notes.txt\nisi catatan',
             'readfile package.json',
             'deletefile temp.txt',
-            'listdir plugins/owner',
+            'listdir plugins/owner'
         ],
-        args: { path_and_content: 'path relative to project root; for writefile put content after first newline' },
+        args: { path_and_content: 'path relative to project root; for writefile put content after first newline' }
     })
     .run(async (sock, { body, command, reply, isOwner }) => {
         const args = getArgs(body);

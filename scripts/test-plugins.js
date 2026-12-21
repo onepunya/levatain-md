@@ -14,10 +14,10 @@ const report = await runPluginTests({
     light: flags.has('--light'),
     retries: flags.has('--no-retry') ? 0 : 1,
     ...(Number.isFinite(delay) && delay >= 0 && args.some(arg => arg.startsWith('--delay=')) ? { delayMs: delay } : {}),
-    onProgress: ({ index, total, spec }) => console.log(`[${index + 1}/${total}] ${spec.key}`),
+    onProgress: ({ index, total, spec }) => console.log(`[${index + 1}/${total}] ${spec.key}`)
 });
 
-console.log(`\n${formatReport(report, { full: flags.has('--full'), bold: (text) => text })}`);
+console.log(`\n${formatReport(report, { full: flags.has('--full'), bold: text => text })}`);
 
 const saved = await saveReport(report).catch(() => null);
 if (saved) console.log(`\nDetail lengkap: ${saved}`);

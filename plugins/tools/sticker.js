@@ -8,16 +8,11 @@ export default plugin('sticker', 's')
     .in('tools')
     .desc('Convert image/video to a WhatsApp sticker')
     .prefixOnly()
-    .signal('User asks to make a sticker from a sent image or video', ['make this a sticker', 'sticker from this image'])
-    .run(async (sock, {
-        body,
-        message,
-        raw,
-        pushname,
-        reply,
-        send,
-        typing
-    }) => {
+    .signal('User asks to make a sticker from a sent image or video', [
+        'make this a sticker',
+        'sticker from this image'
+    ])
+    .run(async (sock, { body, message, raw, pushname, reply, send, typing }) => {
         const result = await downloadMedia(raw, message.quoted, ['image', 'video']);
         if (!result) return reply(msg('need.image_video'));
 
@@ -28,7 +23,7 @@ export default plugin('sticker', 's')
                 mimetype: result.mimetype || '',
                 pack: global.botName,
                 author: pushname || config.bot.stickerAuthor,
-                mode: parseStickerMode(getArgs(body || '')),
+                mode: parseStickerMode(getArgs(body || ''))
             });
             await send({ sticker: buffer });
         } catch (e) {

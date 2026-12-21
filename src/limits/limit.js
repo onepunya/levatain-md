@@ -4,8 +4,7 @@ const RESET_MS = config.limits.resetHours * 60 * 60 * 1000;
 
 export const PLANS = config.limits.plans;
 
-
-const COST_MULTIPLIER = Math.max(0.1, Number(process.env.LIMIT_COST_MULTIPLIER) || 3);
+const COST_MULTIPLIER = Math.max(0.1, Number(process.env.LIMIT_COST_MULTIPLIER) || 10);
 
 const FEATURE_COST = {
     default: 1.0,
@@ -33,7 +32,7 @@ const FEATURE_COST = {
     nightcore: 1.5,
     bassboost: 1.5,
     vaporwave: 1.5,
-    slowedreverb:1.5,
+    slowedreverb: 1.5,
     reverb: 1.5,
     echo: 1.5,
     reverse: 1.5,
@@ -57,7 +56,7 @@ const FEATURE_COST = {
     khodam: 1.5,
     mykhodam: 1.5,
     roast: 1.5,
-    roasting: 1.5,
+    roasting: 1.5
 };
 
 const BAR_LEN = 14;
@@ -137,12 +136,14 @@ export function getLimitInfo(user) {
         planLabel: planMeta.label,
         planExpiry: user.planExpiry || 0,
         planLeft,
-        registered: !!user.registered,
+        registered: !!user.registered
     };
 }
 
 export function getFeatureCost(cmd = '') {
-    const key = String(cmd || '').toLowerCase().replace(/^\./, '');
+    const key = String(cmd || '')
+        .toLowerCase()
+        .replace(/^\./, '');
     const base = FEATURE_COST[key] ?? FEATURE_COST.default;
     return +(base * COST_MULTIPLIER).toFixed(2);
 }
@@ -171,9 +172,10 @@ export async function checkAndConsume(user, cmd, isOwner = false) {
 
 export function buildLimitCard(info, name = 'User') {
     const bar = renderBattery(info.pctRemain);
-    const planLine = info.planLeft > 0
-        ? `📦 Plan *${info.planLabel}* · left ${formatDuration(info.planLeft)}`
-        : `📦 Plan *${info.planLabel}*`;
+    const planLine =
+        info.planLeft > 0
+            ? `📦 Plan *${info.planLabel}* · left ${formatDuration(info.planLeft)}`
+            : `📦 Plan *${info.planLabel}*`;
     const reg = info.registered ? '✅ Registered' : '❌ Not registered';
     return [
         `⚡ *Limit Status* — ${name}`,
@@ -184,7 +186,7 @@ export function buildLimitCard(info, name = 'User') {
         planLine,
         `🪪 ${reg}`,
         '',
-        `_Limit resets automatically every ${config.limits.resetHours} hours_`,
+        `_Limit resets automatically every ${config.limits.resetHours} hours_`
     ].join('\n');
 }
 

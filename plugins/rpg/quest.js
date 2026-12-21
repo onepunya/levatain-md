@@ -7,7 +7,7 @@ import {
     ensureQuests,
     claimQuest,
     buildQuestText,
-    generateLevelUpImage,
+    generateLevelUpImage
 } from '../../src/rpg/index.js';
 
 export default plugin('quest', 'quests', 'misi')
@@ -46,7 +46,7 @@ export default plugin('quest', 'quests', 'misi')
                 const map = {
                     INVALID: t('quest_need', lang),
                     CLAIMED: t('quest_claimed', lang),
-                    INCOMPLETE: t('quest_incomplete', lang, result.prog, result.target),
+                    INCOMPLETE: t('quest_incomplete', lang, result.prog, result.target)
                 };
                 return reply(map[result.reason] || `❌ ${result.reason}`);
             }
@@ -66,11 +66,11 @@ export default plugin('quest', 'quests', 'misi')
                 try {
                     const img = await generateLevelUpImage(char, {
                         oldLevel: result.levelResult.oldLevel,
-                        newLevel: result.levelResult.newLevel,
+                        newLevel: result.levelResult.newLevel
                     });
                     await reply({
                         image: img,
-                        caption: t('level_up_caption', lang, result.levelResult.oldLevel, result.levelResult.newLevel),
+                        caption: t('level_up_caption', lang, result.levelResult.oldLevel, result.levelResult.newLevel)
                     });
                 } catch {}
             }
@@ -82,7 +82,7 @@ export default plugin('quest', 'quests', 'misi')
             `━━━━━━━━━━━━━━━━`,
             buildQuestText(char, lang),
             `━━━━━━━━━━━━━━━━`,
-            t('quest_need', lang),
+            t('quest_need', lang)
         ].join('\n');
 
         await reply(text);

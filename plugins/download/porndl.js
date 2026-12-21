@@ -18,7 +18,7 @@ export default plugin('porn')
     .ai({
         trigger: 'User asks for adult video download links',
         examples: ['porn url video dewasa', 'download video porno ini'],
-        args: { url: 'Adult video URL' },
+        args: { url: 'Adult video URL' }
     })
     .run(async (sock, { body, reply, typing, from, m }) => {
         const url = getArgs(body);
@@ -37,8 +37,10 @@ export default plugin('porn')
             const caption = [
                 data.title ? `🎬 *${data.title}*` : null,
                 data.quality ? `📊 *Quality:* ${data.quality}` : null,
-                data.duration ? `⏱️ *Duration:* ${data.duration}` : null,
-            ].filter(Boolean).join('\n');
+                data.duration ? `⏱️ *Duration:* ${data.duration}` : null
+            ]
+                .filter(Boolean)
+                .join('\n');
 
             await sock.sendMessage(
                 from ?? m?.chat,
@@ -46,7 +48,7 @@ export default plugin('porn')
                     video: { url: data.url },
                     mimetype: data.mimetype || 'video/mp4',
                     fileName: data.fileName || 'video.mp4',
-                    caption,
+                    caption
                 },
                 { quoted: m }
             );
@@ -60,7 +62,7 @@ const BASE = 'https://dirpy.com';
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (s) =>
+const decode = s =>
     s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => {
         if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? m;
         const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
@@ -78,10 +80,10 @@ function attrs(tag) {
 
 const TAG_ARGS = `(?:\\s(?:"[^"]*"|'[^']*'|[^'">])*)?>`;
 const findTags = (html, name) =>
-    [...html.matchAll(new RegExp(`<${name}${TAG_ARGS}`, 'gi'))].map((m) => ({
+    [...html.matchAll(new RegExp(`<${name}${TAG_ARGS}`, 'gi'))].map(m => ({
         attr: attrs(m[0]),
         index: m.index,
-        raw: m[0],
+        raw: m[0]
     }));
 
 function selectOptions(html, tag) {
@@ -104,7 +106,7 @@ function selectOptions(html, tag) {
                 value,
                 label,
                 selected: 'selected' in a,
-                premium: /premium/i.test(value + label) || label.endsWith('*'),
+                premium: /premium/i.test(value + label) || label.endsWith('*')
             });
         }
     }
@@ -112,7 +114,7 @@ function selectOptions(html, tag) {
 }
 
 function parsePanel(html) {
-    const byId = (id) => findTags(html, '[\\w-]+').find((t) => t.attr.id === id);
+    const byId = id => findTags(html, '[\\w-]+').find(t => t.attr.id === id);
     const form = byId('downloadForm');
     const panel = byId('studioPanel');
     if (!form || !panel) {
@@ -134,18 +136,18 @@ function parsePanel(html) {
     }
     for (const tag of findTags(body, 'select')) {
         const opts = selectOptions(body, tag);
-        const chosen = opts.find((o) => o.selected) ?? opts[0];
+        const chosen = opts.find(o => o.selected) ?? opts[0];
         if (tag.attr.name && !('disabled' in tag.attr) && chosen) fields[tag.attr.name] = chosen.value;
     }
     if (!fields.csrf_token || !fields.video_url || !fields.video_id) {
         throw new DirpyError('LAYOUT_CHANGED', 'Data formulir Dirpy tidak lengkap.');
     }
 
-    const options = (id) => {
+    const options = id => {
         const tag = byId(id);
         return tag ? selectOptions(html, tag).map(({ selected, ...o }) => o) : [];
     };
-    const value = (id) => byId(id)?.attr.value;
+    const value = id => byId(id)?.attr.value;
     const duration = panel.attr['data-duration-readable']?.trim() || value('endTime') || null;
     const parts = /^(\d+:){1,2}\d+$/.test(duration ?? '') ? duration.split(':').map(Number) : null;
 
@@ -160,8 +162,8 @@ function parsePanel(html) {
             audioFormats: options('audioCodec'),
             qualities: options('videoQuality'),
             videoFormats: options('videoFormat'),
-            highestFreeQuality: value('highestFreeVidQuality') || null,
-        },
+            highestFreeQuality: value('highestFreeVidQuality') || null
+        }
     };
 }
 
@@ -173,7 +175,7 @@ function createSession(signal) {
             Accept: 'text/html,application/json;q=0.9,*/*;q=0.5',
             'Accept-Language': 'en-US,en;q=0.9',
             Origin: BASE,
-            Referer: `${BASE}/studio`,
+            Referer: `${BASE}/studio`
         };
         if (jar.size) headers.Cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
         if (csrf) headers['X-CSRFToken'] = csrf;
@@ -190,7 +192,8 @@ function createSession(signal) {
         }
         const s = res.status;
         if (s === 429) throw new DirpyError('RATE_LIMIT', 'Dirpy membatasi permintaan, coba lagi nanti.', s);
-        if (s === 401 || s === 403) throw new DirpyError('BLOCKED', 'Dirpy menolak permintaan (verifikasi browser/login).', s);
+        if (s === 401 || s === 403)
+            throw new DirpyError('BLOCKED', 'Dirpy menolak permintaan (verifikasi browser/login).', s);
         if (s >= 400) throw new DirpyError('HTTP_ERROR', `Dirpy mengembalikan HTTP ${s}.`, s);
         if (s >= 300) {
             if (!allowRedirect) throw new DirpyError('UNEXPECTED_REDIRECT', 'Dirpy mengalihkan permintaan.', s);
@@ -206,8 +209,14 @@ function createSession(signal) {
             }
             const type = String(json?.type ?? '').toLowerCase();
             if (['error', 'premium', 'pro'].includes(type) || s === 201) {
-                const message = String(json?.message ?? 'Dirpy menolak permintaan.').replace(/<[^>]*>/g, ' ').trim();
-                throw new DirpyError(type === 'premium' || type === 'pro' ? 'PREMIUM_REQUIRED' : 'REJECTED', message, s);
+                const message = String(json?.message ?? 'Dirpy menolak permintaan.')
+                    .replace(/<[^>]*>/g, ' ')
+                    .trim();
+                throw new DirpyError(
+                    type === 'premium' || type === 'pro' ? 'PREMIUM_REQUIRED' : 'REJECTED',
+                    message,
+                    s
+                );
             }
         }
         return { status: s, text, json };
@@ -239,10 +248,6 @@ async function run(url, timeout, task) {
     }
 }
 
-export function getInfo(url, { timeout = 60_000 } = {}) {
-    return run(url, timeout, async (_request, { info }) => info);
-}
-
 async function download(
     url,
     {
@@ -254,7 +259,7 @@ async function download(
         filename,
         tags = {},
         timeout = 180_000,
-        pollInterval = 3000,
+        pollInterval = 3000
     } = {}
 ) {
     return run(url, timeout, async (request, { info, fields }, signal) => {
@@ -269,14 +274,14 @@ async function download(
         }
 
         const free = (list, val, name) => {
-            const found = list.find((o) => o.value === val);
+            const found = list.find(o => o.value === val);
             if (!found) throw new DirpyError('INVALID_OPTION', `${name} '${val}' tidak tersedia.`);
             if (found.premium) throw new DirpyError('PREMIUM_REQUIRED', `${name} '${val}' butuh Dirpy Premium.`);
         };
 
         const defaultQuality = (
-            info.qualities.find((o) => o.value === info.highestFreeQuality && !o.premium) ??
-            info.qualities.find((o) => !o.premium)
+            info.qualities.find(o => o.value === info.highestFreeQuality && !o.premium) ??
+            info.qualities.find(o => !o.premium)
         )?.value;
 
         const name =
@@ -291,12 +296,12 @@ async function download(
             output_filename: name,
             request_id: '',
             start: String(start),
-            end: String(stop),
+            end: String(stop)
         };
 
         if (defaultQuality) form.video_quality = defaultQuality;
-        if (info.videoFormats.some((o) => o.value === 'mp4' && !o.premium)) form.video_format = 'mp4';
-        if (info.audioFormats.some((o) => o.value === 'mp3' && !o.premium)) form.audio_codec = 'mp3';
+        if (info.videoFormats.some(o => o.value === 'mp4' && !o.premium)) form.video_format = 'mp4';
+        if (info.audioFormats.some(o => o.value === 'mp3' && !o.premium)) form.audio_codec = 'mp3';
 
         if (type === 'audio') {
             free(info.audioFormats, 'mp3', 'Format');
@@ -323,14 +328,14 @@ async function download(
             const { json } = await request('/download/status', {
                 method: 'POST',
                 form: { request_id: requestId, csrf_token: csrf },
-                csrf,
+                csrf
             });
             const state = String(json?.file_status ?? '').toUpperCase();
             if (state === 'COMPLETE') break;
             if (!['PROCESSING', 'PENDING', 'QUEUED', 'WAITING', 'STARTED'].includes(state)) {
                 throw new DirpyError('JOB_FAILED', json?.message || 'Konversi Dirpy gagal.');
             }
-            await new Promise((resolve) => setTimeout(resolve, pollInterval));
+            await new Promise(resolve => setTimeout(resolve, pollInterval));
             signal.throwIfAborted();
         }
 
@@ -338,7 +343,7 @@ async function download(
             method: 'POST',
             form: { ...form, request_id: requestId },
             csrf,
-            allowRedirect: true,
+            allowRedirect: true
         });
         if (!file.location) throw new DirpyError('NO_DOWNLOAD_LINK', 'Dirpy tidak memberi tautan unduhan.');
         const link = new URL(file.location, BASE);
@@ -352,20 +357,7 @@ async function download(
             fileName: `${name}.${ext}`,
             mimetype: type === 'audio' ? 'audio/mpeg' : 'video/mp4',
             thumbnail: info.thumbnail,
-            duration: info.duration,
+            duration: info.duration
         };
     });
-}
-
-async function getVideoInfo(url) {
-    const result = await download(url, { type: 'video' });
-    return {
-        title: result.title,
-        download_urls: [
-            {
-                name: result.quality,
-                url: result.url,
-            },
-        ],
-    };
 }

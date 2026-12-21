@@ -21,10 +21,14 @@ function exportsOf(file, seen = new Set()) {
 
     const text = readFileSync(file, 'utf8');
     const out = new Set();
-    for (const m of text.matchAll(/^export\s+(?:async\s+)?(?:function\*?|class|const|let|var)\s+([\w$]+)/gm)) out.add(m[1]);
+    for (const m of text.matchAll(/^export\s+(?:async\s+)?(?:function\*?|class|const|let|var)\s+([\w$]+)/gm))
+        out.add(m[1]);
     for (const m of text.matchAll(/^export\s*\{([^}]*)\}/gm)) {
         for (const part of m[1].split(',')) {
-            const name = part.trim().split(/\s+as\s+/).pop();
+            const name = part
+                .trim()
+                .split(/\s+as\s+/)
+                .pop();
             if (name) out.add(name);
         }
     }
@@ -54,7 +58,10 @@ for (const file of walk(ROOT)) {
         if (!existsSync(target)) continue;
         const available = exportsOf(target);
         for (const part of m[1].split(',')) {
-            const name = part.trim().split(/\s+as\s+/)[0].trim();
+            const name = part
+                .trim()
+                .split(/\s+as\s+/)[0]
+                .trim();
             if (name && !available.has(name)) problems.push(`missing export ${rel} imports "${name}" from ${m[2]}`);
         }
     }

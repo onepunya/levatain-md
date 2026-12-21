@@ -8,12 +8,7 @@ export default plugin('removebg', 'rmbg')
     .desc('Remove background from an image')
     .prefixOnly()
     .signal('User asks to remove image background or make it transparent', ['remove background foto ini', 'removebg'])
-    .run(async (sock, {
-        message,
-        raw,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { message, raw, reply, typing }) => {
         const result = await downloadMedia(raw, message.quoted, ['image']);
         if (!result) return reply(msg('need.image'));
 
@@ -25,7 +20,7 @@ export default plugin('removebg', 'rmbg')
             await reply({
                 image: output,
                 mimetype: 'image/png',
-                caption: msg('done.bg_removed'),
+                caption: msg('done.bg_removed')
             });
         } catch (e) {
             await reply(msg('fail.generic', { msg: e.message }));

@@ -2,7 +2,16 @@ import { intentEngine } from './engine.js';
 import { runAgentLoop } from './loop.js';
 import { config } from '../config.js';
 import { isAgentTool, runAgentTool } from './tools.js';
-import { getHistory, addHistory, clearHistory, getUserMemory, setUserMemory, getAllUsersContext, getSummary, foldHistoryIfNeeded } from './memory.js';
+import {
+    getHistory,
+    addHistory,
+    clearHistory,
+    getUserMemory,
+    setUserMemory,
+    getAllUsersContext,
+    getSummary,
+    foldHistoryIfNeeded
+} from './memory.js';
 import { shouldHandleAI, cleanTrigger, isOnCooldown } from './gate.js';
 import { collectImages, visionNote } from './vision.js';
 import { describeAttachment } from './attachments.js';
@@ -25,7 +34,7 @@ async function sendMoodSticker(sock, from, mood, raw) {
             type: 'image',
             pack: config.bot.stickerPack,
             author: config.bot.stickerAuthor,
-            mode: 'orig',
+            mode: 'orig'
         });
         await sock.sendMessage(from, { sticker: out }, { quoted: raw });
     } catch (e) {
@@ -41,7 +50,9 @@ export async function handleAI(sock, m, ctx) {
     if (!shouldHandleAI(body, { isGroup, isMentioned, isQuotedFromBot })) return false;
     if (isOnCooldown(primaryId)) return false;
 
-    const pick = String(body || '').trim().toLowerCase();
+    const pick = String(body || '')
+        .trim()
+        .toLowerCase();
     if (pick === 'lang_en' || pick === 'en' || pick === '.lang en') {
         if (db) db.lang = 'en';
         if (typeof saveDb === 'function') await saveDb();
@@ -68,7 +79,7 @@ export async function handleAI(sock, m, ctx) {
     const notes = [describeQuoted(m), attachmentNote, visionNote(images)].filter(Boolean).join('\n');
     const cleanText = notes
         ? `${typed || (attachmentNote ? 'Tolong lihat file ini.' : 'Hi!')}\n${notes}`
-        : (typed || 'Hi!');
+        : typed || 'Hi!';
 
     try {
         await sock.sendPresenceUpdate('composing', from);
@@ -76,34 +87,57 @@ export async function handleAI(sock, m, ctx) {
         const history = await getHistory(primaryId);
         const summary = await getSummary(primaryId);
         const memory = await getUserMemory(primaryId);
-        const memoryStr = Object.keys(memory).length > 0
-            ? Object.entries(memory).map(([k, v]) => `${k}: ${v}`).join(', ') : '';
+        const memoryStr =
+            Object.keys(memory).length > 0
+                ? Object.entries(memory)
+                      .map(([k, v]) => `${k}: ${v}`)
+                      .join(', ')
+                : '';
 
-        const asksAboutOthers = /\b(siapa (dia|itu|si)|who is|cari user|data user|info user lain|user lain)\b/i.test(typed);
+        const asksAboutOthers = /\b(siapa (dia|itu|si)|who is|cari user|data user|info user lain|user lain)\b/i.test(
+            typed
+        );
         const allUsersContext = asksAboutOthers ? await getAllUsersContext(primaryId) : '';
 
-        const userLang = (db?.lang === 'id') ? 'id' : 'en';
+        const userLang = db?.lang === 'id' ? 'id' : 'en';
 
         let progressKey = null;
-        const notifyProgress = async (payload) => {
+        const notifyProgress = async payload => {
             if (!config.dashboard.aiProgress) return;
-            const data = typeof payload === 'string' ? { phase: 'running', steps: [], pending: [] } : (payload || {});
+            const data = typeof payload === 'string' ? { phase: 'running', steps: [], pending: [] } : payload || {};
             const steps = Array.isArray(data.steps) ? data.steps : [];
             const pending = Array.isArray(data.pending) ? data.pending : [];
             const toolIcons = {
-                readfile: '📖', read_file: '📖', edit_file: '📝', editfile: '📝', patch_file: '📝',
-                writefile: '📄', write_file: '📄', deletefile: '🗑️', delete_file: '🗑️',
-                listdir: '📁', list_dir: '📁', search_in_files: '🔎', exec: '💻', sh: '💻', term: '💻',
-                sandbox_exec: '🧪', httpget: '🌐', http_get: '🌐', http_post: '📡',
-                sandbox_read: '📖', sandbox_write: '✍️', sandbox_list: '📂',
+                readfile: '📖',
+                read_file: '📖',
+                edit_file: '📝',
+                editfile: '📝',
+                patch_file: '📝',
+                writefile: '📄',
+                write_file: '📄',
+                deletefile: '🗑️',
+                delete_file: '🗑️',
+                listdir: '📁',
+                list_dir: '📁',
+                search_in_files: '🔎',
+                exec: '💻',
+                sh: '💻',
+                term: '💻',
+                sandbox_exec: '🧪',
+                httpget: '🌐',
+                http_get: '🌐',
+                http_post: '📡',
+                sandbox_read: '📖',
+                sandbox_write: '✍️',
+                sandbox_list: '📂'
             };
-            const completedLines = steps.map((step) => {
+            const completedLines = steps.map(step => {
                 const name = String(step.command || '').toLowerCase();
                 const icon = toolIcons[name] || '🔧';
                 const status = step.ok ? '🟢' : '🔴';
                 return `${status} ${icon} *${step.command}*${step.detail ? `\n   └ ${step.detail}` : ''}`;
             });
-            const pendingLines = pending.map((step) => {
+            const pendingLines = pending.map(step => {
                 const name = String(step.command || '').toLowerCase();
                 return `🟡 ${toolIcons[name] || '🔧'} *${step.command}* — menunggu hasil`;
             });
@@ -141,13 +175,19 @@ export async function handleAI(sock, m, ctx) {
                 summary,
                 allUsersContext,
                 lang: userLang,
-                images,
+                images
             },
             toolCtx: { isOwner, primaryId, from, lang: userLang, sock, pluginCtx: ctx, m },
             notify: notifyProgress,
             options: isOwner
                 ? config.agent
-                : { ...config.agent, maxStepsUser: Math.min(config.agent.maxStepsUser, remainingSteps(primaryId, config.agent.userStepsPerHour)) },
+                : {
+                      ...config.agent,
+                      maxStepsUser: Math.min(
+                          config.agent.maxStepsUser,
+                          remainingSteps(primaryId, config.agent.userStepsPerHour)
+                      )
+                  }
         });
 
         if (!isOwner) recordSteps(primaryId, steps.length);
@@ -157,11 +197,20 @@ export async function handleAI(sock, m, ctx) {
             db.hit = (db.hit || 0) + steps.length;
         }
 
-        const { command: aiCmd, args, message: aiMessage, messages: aiMessages, remember, mood, voice: wantsVoice, preReply, isError } = result;
+        const {
+            command: aiCmd,
+            args,
+            message: aiMessage,
+            messages: aiMessages,
+            remember,
+            mood,
+            voice: wantsVoice,
+            preReply,
+            isError
+        } = result;
 
         if (remember && typeof remember === 'object') {
-            for (const [k, v] of Object.entries(remember))
-                await setUserMemory(primaryId, k, v);
+            for (const [k, v] of Object.entries(remember)) await setUserMemory(primaryId, k, v);
         }
 
         const textChunks = [];
@@ -189,8 +238,6 @@ export async function handleAI(sock, m, ctx) {
             await sleep(400);
         }
 
-        // Kalau AI_VOICE_CHAT=false, flag voice:true dari AI diabaikan (prompt menyuruh AI
-        // set voice:true untuk chat biasa). VN tetap jalan kalau user sendiri yang memintanya.
         const voiceChatDefault = config.tts?.voiceChat !== false;
         const userAsksVoice =
             /(^|\s)(vn|vois|voice(\s*note)?|suara)(\s|$|[?!.,])/i.test(cleanText || body || '') &&
@@ -205,7 +252,11 @@ export async function handleAI(sock, m, ctx) {
                 await sock.sendPresenceUpdate('recording', from);
                 const mp3 = await api.generateVoiceNote(spoken);
                 const ogg = await toVoiceNoteOpus(mp3);
-                await sock.sendMessage(from, { audio: ogg, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: raw });
+                await sock.sendMessage(
+                    from,
+                    { audio: ogg, mimetype: 'audio/ogg; codecs=opus', ptt: true },
+                    { quoted: raw }
+                );
             } catch (e) {
                 logger.error(`[AI voice] ${e.message}`);
                 for (let i = 0; i < textChunks.length; i++) {
@@ -222,10 +273,15 @@ export async function handleAI(sock, m, ctx) {
 
         if (!isError) {
             await addHistory(primaryId, 'user', cleanText || body);
-            foldHistoryIfNeeded(primaryId, (prev, msgs) => api.summarizeChat(prev, msgs)).catch(e => logger.warn(`[AI fold] ${e.message}`));
+            foldHistoryIfNeeded(primaryId, (prev, msgs) => api.summarizeChat(prev, msgs)).catch(e =>
+                logger.warn(`[AI fold] ${e.message}`)
+            );
             const ranCmd = aiCmd && aiCmd !== 'chat' && aiCmd !== 'reset_memory';
-            const historyText = textChunks.join('\n')
-                || (ranCmd ? `[${config.bot.persona} sudah menjalankan fitur ${aiCmd}${args ? `: ${String(args).slice(0, 120)}` : ''}]` : '');
+            const historyText =
+                textChunks.join('\n') ||
+                (ranCmd
+                    ? `[${config.bot.persona} sudah menjalankan fitur ${aiCmd}${args ? `: ${String(args).slice(0, 120)}` : ''}]`
+                    : '');
             if (historyText) await addHistory(primaryId, 'assistant', historyText);
         }
 
@@ -268,7 +324,7 @@ export async function handleAI(sock, m, ctx) {
                 ...ctx,
                 body: args ? `${aiCmd} ${args}` : aiCmd,
                 message: m,
-                command: aiCmd,
+                command: aiCmd
             });
         };
 
@@ -287,7 +343,6 @@ export async function handleAI(sock, m, ctx) {
 
         db.hit = (db.hit || 0) + 1;
         await saveDb();
-
     } catch (e) {
         logger.error(`[AI] ${e.message}`);
         await sock.sendMessage(from, { text: '⚠️ Something went wrong. Try again!' }, { quoted: raw });

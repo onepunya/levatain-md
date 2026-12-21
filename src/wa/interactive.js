@@ -1,22 +1,19 @@
-import {
-    proto,
-    generateWAMessageFromContent,
-    prepareWAMessageMedia,
-} from '@whiskeysockets/baileys';
+import { proto, generateWAMessageFromContent, prepareWAMessageMedia } from '@whiskeysockets/baileys';
 import { logger } from '../util/logger.js';
-import { runFfmpegTempFile } from '../util/utils.js';
 import { detectDevice, supportsInteractive } from './device.js';
 import { assertPublicUrl } from '../ai/web.js';
 
 export function unwrapMessage(message) {
     if (!message) return {};
-    return message.ephemeralMessage?.message
-        || message.viewOnceMessage?.message
-        || message.viewOnceMessageV2?.message
-        || message.viewOnceMessageV2Extension?.message
-        || message.documentWithCaptionMessage?.message
-        || message.editedMessage?.message
-        || message;
+    return (
+        message.ephemeralMessage?.message ||
+        message.viewOnceMessage?.message ||
+        message.viewOnceMessageV2?.message ||
+        message.viewOnceMessageV2Extension?.message ||
+        message.documentWithCaptionMessage?.message ||
+        message.editedMessage?.message ||
+        message
+    );
 }
 
 function nativeFlowId(ir) {
@@ -32,17 +29,19 @@ function nativeFlowId(ir) {
 
 export function extractBody(m) {
     const msg = unwrapMessage(m?.message);
-    return msg.conversation
-        || msg.extendedTextMessage?.text
-        || msg.imageMessage?.caption
-        || msg.videoMessage?.caption
-        || msg.documentMessage?.caption
-        || msg.buttonsResponseMessage?.selectedButtonId
-        || msg.templateButtonReplyMessage?.selectedId
-        || msg.listResponseMessage?.singleSelectReply?.selectedRowId
-        || nativeFlowId(msg.interactiveResponseMessage)
-        || msg.interactiveResponseMessage?.body?.text
-        || '';
+    return (
+        msg.conversation ||
+        msg.extendedTextMessage?.text ||
+        msg.imageMessage?.caption ||
+        msg.videoMessage?.caption ||
+        msg.documentMessage?.caption ||
+        msg.buttonsResponseMessage?.selectedButtonId ||
+        msg.templateButtonReplyMessage?.selectedId ||
+        msg.listResponseMessage?.singleSelectReply?.selectedRowId ||
+        nativeFlowId(msg.interactiveResponseMessage) ||
+        msg.interactiveResponseMessage?.body?.text ||
+        ''
+    );
 }
 
 const VIDEO_RE = /\.(mp4|mov|webm|gif)(\?.*)?$/i;
@@ -109,7 +108,7 @@ async function loadMedia(rawUrl) {
     for (let hop = 0; hop <= 4; hop++) {
         response = await fetch(target, {
             redirect: 'manual',
-            signal: AbortSignal.timeout(20_000),
+            signal: AbortSignal.timeout(20_000)
         });
         if (response.status >= 300 && response.status < 400 && response.headers.get('location')) {
             target = await assertPublicUrl(new URL(response.headers.get('location'), target).href);
@@ -150,14 +149,7 @@ export async function sendThumbFromUrl(sock, jid, { caption, quoted, thumbUrl } 
     return sock.sendMessage(jid, content, quoted ? { quoted } : {});
 }
 
-export async function sendCategoryMenu(sock, jid, {
-    caption,
-    footer,
-    quoted,
-    sections,
-    device,
-    thumbUrl,
-} = {}) {
+export async function sendCategoryMenu(sock, jid, { caption, footer, quoted, sections, device, thumbUrl } = {}) {
     const url = thumbUrl || global.thumb;
     const dev = device || detectDevice(quoted);
     const canList = supportsInteractive(dev);
@@ -181,7 +173,7 @@ async function sendNativeList(sock, jid, { caption, footer, quoted, sections, th
         isVid
             ? { video: await loadMedia(thumbUrl), gifPlayback: true, mimetype: 'video/mp4' }
             : { image: { url: thumbUrl } },
-        { upload: sock.waUploadToServer },
+        { upload: sock.waUploadToServer }
     );
 
     const interactive = proto.Message.InteractiveMessage.create({
@@ -190,7 +182,7 @@ async function sendNativeList(sock, jid, { caption, footer, quoted, sections, th
         header: proto.Message.InteractiveMessage.Header.create({
             title: global.botName || 'Levatain-MD',
             hasMediaAttachment: true,
-            ...(isVid ? { videoMessage: media.videoMessage } : { imageMessage: media.imageMessage }),
+            ...(isVid ? { videoMessage: media.videoMessage } : { imageMessage: media.imageMessage })
         }),
         nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
             buttons: [
@@ -198,18 +190,18 @@ async function sendNativeList(sock, jid, { caption, footer, quoted, sections, th
                     name: 'single_select',
                     buttonParamsJson: JSON.stringify({
                         title: 'Select Category',
-                        sections,
-                    }),
+                        sections
+                    })
                 }),
                 proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
                     name: 'quick_reply',
                     buttonParamsJson: JSON.stringify({
                         display_text: 'All Menu',
-                        id: '.allmenu',
-                    }),
-                }),
-            ],
-        }),
+                        id: '.allmenu'
+                    })
+                })
+            ]
+        })
     });
 
     const msg = generateWAMessageFromContent(
@@ -217,18 +209,18 @@ async function sendNativeList(sock, jid, { caption, footer, quoted, sections, th
         {
             messageContextInfo: {
                 deviceListMetadata: {},
-                deviceListMetadataVersion: 2,
+                deviceListMetadataVersion: 2
             },
-            interactiveMessage: interactive,
+            interactiveMessage: interactive
         },
-        { userJid: sock.user?.id, quoted },
+        { userJid: sock.user?.id, quoted }
     );
 
     const additionalNodes = buildBizNodes(jid);
 
     await sock.relayMessage(jid, msg.message, {
         messageId: msg.key.id,
-        additionalNodes,
+        additionalNodes
     });
     return msg;
 }
@@ -246,7 +238,7 @@ export async function sendLangPicker(sock, jid, { quoted, device } = {}) {
             const interactive = proto.Message.InteractiveMessage.create({
                 body: proto.Message.InteractiveMessage.Body.create({ text: caption }),
                 footer: proto.Message.InteractiveMessage.Footer.create({
-                    text: global.botName || 'Levatain-MD',
+                    text: global.botName || 'Levatain-MD'
                 }),
                 nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
                     buttons: [
@@ -254,18 +246,18 @@ export async function sendLangPicker(sock, jid, { quoted, device } = {}) {
                             name: 'quick_reply',
                             buttonParamsJson: JSON.stringify({
                                 display_text: 'English 🇬🇧',
-                                id: 'lang_en',
-                            }),
+                                id: 'lang_en'
+                            })
                         }),
                         proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
                             name: 'quick_reply',
                             buttonParamsJson: JSON.stringify({
                                 display_text: 'Indonesia 🇮🇩',
-                                id: 'lang_id',
-                            }),
-                        }),
-                    ],
-                }),
+                                id: 'lang_id'
+                            })
+                        })
+                    ]
+                })
             });
 
             const msg = generateWAMessageFromContent(
@@ -273,11 +265,11 @@ export async function sendLangPicker(sock, jid, { quoted, device } = {}) {
                 {
                     messageContextInfo: {
                         deviceListMetadata: {},
-                        deviceListMetadataVersion: 2,
+                        deviceListMetadataVersion: 2
                     },
-                    interactiveMessage: interactive,
+                    interactiveMessage: interactive
                 },
-                { userJid: sock.user?.id, quoted },
+                { userJid: sock.user?.id, quoted }
             );
 
             const isGroup = jid.endsWith('@g.us');
@@ -292,12 +284,12 @@ export async function sendLangPicker(sock, jid, { quoted, device } = {}) {
                             content: [
                                 {
                                     tag: 'native_flow',
-                                    attrs: { v: '9', name: 'mixed' },
-                                },
-                            ],
-                        },
-                    ],
-                },
+                                    attrs: { v: '9', name: 'mixed' }
+                                }
+                            ]
+                        }
+                    ]
+                }
             ];
             if (!isGroup) {
                 additionalNodes.push({ tag: 'bot', attrs: { biz_bot: '1' } });
@@ -305,7 +297,7 @@ export async function sendLangPicker(sock, jid, { quoted, device } = {}) {
 
             await sock.relayMessage(jid, msg.message, {
                 messageId: msg.key.id,
-                additionalNodes,
+                additionalNodes
             });
             return { mode: 'buttons' };
         } catch (e) {
@@ -316,11 +308,9 @@ export async function sendLangPicker(sock, jid, { quoted, device } = {}) {
     await sock.sendMessage(
         jid,
         {
-            text:
-                caption +
-                '\n\nReply with:\n• *EN* or *.lang en*\n• *ID* or *.lang id*',
+            text: caption + '\n\nReply with:\n• *EN* or *.lang en*\n• *ID* or *.lang id*'
         },
-        quoted ? { quoted } : {},
+        quoted ? { quoted } : {}
     );
     return { mode: 'text' };
 }
@@ -334,99 +324,11 @@ function buildBizNodes(jid) {
                 {
                     tag: 'interactive',
                     attrs: { type: 'native_flow', v: '1' },
-                    content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }],
-                },
-            ],
-        },
+                    content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }]
+                }
+            ]
+        }
     ];
     if (!jid.endsWith('@g.us')) nodes.push({ tag: 'bot', attrs: { biz_bot: '1' } });
     return nodes;
-}
-
-const cardThumbCache = new Map();
-const MAX_CARD_THUMB_CACHE = 8 * 1024 * 1024;
-let cardThumbCacheBytes = 0;
-
-export async function getCardThumb(url, width = 320) {
-    const cached = cardThumbCache.get(url);
-    if (cached && Date.now() - cached.time < MEDIA_CACHE_TTL) {
-        cardThumbCache.delete(url);
-        cardThumbCache.set(url, cached);
-        return cached.buffer;
-    }
-    if (cached) {
-        cardThumbCache.delete(url);
-        cardThumbCacheBytes -= cached.buffer.length;
-    }
-    const source = await loadMedia(url);
-    const jpeg = await runFfmpegTempFile(source, {
-        inExt: 'src',
-        outExt: 'jpg',
-        idPrefix: 'cardthumb',
-        configure: command => command
-            .frames(1)
-            .outputOptions(['-vf', `scale=${width}:-2`, '-q:v', '6']),
-    });
-    if (jpeg.length <= 2 * 1024 * 1024) {
-        const old = cardThumbCache.get(url);
-        if (old) cardThumbCacheBytes -= old.buffer.length;
-        cardThumbCache.delete(url);
-        while (cardThumbCache.size && cardThumbCacheBytes + jpeg.length > MAX_CARD_THUMB_CACHE) {
-            const firstKey = cardThumbCache.keys().next().value;
-            const first = cardThumbCache.get(firstKey);
-            cardThumbCache.delete(firstKey);
-            cardThumbCacheBytes -= first.buffer.length;
-        }
-        cardThumbCache.set(url, { buffer: jpeg, time: Date.now() });
-        cardThumbCacheBytes += jpeg.length;
-    }
-    return jpeg;
-}
-
-export async function sendInfoCard(sock, jid, {
-    header = {},
-    body = '\u200B',
-    footer = '',
-    buttons = [],
-    mentions = [],
-    quoted,
-    viewOnce = true,
-} = {}) {
-    const IM = proto.Message.InteractiveMessage;
-    const interactive = IM.create({
-        header: IM.Header.create({
-            hasMediaAttachment: true,
-            locationMessage: proto.Message.LocationMessage.create({
-                degreesLatitude: 0,
-                degreesLongitude: 0,
-                name: header.name || '',
-                address: header.address || '',
-                url: header.url || '',
-                jpegThumbnail: header.thumbnail,
-            }),
-        }),
-        body: IM.Body.create({ text: body }),
-        footer: IM.Footer.create({ text: footer }),
-        nativeFlowMessage: IM.NativeFlowMessage.create({
-            buttons: buttons.map(b => IM.NativeFlowMessage.NativeFlowButton.create({
-                name: b.name,
-                buttonParamsJson: JSON.stringify(b.params ?? {}),
-            })),
-            messageParamsJson: '{}',
-        }),
-        contextInfo: proto.ContextInfo.create({ mentionedJid: mentions }),
-    });
-
-    const inner = {
-        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-        interactiveMessage: interactive,
-    };
-    const content = viewOnce ? { viewOnceMessage: { message: inner } } : inner;
-
-    const message = generateWAMessageFromContent(jid, content, { userJid: sock.user?.id, quoted });
-    await sock.relayMessage(jid, message.message, {
-        messageId: message.key.id,
-        additionalNodes: buildBizNodes(jid),
-    });
-    return message;
 }

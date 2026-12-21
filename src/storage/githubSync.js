@@ -23,18 +23,52 @@ const DEFAULT_EXCLUDES = [
     'cloudflared-*',
     'tunnel.log',
     '*.log',
-    '*.part',
+    '*.part'
 ];
 
 // File yang tetap boleh ikut walau cocok dengan pola exclude (template tanpa rahasia).
 const ALWAYS_INCLUDE = new Set(['.env.example']);
 
 const SKIP_EXTENSIONS = new Set([
-    '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.svgz', '.avif', '.heic', '.tiff',
-    '.mp3', '.ogg', '.opus', '.wav', '.m4a', '.aac', '.flac', '.amr',
-    '.mp4', '.webm', '.mkv', '.mov', '.avi', '.3gp',
-    '.zip', '.gz', '.tar', '.rar', '.7z', '.pdf', '.ttf', '.woff', '.woff2', '.otf',
-    '.exe', '.so', '.bin', '.part',
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.gif',
+    '.webp',
+    '.ico',
+    '.bmp',
+    '.svgz',
+    '.avif',
+    '.heic',
+    '.tiff',
+    '.mp3',
+    '.ogg',
+    '.opus',
+    '.wav',
+    '.m4a',
+    '.aac',
+    '.flac',
+    '.amr',
+    '.mp4',
+    '.webm',
+    '.mkv',
+    '.mov',
+    '.avi',
+    '.3gp',
+    '.zip',
+    '.gz',
+    '.tar',
+    '.rar',
+    '.7z',
+    '.pdf',
+    '.ttf',
+    '.woff',
+    '.woff2',
+    '.otf',
+    '.exe',
+    '.so',
+    '.bin',
+    '.part'
 ]);
 
 function isEnabled() {
@@ -46,14 +80,15 @@ function getHeaders() {
         Authorization: `Bearer ${config.githubSync.token}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'Levatain-MD',
+        'User-Agent': 'Levatain-MD'
     };
 }
 
 function loadGitignorePatterns(rootDir) {
     const gitignorePath = path.join(rootDir, '.gitignore');
     if (!fs.existsSync(gitignorePath)) return [];
-    return fs.readFileSync(gitignorePath, 'utf-8')
+    return fs
+        .readFileSync(gitignorePath, 'utf-8')
         .split('\n')
         .map(line => line.trim())
         .filter(line => line && !line.startsWith('#') && !line.startsWith('!'))
@@ -95,7 +130,10 @@ function looksBinary(abs) {
     } catch {
         return true;
     } finally {
-        if (fd !== undefined) try { fs.closeSync(fd); } catch {}
+        if (fd !== undefined)
+            try {
+                fs.closeSync(fd);
+            } catch {}
     }
 }
 
@@ -113,7 +151,7 @@ async function githubRequest(url, options = {}, attempt = 1) {
     try {
         res = await fetch(url, {
             ...options,
-            headers: { ...getHeaders(), ...(options.headers || {}) },
+            headers: { ...getHeaders(), ...(options.headers || {}) }
         });
     } catch (e) {
         if (attempt < 3) {
@@ -143,7 +181,7 @@ export async function syncProjectToGithub({
     rootDir = process.cwd(),
     commitMessage,
     extraExcludes = [],
-    onProgress,
+    onProgress
 } = {}) {
     if (!isEnabled()) {
         throw new Error('GitHub sync not configured. Set GITHUB_SYNC_REPO (and a token) in .env.');
@@ -173,7 +211,7 @@ export async function syncProjectToGithub({
         const blobData = await githubRequest(`${GITHUB_API}/repos/${repo}/git/blobs`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content, encoding: 'utf-8' }),
+            body: JSON.stringify({ content, encoding: 'utf-8' })
         });
 
         blobItems.push({ path: file.rel, mode: '100644', type: 'blob', sha: blobData.sha });
@@ -188,7 +226,9 @@ export async function syncProjectToGithub({
     //    Kalau branch bergeser di tengah jalan (422 not a fast forward), ulangi dari posisi baru.
     const MAX_ATTEMPTS = 4;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-        onProgress?.(attempt === 1 ? 'Reading branch ref...' : `Branch moved, retrying (${attempt}/${MAX_ATTEMPTS})...`);
+        onProgress?.(
+            attempt === 1 ? 'Reading branch ref...' : `Branch moved, retrying (${attempt}/${MAX_ATTEMPTS})...`
+        );
 
         const refData = await githubRequest(`${GITHUB_API}/repos/${repo}/git/ref/heads/${branch}`);
         const latestCommitSha = refData.object.sha;
@@ -204,8 +244,9 @@ export async function syncProjectToGithub({
                 logger.warn('[GithubSync] Remote tree truncated, skip prune');
             } else {
                 const pushed = new Set(blobItems.map(item => item.path));
-                const junk = (remote.tree || []).filter(node =>
-                    node.type === 'blob' && !pushed.has(node.path) && isExcluded(node.path, patterns));
+                const junk = (remote.tree || []).filter(
+                    node => node.type === 'blob' && !pushed.has(node.path) && isExcluded(node.path, patterns)
+                );
                 for (const node of junk) {
                     treeItems.push({ path: node.path, mode: '100644', type: 'blob', sha: null });
                 }
@@ -222,7 +263,7 @@ export async function syncProjectToGithub({
         const treeData = await githubRequest(`${GITHUB_API}/repos/${repo}/git/trees`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ base_tree: baseTreeSha, tree: treeItems }),
+            body: JSON.stringify({ base_tree: baseTreeSha, tree: treeItems })
         });
 
         onProgress?.('Creating commit...');
@@ -232,8 +273,8 @@ export async function syncProjectToGithub({
             body: JSON.stringify({
                 message: commitMessage || `chore: sync from bot (${new Date().toISOString()})`,
                 tree: treeData.sha,
-                parents: [latestCommitSha],
-            }),
+                parents: [latestCommitSha]
+            })
         });
 
         onProgress?.('Updating branch ref...');
@@ -241,7 +282,7 @@ export async function syncProjectToGithub({
             await githubRequest(`${GITHUB_API}/repos/${repo}/git/refs/heads/${branch}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ sha: newCommitData.sha }),
+                body: JSON.stringify({ sha: newCommitData.sha })
             });
         } catch (e) {
             if (attempt < MAX_ATTEMPTS && /422/.test(e.message) && /fast forward/i.test(e.message)) {
@@ -252,12 +293,14 @@ export async function syncProjectToGithub({
             throw e;
         }
 
-        logger.success(`[GithubSync] Pushed ${files.length} files to ${repo}@${branch} (${newCommitData.sha.slice(0, 7)})`);
+        logger.success(
+            `[GithubSync] Pushed ${files.length} files to ${repo}@${branch} (${newCommitData.sha.slice(0, 7)})`
+        );
 
         return {
             filesCount: files.length,
             commitSha: newCommitData.sha,
-            commitUrl: `https://github.com/${repo}/commit/${newCommitData.sha}`,
+            commitUrl: `https://github.com/${repo}/commit/${newCommitData.sha}`
         };
     }
 }

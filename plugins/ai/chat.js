@@ -9,14 +9,11 @@ export default plugin('ai', 'tanya')
     .in('ai')
     .desc('Chat with AI (with memory)')
     .prefixOnly()
-    .signal('User explicitly asks the AI a question or wants an AI answer', ['ask AI who is Einstein', 'ai explain photosynthesis'])
-    .run(async (sock, {
-        body,
-        message,
-        primaryId,
-        reply,
-        typing
-    }) => {
+    .signal('User explicitly asks the AI a question or wants an AI answer', [
+        'ask AI who is Einstein',
+        'ai explain photosynthesis'
+    ])
+    .run(async (sock, { body, message, primaryId, reply, typing }) => {
         const { quoted } = message;
         const args = getArgs(body) || quoted?.text;
 
@@ -30,10 +27,10 @@ export default plugin('ai', 'tanya')
         await typing();
         try {
             const history = await getHistory(primaryId);
-            const response = await api.chatAI([
-                ...history.slice(-10),
-                { role: 'user', content: args },
-            ], `${api.personality}\nReply in the same language as the user. Answer the question directly in plain text, not JSON.`);
+            const response = await api.chatAI(
+                [...history.slice(-10), { role: 'user', content: args }],
+                `${api.personality}\nReply in the same language as the user. Answer the question directly in plain text, not JSON.`
+            );
 
             if (config.tts?.voiceChat !== false && response) {
                 try {
@@ -47,8 +44,7 @@ export default plugin('ai', 'tanya')
                         { quoted: message.raw }
                     );
                     return;
-                } catch (ve) {
-                }
+                } catch (ve) {}
             }
             await reply(response);
         } catch (e) {

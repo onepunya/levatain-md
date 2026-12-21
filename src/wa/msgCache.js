@@ -19,7 +19,7 @@ export function cacheMessage(message) {
     if (store.size > MAX_ENTRIES) prune();
 }
 
-export const getCachedMessage = (key) => {
+export const getCachedMessage = key => {
     const id = cacheKey(key);
     const entry = store.get(id);
     if (!entry) return undefined;

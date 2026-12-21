@@ -53,9 +53,7 @@ export async function generateLevelUpImage(char, { oldLevel, newLevel }) {
         font-size="14" fill="#7070a0">${config.bot.persona.replace(/[<>&]/g, '')} RPG · Aether</text>
 </svg>`;
 
-    return sharp(Buffer.from(svg))
-        .png()
-        .toBuffer();
+    return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
 function escapeXml(str) {

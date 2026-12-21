@@ -11,7 +11,7 @@ export default plugin('tagadmin')
     .ai({
         trigger: 'User asks to tag/call all group admins',
         examples: ['tagadmin please check', 'call all admins'],
-        args: { text: 'Message to send' },
+        args: { text: 'Message to send' }
     })
     .run(async (sock, { body, admins, reply }) => {
         if (!admins?.length) return reply(msg('fail.no_admins'));
@@ -21,6 +21,6 @@ export default plugin('tagadmin')
 
         await reply({
             text: `${text}\n\n${list}`,
-            mentions: admins,
+            mentions: admins
         });
     });

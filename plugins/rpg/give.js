@@ -6,7 +6,7 @@ import {
     transferItem,
     resolveTargetId,
     findUserInDb,
-    displayName,
+    displayName
 } from '../../src/rpg/index.js';
 
 export default plugin('give', 'kasih', 'beri')
@@ -72,7 +72,7 @@ export default plugin('give', 'kasih', 'beri')
             const map = {
                 NOT_FOUND: t('item_not_found', lang),
                 INVALID: t('item_not_found', lang),
-                TARGET_FULL: t('target_full', lang),
+                TARGET_FULL: t('target_full', lang)
             };
             return reply(map[result.reason] || `❌ ${result.reason}`);
         }

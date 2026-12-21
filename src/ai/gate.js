@@ -1,6 +1,6 @@
 import { config } from '../config.js';
 
-const words = config.bot.triggers.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '(?!)';
+const words = config.bot.triggers.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '(?!)';
 const TRIGGER_WORDS = new RegExp(`\\b(${words})\\b`, 'i');
 const TRIGGER_WORDS_G = new RegExp(TRIGGER_WORDS.source, 'gi');
 

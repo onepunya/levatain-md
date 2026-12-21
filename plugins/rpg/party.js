@@ -11,7 +11,7 @@ import {
     buildPartyText,
     resolveTargetId,
     findUserInDb,
-    displayName,
+    displayName
 } from '../../src/rpg/index.js';
 
 export default plugin('party', 'tim')
@@ -24,7 +24,7 @@ export default plugin('party', 'tim')
         '.party create',
         '.party invite @user',
         '.party accept',
-        '.party leave',
+        '.party leave'
     ])
     .run(async (sock, { primaryId, gdb, body, message, mentionedJid, reply }) => {
         const user = gdb.users[primaryId];
@@ -45,10 +45,13 @@ export default plugin('party', 'tim')
 
         if (!action || action === 'info') {
             const party = getParty(gdb, char);
-            return reply(buildPartyText(gdb, party, lang) + '\n\n' +
+            return reply(
+                buildPartyText(gdb, party, lang) +
+                    '\n\n' +
                     (lang === 'en'
                         ? '*.party create / invite / accept / leave*'
-                        : '*.party create / invite / accept / leave*'));
+                        : '*.party create / invite / accept / leave*')
+            );
         }
 
         if (action === 'create' || action === 'buat') {
@@ -86,7 +89,7 @@ export default plugin('party', 'tim')
                 const map = {
                     NOT_LEADER: t('party_not_leader', lang),
                     ALREADY_MEMBER: t('party_in', lang),
-                    FULL: t('party_full', lang),
+                    FULL: t('party_full', lang)
                 };
                 return reply(map[result.reason] || `❌ ${result.reason}`);
             }
@@ -102,7 +105,7 @@ export default plugin('party', 'tim')
                 const map = {
                     IN_PARTY: t('party_in', lang),
                     NO_INVITE: t('party_no_invite', lang),
-                    FULL: t('party_full', lang),
+                    FULL: t('party_full', lang)
                 };
                 return reply(map[result.reason] || `❌ ${result.reason}`);
             }
@@ -119,7 +122,9 @@ export default plugin('party', 'tim')
             return reply(t('party_left', lang));
         }
 
-        return reply(lang === 'en'
+        return reply(
+            lang === 'en'
                 ? '*.party* · create · invite · accept · leave'
-                : '*.party* · create · invite · accept · leave');
+                : '*.party* · create · invite · accept · leave'
+        );
     });

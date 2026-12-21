@@ -7,7 +7,7 @@ import {
     formatAether,
     resolveTargetId,
     findUserInDb,
-    displayName,
+    displayName
 } from '../../src/rpg/index.js';
 
 export default plugin('pay', 'transfer', 'kirim')

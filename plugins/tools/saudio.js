@@ -79,20 +79,20 @@ async function toOpus(input) {
         inExt: 'bin',
         outExt: 'ogg',
         idPrefix: 'saudio',
-        configure: command => command
-            .noVideo()
-            .audioCodec('libopus')
-            .audioBitrate(64)
-            .audioChannels(1)
-            .audioFrequency(48000)
-            .outputOptions(['-map_metadata', '-1'])
-            .format('ogg'),
+        configure: command =>
+            command
+                .noVideo()
+                .audioCodec('libopus')
+                .audioBitrate(64)
+                .audioChannels(1)
+                .audioFrequency(48000)
+                .outputOptions(['-map_metadata', '-1'])
+                .format('ogg')
     });
     return { buf, mimetype: 'audio/ogg; codecs=opus' };
 }
 
-const isWebp = b =>
-    b.length >= 30 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP';
+const isWebp = b => b.length >= 30 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP';
 
 async function toWebp(input) {
     if (isWebp(input)) return input;
@@ -113,14 +113,14 @@ function parseWebp(b) {
         return {
             width: 1 + (b[21] | ((b[22] & 0x3f) << 8)),
             height: 1 + ((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0f) << 10)),
-            isAnimated: false,
+            isAnimated: false
         };
     }
     if (chunk === 'VP8X') {
         return {
             width: 1 + b.readUIntLE(24, 3),
             height: 1 + b.readUIntLE(27, 3),
-            isAnimated: (b[20] & 2) !== 0,
+            isAnimated: (b[20] & 2) !== 0
         };
     }
     throw new Error('Chunk WebP tidak didukung');
@@ -161,7 +161,7 @@ async function sendAudioSticker(sock, jid, audioBuf, visualBuf) {
 
     const [aPrep, sPrep] = await Promise.all([
         prepareWAMessageMedia({ audio: opus.buf, mimetype: opus.mimetype }, { upload }),
-        prepareWAMessageMedia({ sticker: stickerBuf, mimetype: 'image/webp' }, { upload }),
+        prepareWAMessageMedia({ sticker: stickerBuf, mimetype: 'image/webp' }, { upload })
     ]);
     const a = aPrep.audioMessage;
     const s = sPrep.stickerMessage;
@@ -171,35 +171,39 @@ async function sendAudioSticker(sock, jid, audioBuf, visualBuf) {
     const sKey = toBuf(s.mediaKey);
 
     const audioBytes = Buffer.concat([
-        Buffer.from(proto.Message.AudioMessage.encode({
-            url: a.url,
-            mimetype: opus.mimetype,
-            fileSha256: toBuf(a.fileSha256),
-            fileEncSha256: toBuf(a.fileEncSha256),
-            fileLength: a.fileLength ?? opus.buf.length,
-            mediaKey: aKey,
-            directPath: a.directPath,
-            mediaKeyTimestamp: a.mediaKeyTimestamp || now,
-        }).finish()),
-        ld(17, mediaDomainInfo(aKey)),
+        Buffer.from(
+            proto.Message.AudioMessage.encode({
+                url: a.url,
+                mimetype: opus.mimetype,
+                fileSha256: toBuf(a.fileSha256),
+                fileEncSha256: toBuf(a.fileEncSha256),
+                fileLength: a.fileLength ?? opus.buf.length,
+                mediaKey: aKey,
+                directPath: a.directPath,
+                mediaKeyTimestamp: a.mediaKeyTimestamp || now
+            }).finish()
+        ),
+        ld(17, mediaDomainInfo(aKey))
     ]);
 
     const stickerBase = Buffer.concat([
-        Buffer.from(proto.Message.StickerMessage.encode({
-            url: s.url,
-            fileSha256: toBuf(s.fileSha256),
-            fileEncSha256: toBuf(s.fileEncSha256),
-            mediaKey: sKey,
-            mimetype: 'image/webp',
-            height: webp.height,
-            width: webp.width,
-            directPath: s.directPath,
-            fileLength: s.fileLength ?? stickerBuf.length,
-            mediaKeyTimestamp: s.mediaKeyTimestamp || now,
-            isAnimated: webp.isAnimated,
-            stickerSentTs: Date.now(),
-        }).finish()),
-        ld(17, Buffer.concat([mediaDomainInfo(sKey), ld(82, varint(13001))])),
+        Buffer.from(
+            proto.Message.StickerMessage.encode({
+                url: s.url,
+                fileSha256: toBuf(s.fileSha256),
+                fileEncSha256: toBuf(s.fileEncSha256),
+                mediaKey: sKey,
+                mimetype: 'image/webp',
+                height: webp.height,
+                width: webp.width,
+                directPath: s.directPath,
+                fileLength: s.fileLength ?? stickerBuf.length,
+                mediaKeyTimestamp: s.mediaKeyTimestamp || now,
+                isAnimated: webp.isAnimated,
+                stickerSentTs: Date.now()
+            }).finish()
+        ),
+        ld(17, Buffer.concat([mediaDomainInfo(sKey), ld(82, varint(13001))]))
     ]);
 
     const futureProofBody = ld(1, ld(26, Buffer.concat([stickerBase, ld(26, audioBytes)])));
@@ -208,7 +212,7 @@ async function sendAudioSticker(sock, jid, audioBuf, visualBuf) {
     const secretHex = secret.toString('hex');
     const payload = {
         extendedTextMessage: { text: ' ' },
-        messageContextInfo: { messageSecret: secret },
+        messageContextInfo: { messageSecret: secret }
     };
 
     installEncodePatch();
@@ -237,10 +241,15 @@ export default plugin('saudio', 'stickeraudio', 'sa')
     .cooldown(5)
     .signal('User asks to combine an image or sticker with an audio into an audio sticker', [
         'saudio',
-        'bikin sticker audio',
+        'bikin sticker audio'
     ])
     .run(async (sock, { body, message, raw, from, primaryId, reply, react }) => {
-        const arg = String(body || '').trim().split(/\s+/).slice(1).join(' ').toLowerCase();
+        const arg = String(body || '')
+            .trim()
+            .split(/\s+/)
+            .slice(1)
+            .join(' ')
+            .toLowerCase();
         if (RESET_RE.test(arg)) {
             SESSIONS.delete(primaryId);
             return reply('🗑️ Sesi Sticker Audio dibuang.');
@@ -248,7 +257,7 @@ export default plugin('saudio', 'stickeraudio', 'sa')
 
         const [audio, visual] = await Promise.all([
             grab(raw, message.quoted, ['audio']),
-            grab(raw, message.quoted, ['image', 'sticker']),
+            grab(raw, message.quoted, ['image', 'sticker'])
         ]);
 
         const saved = getSession(primaryId) || { audioBuf: null, visualBuf: null };
@@ -270,9 +279,11 @@ export default plugin('saudio', 'stickeraudio', 'sa')
 
         if (saved.audioBuf || saved.visualBuf) {
             setSession(primaryId, saved);
-            return reply(saved.audioBuf
-                ? '✅ Audio tersimpan. Sekarang reply/kirim *gambar atau stiker* dengan `.saudio`.\n⏳ Sesi berlaku 5 menit.'
-                : '✅ Gambar/stiker tersimpan. Sekarang reply *audio/VN* dengan `.saudio`.\n⏳ Sesi berlaku 5 menit.');
+            return reply(
+                saved.audioBuf
+                    ? '✅ Audio tersimpan. Sekarang reply/kirim *gambar atau stiker* dengan `.saudio`.\n⏳ Sesi berlaku 5 menit.'
+                    : '✅ Gambar/stiker tersimpan. Sekarang reply *audio/VN* dengan `.saudio`.\n⏳ Sesi berlaku 5 menit.'
+            );
         }
 
         return reply(HELP);

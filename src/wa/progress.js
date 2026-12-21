@@ -7,7 +7,6 @@ const renderBar = percent => {
 };
 
 export class ProgressMessage {
-
     constructor(sock, jid, quoted = null, minInterval = 2000) {
         this.sock = sock;
         this.jid = jid;
@@ -24,11 +23,7 @@ export class ProgressMessage {
     async start(label, percent = null) {
         const text = this._render(label, percent);
         try {
-            const sent = await this.sock.sendMessage(
-                this.jid,
-                { text },
-                this.quoted ? { quoted: this.quoted } : {},
-            );
+            const sent = await this.sock.sendMessage(this.jid, { text }, this.quoted ? { quoted: this.quoted } : {});
             this.key = sent?.key || null;
             this.lastEdit = Date.now();
             this.lastText = text;
@@ -77,11 +72,7 @@ export class ProgressMessage {
             }
         }
         try {
-            const sent = await this.sock.sendMessage(
-                this.jid,
-                { text },
-                this.quoted ? { quoted: this.quoted } : {},
-            );
+            const sent = await this.sock.sendMessage(this.jid, { text }, this.quoted ? { quoted: this.quoted } : {});
             this.key = sent?.key || null;
             this.lastText = text;
             this.lastEdit = Date.now();

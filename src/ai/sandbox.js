@@ -30,13 +30,13 @@ const RUN_BLOCKLIST = [
     /\b(shutdown|reboot|poweroff)\b/,
     /\bchmod\s+-R\s+777\s+\//,
     /\bchown\s+-R\s+\S+\s+\//,
-    /process\.exit\s*\(\s*0\s*\)\s*;?\s*require\s*\(\s*['"]child_process['"]\s*\)/,
+    /process\.exit\s*\(\s*0\s*\)\s*;?\s*require\s*\(\s*['"]child_process['"]\s*\)/
 ];
 
 const LANG = {
     node: { bin: 'node', ext: '.js', aliases: ['js', 'javascript'] },
     python: { bin: 'python3', ext: '.py', aliases: ['py', 'python3'] },
-    bash: { bin: 'bash', ext: '.sh', aliases: ['sh', 'shell'] },
+    bash: { bin: 'bash', ext: '.sh', aliases: ['sh', 'shell'] }
 };
 
 function ensureSandbox() {
@@ -57,7 +57,9 @@ export function sandboxRel(absPath) {
 }
 
 function normalizeLang(input) {
-    const key = String(input || 'node').trim().toLowerCase();
+    const key = String(input || 'node')
+        .trim()
+        .toLowerCase();
     if (LANG[key]) return key;
     for (const [name, meta] of Object.entries(LANG)) {
         if (meta.aliases.includes(key)) return name;
@@ -71,7 +73,7 @@ function safeEnv() {
         HOME: SANDBOX_ROOT,
         TMPDIR: SANDBOX_ROOT,
         LANG: process.env.LANG || 'C.UTF-8',
-        NODE_NO_WARNINGS: '1',
+        NODE_NO_WARNINGS: '1'
     };
 }
 
@@ -110,12 +112,13 @@ export function sandboxList(relPath = '.') {
     if (!fs.existsSync(target) || !fs.statSync(target).isDirectory()) {
         throw new Error(`Sandbox folder not found: ${relPath}`);
     }
-    const entries = fs.readdirSync(target, { withFileTypes: true })
+    const entries = fs
+        .readdirSync(target, { withFileTypes: true })
         .map(e => `${e.isDirectory() ? '📁' : '📄'} ${e.name}${e.isDirectory() ? '/' : ''}`)
         .sort((a, b) => a.localeCompare(b));
     return {
         path: sandboxRel(target),
-        entries,
+        entries
     };
 }
 
@@ -139,7 +142,7 @@ export async function sandboxExec(command, { timeoutMs = DEFAULT_TIMEOUT_MS } = 
             timeout,
             maxBuffer: 2 * 1024 * 1024,
             env: safeEnv(),
-            shell: '/bin/bash',
+            shell: '/bin/bash'
         });
         const out = ((stdout || '') + (stderr ? `\n${stderr}` : '')).trim() || '(no output)';
         return { ok: true, output: truncate(out, MAX_OUTPUT_CHARS) };
@@ -172,14 +175,14 @@ export async function sandboxRunCode({ language = 'node', code = '', timeoutMs =
             cwd: SANDBOX_ROOT,
             timeout,
             maxBuffer: 2 * 1024 * 1024,
-            env: safeEnv(),
+            env: safeEnv()
         });
         const out = ((stdout || '') + (stderr ? `\n${stderr}` : '')).trim() || '(no output)';
         return {
             ok: true,
             language: lang,
             file: fileName,
-            output: truncate(out, MAX_OUTPUT_CHARS),
+            output: truncate(out, MAX_OUTPUT_CHARS)
         };
     } catch (err) {
         const out = ((err.stdout || '') + (err.stderr || err.message || '')).trim();
@@ -188,7 +191,7 @@ export async function sandboxRunCode({ language = 'node', code = '', timeoutMs =
             language: lang,
             file: fileName,
             output: truncate(out || err.message, MAX_OUTPUT_CHARS),
-            code: err.code,
+            code: err.code
         };
     }
 }

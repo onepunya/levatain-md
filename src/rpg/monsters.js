@@ -8,7 +8,7 @@ export const MONSTERS = {
         hp: 100,
         atk: 14,
         exp: 18,
-        aether: [5, 15],
+        aether: [5, 15]
     },
     wolf: {
         id: 'wolf',
@@ -19,7 +19,7 @@ export const MONSTERS = {
         hp: 160,
         atk: 22,
         exp: 32,
-        aether: [10, 25],
+        aether: [10, 25]
     },
     goblin: {
         id: 'goblin',
@@ -30,7 +30,7 @@ export const MONSTERS = {
         hp: 230,
         atk: 30,
         exp: 48,
-        aether: [15, 35],
+        aether: [15, 35]
     },
     skeleton: {
         id: 'skeleton',
@@ -41,7 +41,7 @@ export const MONSTERS = {
         hp: 320,
         atk: 40,
         exp: 70,
-        aether: [20, 50],
+        aether: [20, 50]
     },
     orc: {
         id: 'orc',
@@ -52,7 +52,7 @@ export const MONSTERS = {
         hp: 480,
         atk: 52,
         exp: 110,
-        aether: [30, 70],
+        aether: [30, 70]
     },
     wyvern: {
         id: 'wyvern',
@@ -63,7 +63,7 @@ export const MONSTERS = {
         hp: 750,
         atk: 72,
         exp: 180,
-        aether: [50, 120],
+        aether: [50, 120]
     },
     demon: {
         id: 'demon',
@@ -74,7 +74,7 @@ export const MONSTERS = {
         hp: 1150,
         atk: 100,
         exp: 280,
-        aether: [80, 200],
+        aether: [80, 200]
     },
     dragon: {
         id: 'dragon',
@@ -85,16 +85,14 @@ export const MONSTERS = {
         hp: 1800,
         atk: 135,
         exp: 450,
-        aether: [150, 400],
-    },
+        aether: [150, 400]
+    }
 };
 
 export const MONSTER_LIST = Object.keys(MONSTERS);
 
 export function getMonstersForLevel(level) {
-    return MONSTER_LIST
-        .map((id) => MONSTERS[id])
-        .filter((m) => level >= m.minLevel && level <= m.maxLevel + 5);
+    return MONSTER_LIST.map(id => MONSTERS[id]).filter(m => level >= m.minLevel && level <= m.maxLevel + 5);
 }
 
 export function pickMonster(level, preferredId) {
@@ -124,6 +122,6 @@ export function scaleMonster(base, playerLevel) {
         exp: Math.floor(base.exp * (0.9 + t * 0.3) * (enraged ? 1.4 : 1)),
         aetherMin: base.aether[0],
         aetherMax: base.aether[1],
-        enraged,
+        enraged
     };
 }

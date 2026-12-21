@@ -1,12 +1,5 @@
 import { plugin } from '../../src/core/plugin.js';
-import {
-    getCharacter,
-    persist,
-    t,
-    unequipSlot,
-    getItem,
-    SLOTS,
-} from '../../src/rpg/index.js';
+import { getCharacter, persist, t, unequipSlot, getItem, SLOTS } from '../../src/rpg/index.js';
 
 export default plugin('unequip', 'lepas', 'unwear')
     .in('rpg')
@@ -41,7 +34,7 @@ export default plugin('unequip', 'lepas', 'unwear')
             const map = {
                 EMPTY: t('slot_empty', lang),
                 FULL: t('inv_full', lang),
-                BAD_SLOT: t('unequip_need_slot', lang),
+                BAD_SLOT: t('unequip_need_slot', lang)
             };
             return reply(map[result.reason] || `❌ ${result.reason}`);
         }
@@ -49,6 +42,6 @@ export default plugin('unequip', 'lepas', 'unwear')
         await persist();
 
         const item = getItem(result.itemId);
-        const name = item ? (item.name[lang] || item.name.en) : result.itemId;
+        const name = item ? item.name[lang] || item.name.en : result.itemId;
         await reply(t('unequip_ok', lang, name, result.slot));
     });

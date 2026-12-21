@@ -35,11 +35,7 @@ export function displayName(db, userId, fallback = 'Player') {
 
     if (!user) return fallback;
 
-    const candidates = [
-        user.rpg?.name,
-        user.username,
-        user.name,
-    ];
+    const candidates = [user.rpg?.name, user.username, user.name];
 
     for (const c of candidates) {
         if (c && !isUglyId(c)) return String(c).slice(0, 24);
@@ -49,11 +45,7 @@ export function displayName(db, userId, fallback = 'Player') {
 }
 
 export function safeCharName(char, user, fallback = 'Adventurer') {
-    const candidates = [
-        char?.name,
-        user?.username,
-        user?.name,
-    ];
+    const candidates = [char?.name, user?.username, user?.name];
     for (const c of candidates) {
         if (c && !isUglyId(c)) return String(c).slice(0, 24);
     }

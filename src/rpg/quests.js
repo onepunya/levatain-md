@@ -9,7 +9,7 @@ export const QUEST_DEFS = [
         exp: 40,
         aether: 50,
         name: { en: 'Hunter Novice', id: 'Pemburu Pemula' },
-        desc: { en: 'Win 3 hunts', id: 'Menang 3x hunt' },
+        desc: { en: 'Win 3 hunts', id: 'Menang 3x hunt' }
     },
     {
         id: 'hunt_10',
@@ -18,7 +18,7 @@ export const QUEST_DEFS = [
         exp: 120,
         aether: 150,
         name: { en: 'Monster Slayer', id: 'Pembasmi Monster' },
-        desc: { en: 'Win 10 hunts', id: 'Menang 10x hunt' },
+        desc: { en: 'Win 10 hunts', id: 'Menang 10x hunt' }
     },
     {
         id: 'earn_200',
@@ -27,7 +27,7 @@ export const QUEST_DEFS = [
         exp: 60,
         aether: 80,
         name: { en: 'Aether Collector', id: 'Kolektor Aether' },
-        desc: { en: 'Earn 200Æ from hunts', id: 'Dapat 200Æ dari hunt' },
+        desc: { en: 'Earn 200Æ from hunts', id: 'Dapat 200Æ dari hunt' }
     },
     {
         id: 'earn_500',
@@ -36,8 +36,8 @@ export const QUEST_DEFS = [
         exp: 150,
         aether: 200,
         name: { en: 'Rich Adventurer', id: 'Petualang Kaya' },
-        desc: { en: 'Earn 500Æ from hunts', id: 'Dapat 500Æ dari hunt' },
-    },
+        desc: { en: 'Earn 500Æ from hunts', id: 'Dapat 500Æ dari hunt' }
+    }
 ];
 
 export function ensureQuests(char) {
@@ -51,7 +51,7 @@ export function ensureQuests(char) {
         char.quests = {
             dayKey,
             progress: {},
-            claimed: {},
+            claimed: {}
         };
         for (const q of QUEST_DEFS) {
             char.quests.progress[q.id] = 0;
@@ -77,7 +77,7 @@ export function trackQuest(char, type, amount = 1) {
 
 export function claimQuest(char, questId) {
     ensureQuests(char);
-    const def = QUEST_DEFS.find((q) => q.id === questId);
+    const def = QUEST_DEFS.find(q => q.id === questId);
     if (!def) return { ok: false, reason: 'INVALID' };
     if (char.quests.claimed[questId]) return { ok: false, reason: 'CLAIMED' };
     const prog = char.quests.progress[questId] || 0;
@@ -91,7 +91,7 @@ export function claimQuest(char, questId) {
 
 export function buildQuestText(char, lang = 'id') {
     ensureQuests(char);
-    const lines = QUEST_DEFS.map((q) => {
+    const lines = QUEST_DEFS.map(q => {
         const prog = char.quests.progress[q.id] || 0;
         const done = char.quests.claimed[q.id];
         const bar = done ? '✅' : prog >= q.target ? '🎁' : '⬜';

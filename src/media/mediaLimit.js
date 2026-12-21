@@ -40,7 +40,12 @@ export async function ensureUrlUnderLimit(url, headers = {}) {
     let len = await headContentLength(url, headers);
     if (!len) {
         try {
-            const res = await axios.head(url, { headers, timeout: 15000, maxRedirects: 5, validateStatus: s => s >= 200 && s < 400 });
+            const res = await axios.head(url, {
+                headers,
+                timeout: 15000,
+                maxRedirects: 5,
+                validateStatus: s => s >= 200 && s < 400
+            });
             len = parseInt(res.headers['content-length'] || '0', 10) || 0;
         } catch {}
     }
@@ -58,14 +63,18 @@ export async function fetchBufferLimited(url, { headers = {}, timeout = 60000, r
         timeout,
         maxContentLength: MAX_MEDIA_BYTES,
         maxBodyLength: MAX_MEDIA_BYTES,
-        validateStatus: s => s >= 200 && s < 300,
+        validateStatus: s => s >= 200 && s < 300
     });
     const buf = Buffer.from(data);
     assertBufferUnderLimit(buf, 'download');
     return buf;
 }
 
-export async function sendRemoteMedia(sock, jid, { url, type = 'video', caption = '', quoted, mimetype, fileName } = {}) {
+export async function sendRemoteMedia(
+    sock,
+    jid,
+    { url, type = 'video', caption = '', quoted, mimetype, fileName } = {}
+) {
     if (!url) throw new Error('URL media kosong.');
     try {
         await ensureUrlUnderLimit(url);
@@ -75,10 +84,13 @@ export async function sendRemoteMedia(sock, jid, { url, type = 'video', caption 
     }
 
     const payload =
-        type === 'video' ? { video: { url }, caption } :
-        type === 'image' ? { image: { url }, caption } :
-        type === 'audio' ? { audio: { url }, mimetype: mimetype || 'audio/mpeg', fileName } :
-        { document: { url }, caption, fileName: fileName || url.split('/').pop()?.split('?')[0] || 'file' };
+        type === 'video'
+            ? { video: { url }, caption }
+            : type === 'image'
+              ? { image: { url }, caption }
+              : type === 'audio'
+                ? { audio: { url }, mimetype: mimetype || 'audio/mpeg', fileName }
+                : { document: { url }, caption, fileName: fileName || url.split('/').pop()?.split('?')[0] || 'file' };
 
     return sock.sendMessage(jid, payload, quoted ? { quoted } : {});
 }

@@ -9,15 +9,9 @@ export default plugin('instagram', 'ig')
     .ai({
         trigger: 'User asks to download from Instagram with a URL',
         examples: ['ig https://instagram.com/p/xxx', 'download instagram ini'],
-        args: { url: 'Instagram URL' },
+        args: { url: 'Instagram URL' }
     })
-    .run(async (sock, {
-        body,
-        raw,
-        from,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, raw, from, reply, typing }) => {
         const url = getArgs(body);
         if (!url) return reply(msg('need.url.ig'));
 
@@ -39,17 +33,17 @@ export default plugin('instagram', 'ig')
     });
 
 async function fetchDownloadgram(igUrl) {
-    const response = await fetch("https://api.downloadgram.org/media", {
-        method: "POST",
+    const response = await fetch('https://api.downloadgram.org/media', {
+        method: 'POST',
         headers: {
-            "accept": "*/*",
-            "content-type": "application/x-www-form-urlencoded",
-            "referrer": "https://downloadgram.org/",
-            "sec-ch-ua": '"Chromium";v="137", "Not/A)Brand";v="24"',
-            "sec-ch-ua-mobile": "?1",
-            "sec-ch-ua-platform": '"Android"'
+            accept: '*/*',
+            'content-type': 'application/x-www-form-urlencoded',
+            referrer: 'https://downloadgram.org/',
+            'sec-ch-ua': '"Chromium";v="137", "Not/A)Brand";v="24"',
+            'sec-ch-ua-mobile': '?1',
+            'sec-ch-ua-platform': '"Android"'
         },
-        body: new URLSearchParams({ url: igUrl, v: "3", lang: "en" }).toString()
+        body: new URLSearchParams({ url: igUrl, v: '3', lang: 'en' }).toString()
     });
 
     if (!response.ok) {
@@ -75,16 +69,13 @@ function normalizeDownloadgramMedia(text) {
             const payload = JSON.parse(payloadStr);
 
             if (payload.filename && !itemsMap.has(payload.filename)) {
-
                 const isVideo = payload.filename.endsWith('.mp4');
                 itemsMap.set(payload.filename, {
                     url: fullUrl,
                     type: isVideo ? 'video' : 'image'
                 });
             }
-        } catch (e) {
-
-        }
+        } catch (e) {}
     }
 
     return Array.from(itemsMap.values());

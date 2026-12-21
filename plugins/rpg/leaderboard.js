@@ -1,23 +1,12 @@
 import { plugin } from '../../src/core/plugin.js';
-import {
-    getCharacter,
-    t,
-    buildLeaderboardText,
-    findPlayerRank,
-    formatAether,
-} from '../../src/rpg/index.js';
+import { getCharacter, t, buildLeaderboardText, findPlayerRank, formatAether } from '../../src/rpg/index.js';
 
 export default plugin('leaderboard', 'lb', 'rank', 'ranking', 'top')
     .in('rpg')
     .desc('RPG leaderboard — aether, level, power')
     .prefixOnly()
     .cooldown(3)
-    .signal('User wants RPG leaderboard or ranking', [
-        '.leaderboard',
-        '.lb',
-        '.lb aether',
-        '.rank power',
-    ])
+    .signal('User wants RPG leaderboard or ranking', ['.leaderboard', '.lb', '.lb aether', '.rank power'])
     .run(async (sock, { primaryId, gdb, body, reply }) => {
         const user = gdb.users[primaryId];
         if (!user) return;

@@ -9,7 +9,7 @@ import {
     sandboxClear,
     sandboxExec,
     sandboxRunCode,
-    parseLangAndCode,
+    parseLangAndCode
 } from './sandbox.js';
 import { EXTRA_TOOL_DEFS } from './extra-tools.js';
 import { ATTACHMENT_TOOL_DEFS } from './attachments.js';
@@ -31,10 +31,13 @@ const MAX_GREP_MATCHES = 80;
 const MAX_GREP_FILES = 6000;
 const MAX_GREP_FILE_BYTES = 1_000_000;
 const GREP_SKIP_DIRS = new Set(['node_modules', '.git', 'session', '.sandbox', 'database']);
-const BINARY_EXT = /\.(png|jpe?g|gif|webp|ico|mp3|mp4|ogg|opus|wav|webm|mkv|zip|gz|tar|pdf|woff2?|ttf|otf|so|node|db|sqlite)$/i;
+const BINARY_EXT =
+    /\.(png|jpe?g|gif|webp|ico|mp3|mp4|ogg|opus|wav|webm|mkv|zip|gz|tar|pdf|woff2?|ttf|otf|so|node|db|sqlite)$/i;
 const SECRET_KEY_RX = /(KEY|TOKEN|SECRET|COOKIE|PASS|PWD|AUTH)/i;
-const EDIT_RX = /^<{3,}[ \t]*SEARCH[ \t]*\r?\n([\s\S]*?)\r?\n={3,}[ \t]*\r?\n([\s\S]*?)(?:\r?\n)?^>{3,}[ \t]*REPLACE[ \t]*$/gm;
-const EDIT_FORMAT_HINT = 'No edit block found. Format:\npath\n<<<<<<< SEARCH\nexact old text\n=======\nnew text\n>>>>>>> REPLACE';
+const EDIT_RX =
+    /^<{3,}[ \t]*SEARCH[ \t]*\r?\n([\s\S]*?)\r?\n={3,}[ \t]*\r?\n([\s\S]*?)(?:\r?\n)?^>{3,}[ \t]*REPLACE[ \t]*$/gm;
+const EDIT_FORMAT_HINT =
+    'No edit block found. Format:\npath\n<<<<<<< SEARCH\nexact old text\n=======\nnew text\n>>>>>>> REPLACE';
 
 const BLOCKLIST = [
     /rm\s+-rf\s+\/(?!\S)/,
@@ -46,7 +49,7 @@ const BLOCKLIST = [
     /\b(shutdown|reboot|poweroff)\b/,
     /\bchmod\s+-R\s+777\s+\//,
     /\bchown\s+-R\s+\S+\s+\//,
-    /\|\s*(sudo\s+)?(ba|z)?sh\b/,
+    /\|\s*(sudo\s+)?(ba|z)?sh\b/
 ];
 
 function truncate(text = '', max = MAX_OUT_CHAT) {
@@ -55,7 +58,7 @@ function truncate(text = '', max = MAX_OUT_CHAT) {
     return `${s.slice(0, max)}\n… (truncated, ${s.length - max} more chars)`;
 }
 
-const outLimit = (ctx) => (ctx?.llm ? MAX_OUT_LLM : MAX_OUT_CHAT);
+const outLimit = ctx => (ctx?.llm ? MAX_OUT_LLM : MAX_OUT_CHAT);
 
 export function redactSecrets(text) {
     let out = String(text ?? '');
@@ -94,12 +97,14 @@ function splitPathAndContent(raw) {
     if (nl === -1) return { filePath: text.trim().split(/\s/)[0] || '', content: '' };
     return {
         filePath: text.slice(0, nl).trim().split(/\s/)[0] || '',
-        content: text.slice(nl + 1),
+        content: text.slice(nl + 1)
     };
 }
 
 async function toolReadFile(args, ctx) {
-    const [filePath, range] = String(args || '').trim().split(/\s+/);
+    const [filePath, range] = String(args || '')
+        .trim()
+        .split(/\s+/);
     if (!filePath) throw new Error('Path required. Example: readfile package.json');
     const target = resolveInWorkspace(filePath);
     if (!target) throw new Error('Path escapes workspace.');
@@ -126,7 +131,8 @@ async function toolWriteFile(args) {
     const target = resolveInWorkspace(filePath);
     if (!target) throw new Error('Path escapes workspace.');
     if (isSecretPath(target)) throw new Error('Secret file: not writable through agent tools.');
-    if (Buffer.byteLength(content, 'utf8') > MAX_WRITE_BYTES) throw new Error(`Content too large. Max ${MAX_WRITE_BYTES} bytes.`);
+    if (Buffer.byteLength(content, 'utf8') > MAX_WRITE_BYTES)
+        throw new Error(`Content too large. Max ${MAX_WRITE_BYTES} bytes.`);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content, 'utf8');
     return `✅ Wrote \`${rel(target)}\` (${Buffer.byteLength(content, 'utf8')} bytes)`;
@@ -154,8 +160,14 @@ async function toolEditFile(args) {
         const replace = block.replace.replace(/\r\n/g, '\n');
         if (!search.trim()) throw new Error(`Block ${i + 1}: SEARCH is empty.`);
         const count = text.split(search).length - 1;
-        if (count === 0) throw new Error(`Block ${i + 1}: SEARCH text not found in ${filePath}. Nothing was changed. Re-read the file (readfile) and copy the text exactly, including indentation.`);
-        if (count > 1) throw new Error(`Block ${i + 1}: SEARCH matches ${count} places. Nothing was changed. Add more surrounding lines so it is unique.`);
+        if (count === 0)
+            throw new Error(
+                `Block ${i + 1}: SEARCH text not found in ${filePath}. Nothing was changed. Re-read the file (readfile) and copy the text exactly, including indentation.`
+            );
+        if (count > 1)
+            throw new Error(
+                `Block ${i + 1}: SEARCH matches ${count} places. Nothing was changed. Add more surrounding lines so it is unique.`
+            );
         text = text.replace(search, () => replace);
         removed += search.split('\n').length;
         added += replace.split('\n').length;
@@ -169,7 +181,9 @@ async function toolEditFile(args) {
             await execFileAsync(process.execPath, ['--check', target], { timeout: 15_000 });
         } catch (err) {
             fs.writeFileSync(target, original, 'utf8');
-            throw new Error(`Syntax error after edit, file restored to the original.\n${truncate(String(err.stderr || err.message), 1500)}`);
+            throw new Error(
+                `Syntax error after edit, file restored to the original.\n${truncate(String(err.stderr || err.message), 1500)}`
+            );
         }
     }
 
@@ -177,7 +191,9 @@ async function toolEditFile(args) {
 }
 
 async function toolDeleteFile(args) {
-    const filePath = String(args || '').trim().split(/\s/)[0];
+    const filePath = String(args || '')
+        .trim()
+        .split(/\s/)[0];
     if (!filePath) throw new Error('Path required. Example: deletefile temp.txt');
     const target = resolveInWorkspace(filePath);
     if (!target) throw new Error('Path escapes workspace.');
@@ -197,8 +213,10 @@ async function toolDeleteFile(args) {
 async function toolListDir(args) {
     const target = resolveInWorkspace(String(args || '').trim() || '.');
     if (!target) throw new Error('Path escapes workspace.');
-    if (!fs.existsSync(target) || !fs.statSync(target).isDirectory()) throw new Error(`Folder not found: ${args || '.'}`);
-    const entries = fs.readdirSync(target, { withFileTypes: true })
+    if (!fs.existsSync(target) || !fs.statSync(target).isDirectory())
+        throw new Error(`Folder not found: ${args || '.'}`);
+    const entries = fs
+        .readdirSync(target, { withFileTypes: true })
         .map(e => `${e.isDirectory() ? '📁' : '📄'} ${e.name}${e.isDirectory() ? '/' : ''}`)
         .sort((a, b) => a.localeCompare(b));
     const header = `📂 \`${rel(target)}\` (${entries.length})`;
@@ -225,7 +243,10 @@ function* walkFiles(dir) {
 }
 
 async function toolSearchInFiles(args) {
-    const lines = String(args || '').split('\n').map(l => l.trim()).filter(Boolean);
+    const lines = String(args || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
     const pattern = lines[0] || '';
     const scope = lines[1] || '.';
     const extFilter = (lines[2] || '').replace(/^\*/, '').toLowerCase();
@@ -268,7 +289,8 @@ async function toolSearchInFiles(args) {
             if (!rx.test(fileLines[i])) continue;
             total++;
             filesWithHits.add(file);
-            if (hits.length < MAX_GREP_MATCHES) hits.push(`${rel(file)}:${i + 1}: ${fileLines[i].trim().slice(0, 200)}`);
+            if (hits.length < MAX_GREP_MATCHES)
+                hits.push(`${rel(file)}:${i + 1}: ${fileLines[i].trim().slice(0, 200)}`);
         }
     }
 
@@ -286,7 +308,7 @@ async function toolExec(args, ctx) {
             cwd: WORKSPACE_ROOT,
             timeout: MAX_EXEC_MS,
             maxBuffer: 2 * 1024 * 1024,
-            env: process.env,
+            env: process.env
         });
         const out = truncate(((stdout || '') + (stderr ? `\n${stderr}` : '')).trim() || '(no output)', outLimit(ctx));
         return `💻 \`${cmd}\`\n\`\`\`\n${out}\n\`\`\``;
@@ -302,11 +324,11 @@ async function httpRequest({ method, url, headers = {}, body }, ctx) {
         method,
         headers: {
             accept: 'text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.5',
-            ...headers,
+            ...headers
         },
         body,
         maxBytes: MAX_FETCH_BYTES,
-        timeoutMs: 20_000,
+        timeoutMs: 20_000
     });
     let bodyText = res.text;
     const ct = res.contentType || '';
@@ -314,19 +336,25 @@ async function httpRequest({ method, url, headers = {}, body }, ctx) {
         const { title, text } = htmlToText(bodyText);
         bodyText = (title ? `Title: ${title}\n\n` : '') + text;
     } else if (/json/i.test(ct)) {
-        try { bodyText = JSON.stringify(JSON.parse(bodyText), null, 2); } catch {}
+        try {
+            bodyText = JSON.stringify(JSON.parse(bodyText), null, 2);
+        } catch {}
     }
     return `🌐 ${method} ${res.status} ${res.ok ? 'OK' : ''}\nURL: ${res.url}\n\`\`\`\n${truncate(bodyText, outLimit(ctx))}\n\`\`\``;
 }
 
 async function toolHttpGet(args, ctx) {
-    const url = String(args || '').trim().split(/\s/)[0];
+    const url = String(args || '')
+        .trim()
+        .split(/\s/)[0];
     if (!url) throw new Error('URL required. Example: httpget https://example.com');
     return httpRequest({ method: 'GET', url }, ctx);
 }
 
 function parsePostArgs(raw) {
-    const lines = String(raw || '').replace(/\r/g, '').split('\n');
+    const lines = String(raw || '')
+        .replace(/\r/g, '')
+        .split('\n');
     const first = (lines.shift() || '').trim();
     const split = first.search(/\s/);
     const url = split === -1 ? first : first.slice(0, split);
@@ -365,7 +393,8 @@ async function toolWorkspaceInfo() {
             name = pkg.name || name;
         }
     } catch {}
-    const top = fs.readdirSync(WORKSPACE_ROOT, { withFileTypes: true })
+    const top = fs
+        .readdirSync(WORKSPACE_ROOT, { withFileTypes: true })
         .map(e => `${e.isDirectory() ? '📁' : '📄'} ${e.name}${e.isDirectory() ? '/' : ''}`)
         .sort((a, b) => a.localeCompare(b))
         .slice(0, 40);
@@ -383,7 +412,9 @@ async function toolSandboxWrite(args) {
 }
 
 async function toolSandboxRead(args, ctx) {
-    const filePath = String(args || '').trim().split(/\s/)[0];
+    const filePath = String(args || '')
+        .trim()
+        .split(/\s/)[0];
     if (!filePath) throw new Error('Path required. Example: sandbox_read test.js');
     const content = sandboxRead(filePath);
     return `📄 sandbox/${filePath}\n\`\`\`\n${truncate(content, outLimit(ctx))}\n\`\`\``;
@@ -410,7 +441,9 @@ async function toolSandboxExec(args) {
 async function toolSandboxRun(args) {
     const { language, code } = parseLangAndCode(args);
     if (!code.trim()) {
-        throw new Error('Code required. First line = language (node|python|bash), rest = code.\nExample:\nsandbox_run node\nconsole.log(1+1)');
+        throw new Error(
+            'Code required. First line = language (node|python|bash), rest = code.\nExample:\nsandbox_run node\nconsole.log(1+1)'
+        );
     }
     const result = await sandboxRunCode({ language, code });
     const status = result.ok ? 'OK' : 'FAIL';
@@ -422,37 +455,41 @@ const TOOL_DEFS = [
         name: 'readfile',
         aliases: ['read_file'],
         ownerOnly: true,
-        description: 'Read a text file from the bot project workspace. Optional line range as second token (readfile path 100-200) for big files',
+        description:
+            'Read a text file from the bot project workspace. Optional line range as second token (readfile path 100-200) for big files',
         examples: ['readfile package.json', 'readfile src/api/llm.js 100-180'],
         argsHint: 'relative path [start-end]',
-        run: toolReadFile,
+        run: toolReadFile
     },
     {
         name: 'search_in_files',
         aliases: ['grep', 'search_files', 'find_in_files'],
         ownerOnly: true,
-        description: 'Search text/regex (case-insensitive) across the project source, returns file:line matches. Use this BEFORE readfile when you do not know which file holds something. Line 1 = pattern, optional line 2 = folder/file scope, optional line 3 = extension filter (.js)',
+        description:
+            'Search text/regex (case-insensitive) across the project source, returns file:line matches. Use this BEFORE readfile when you do not know which file holds something. Line 1 = pattern, optional line 2 = folder/file scope, optional line 3 = extension filter (.js)',
         examples: ['search_in_files handleAI', 'search_in_files runAgentTool\nsrc\n.js'],
         argsHint: 'pattern\\n[scope]\\n[.ext]',
-        run: toolSearchInFiles,
+        run: toolSearchInFiles
     },
     {
         name: 'writefile',
         aliases: ['write_file'],
         ownerOnly: true,
-        description: 'Create a NEW file or fully overwrite one in the bot project workspace (path on first line, content after newline). For changing part of an existing file use edit_file instead',
+        description:
+            'Create a NEW file or fully overwrite one in the bot project workspace (path on first line, content after newline). For changing part of an existing file use edit_file instead',
         examples: ['writefile notes.txt\nhello world', 'writefile tmp/test.json\n{"ok":true}'],
         argsHint: 'path\\ncontent',
-        run: toolWriteFile,
+        run: toolWriteFile
     },
     {
         name: 'edit_file',
         aliases: ['editfile', 'patch_file'],
         ownerOnly: true,
-        description: 'Patch part of an existing file by replacing exact text, without rewriting the whole file. Line 1 = path, then one or more blocks "<<<<<<< SEARCH / old text / ======= / new text / >>>>>>> REPLACE" (each marker on its own line). SEARCH must match exactly once. JS files are syntax-checked and rolled back if broken',
+        description:
+            'Patch part of an existing file by replacing exact text, without rewriting the whole file. Line 1 = path, then one or more blocks "<<<<<<< SEARCH / old text / ======= / new text / >>>>>>> REPLACE" (each marker on its own line). SEARCH must match exactly once. JS files are syntax-checked and rolled back if broken',
         examples: ['edit_file src/config.js\n<<<<<<< SEARCH\nconst a = 1;\n=======\nconst a = 2;\n>>>>>>> REPLACE'],
         argsHint: 'path\\n<<<<<<< SEARCH\\nold\\n=======\\nnew\\n>>>>>>> REPLACE',
-        run: toolEditFile,
+        run: toolEditFile
     },
     {
         name: 'deletefile',
@@ -461,7 +498,7 @@ const TOOL_DEFS = [
         description: 'Delete a file or folder inside the bot project workspace',
         examples: ['deletefile notes.txt', 'deletefile tmp/cache'],
         argsHint: 'relative path',
-        run: toolDeleteFile,
+        run: toolDeleteFile
     },
     {
         name: 'listdir',
@@ -470,34 +507,40 @@ const TOOL_DEFS = [
         description: 'List files and folders in a directory of the bot project workspace',
         examples: ['listdir', 'listdir src/api', 'listdir plugins/owner'],
         argsHint: 'relative directory path (optional, default .)',
-        run: toolListDir,
+        run: toolListDir
     },
     {
         name: 'exec',
         aliases: ['sh', 'term'],
         ownerOnly: true,
-        description: 'PROJECT-level shell command on the REAL bot workspace root (git, npm, node on project files, ls/cat, curl to check an API). Effects are real. Never use it for trial code, scratch files or experiments: that belongs to sandbox_run / sandbox_exec',
+        description:
+            'PROJECT-level shell command on the REAL bot workspace root (git, npm, node on project files, ls/cat, curl to check an API). Effects are real. Never use it for trial code, scratch files or experiments: that belongs to sandbox_run / sandbox_exec',
         examples: ['exec ls -la', 'exec node -v', 'exec git status'],
         argsHint: 'shell command string',
-        run: toolExec,
+        run: toolExec
     },
     {
         name: 'httpget',
         aliases: ['fetch', 'http_get'],
         ownerOnly: true,
-        description: 'HTTP GET a URL and return status + body. Prefer web_read for reading articles/pages (cleaner text + links/images). Use httpget for APIs, raw JSON, or quick status checks',
+        description:
+            'HTTP GET a URL and return status + body. Prefer web_read for reading articles/pages (cleaner text + links/images). Use httpget for APIs, raw JSON, or quick status checks',
         examples: ['httpget https://api.github.com', 'httpget https://example.com'],
         argsHint: 'full http/https URL',
-        run: toolHttpGet,
+        run: toolHttpGet
     },
     {
         name: 'http_post',
         aliases: ['httppost', 'post'],
         ownerOnly: true,
-        description: 'HTTP POST to a URL for testing APIs. Line 1 = URL, optional "Header: value" lines, then the body (JSON is detected automatically, blank line before body is optional)',
-        examples: ['http_post https://httpbin.org/post\n{"name":"test"}', 'http_post https://api.example.com/v1/x\nAuthorization: Bearer abc\n\n{"q":"hi"}'],
+        description:
+            'HTTP POST to a URL for testing APIs. Line 1 = URL, optional "Header: value" lines, then the body (JSON is detected automatically, blank line before body is optional)',
+        examples: [
+            'http_post https://httpbin.org/post\n{"name":"test"}',
+            'http_post https://api.example.com/v1/x\nAuthorization: Bearer abc\n\n{"q":"hi"}'
+        ],
         argsHint: 'url\\n[Header: value]\\n\\nbody',
-        run: toolHttpPost,
+        run: toolHttpPost
     },
     {
         name: 'workspace',
@@ -506,16 +549,17 @@ const TOOL_DEFS = [
         description: 'Show bot workspace root path, package name, and top-level files',
         examples: ['workspace'],
         argsHint: '(no args)',
-        run: async () => toolWorkspaceInfo(),
+        run: async () => toolWorkspaceInfo()
     },
     {
         name: 'sandbox_run',
         aliases: ['run_code', 'runcode'],
         ownerOnly: true,
-        description: 'ISOLATED: run code inside .sandbox (first line: node|python|bash, rest: source code). Default place to test any new or experimental code without touching the main project',
+        description:
+            'ISOLATED: run code inside .sandbox (first line: node|python|bash, rest: source code). Default place to test any new or experimental code without touching the main project',
         examples: ['sandbox_run node\nconsole.log(1+1)', 'sandbox_run python\nprint(2+2)'],
         argsHint: 'language\\ncode',
-        run: toolSandboxRun,
+        run: toolSandboxRun
     },
     {
         name: 'sandbox_write',
@@ -524,7 +568,7 @@ const TOOL_DEFS = [
         description: 'ISOLATED: write a file inside the .sandbox folder (not the main project)',
         examples: ['sandbox_write demo.js\nconsole.log("hi")'],
         argsHint: 'path\\ncontent',
-        run: toolSandboxWrite,
+        run: toolSandboxWrite
     },
     {
         name: 'sandbox_read',
@@ -533,7 +577,7 @@ const TOOL_DEFS = [
         description: 'ISOLATED: read a file from the .sandbox folder',
         examples: ['sandbox_read demo.js'],
         argsHint: 'relative path inside sandbox',
-        run: toolSandboxRead,
+        run: toolSandboxRead
     },
     {
         name: 'sandbox_list',
@@ -542,16 +586,17 @@ const TOOL_DEFS = [
         description: 'ISOLATED: list files inside the .sandbox folder',
         examples: ['sandbox_list', 'sandbox_list subdir'],
         argsHint: 'optional relative directory',
-        run: toolSandboxList,
+        run: toolSandboxList
     },
     {
         name: 'sandbox_exec',
         aliases: ['sb_exec'],
         ownerOnly: true,
-        description: 'ISOLATED: shell command with cwd forced to .sandbox and a stripped environment (install test deps, run scripts, experiments)',
+        description:
+            'ISOLATED: shell command with cwd forced to .sandbox and a stripped environment (install test deps, run scripts, experiments)',
         examples: ['sandbox_exec ls -la', 'sandbox_exec node demo.js'],
         argsHint: 'shell command',
-        run: toolSandboxExec,
+        run: toolSandboxExec
     },
     {
         name: 'sandbox_clear',
@@ -560,8 +605,8 @@ const TOOL_DEFS = [
         description: 'ISOLATED: delete all files in the .sandbox folder',
         examples: ['sandbox_clear'],
         argsHint: '(no args)',
-        run: async () => toolSandboxClear(),
-    },
+        run: async () => toolSandboxClear()
+    }
 ];
 
 const BUILTIN_FLAGS = {
@@ -579,7 +624,7 @@ const BUILTIN_FLAGS = {
     exec: { dangerous: true },
     sandbox_run: { dangerous: true },
     sandbox_write: { dangerous: true },
-    sandbox_exec: { dangerous: true },
+    sandbox_exec: { dangerous: true }
 };
 for (const def of TOOL_DEFS) Object.assign(def, BUILTIN_FLAGS[def.name] || {});
 TOOL_DEFS.push(...EXTRA_TOOL_DEFS, ...ATTACHMENT_TOOL_DEFS, ...USER_TOOL_DEFS, ...BROWSER_TOOL_DEFS, ...SITE_TOOL_DEFS);
@@ -600,7 +645,9 @@ export function getAgentTool(name) {
 
 export function getToolFlags(name) {
     const t = getAgentTool(name);
-    return t ? { parallelSafe: !!t.parallelSafe, untrusted: !!t.untrusted, dangerous: !!t.dangerous, stateful: !!t.stateful } : {};
+    return t
+        ? { parallelSafe: !!t.parallelSafe, untrusted: !!t.untrusted, dangerous: !!t.dangerous, stateful: !!t.stateful }
+        : {};
 }
 
 export function listAgentTools(isOwner = false) {
@@ -624,5 +671,3 @@ export async function runAgentTool(name, args = '', ctx = {}) {
     if (tool.ownerOnly && !ctx.isOwner) throw new Error('This tool is owner-only.');
     return tool.run(String(args || ''), ctx);
 }
-
-export const agentToolNames = [...new Set(TOOL_DEFS.flatMap(t => [t.name, ...(t.aliases || [])]))];

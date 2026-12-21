@@ -25,5 +25,3 @@ export function recordSteps(userId, n, now = Date.now()) {
         for (const [id, l] of usage) if (!prune(l, now).length) usage.delete(id);
     }
 }
-
-export const _reset = () => usage.clear();

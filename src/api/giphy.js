@@ -3,7 +3,8 @@ import { logger } from '../util/logger.js';
 import { config } from '../config.js';
 import { pick } from '../util/utils.js';
 const GIPHY_API_KEY = config.giphy.apiKey;
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
+const UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
 
 export async function scrapeGiphyStickers(query) {
     const formattedQuery = encodeURIComponent(query.toLowerCase().trim());
@@ -12,7 +13,7 @@ export async function scrapeGiphyStickers(query) {
 
     try {
         const { data } = await axios.get(url, {
-            timeout: 15000,
+            timeout: 15000
         });
 
         const results = [];
@@ -29,7 +30,9 @@ export async function scrapeGiphyStickers(query) {
 
         return results;
     } catch (e) {
-        logger.error(`[giphy] API request failed ("${query}"): ${e.response ? JSON.stringify(e.response.data) : e.message}`);
+        logger.error(
+            `[giphy] API request failed ("${query}"): ${e.response ? JSON.stringify(e.response.data) : e.message}`
+        );
         return [];
     }
 }
@@ -44,7 +47,7 @@ export async function getRandomMoodSticker(mood) {
         const res = await axios.get(chosen.gifUrl, {
             responseType: 'arraybuffer',
             timeout: 20000,
-            headers: { 'User-Agent': UA },
+            headers: { 'User-Agent': UA }
         });
         return Buffer.from(res.data);
     } catch (e) {

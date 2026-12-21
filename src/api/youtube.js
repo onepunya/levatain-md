@@ -20,7 +20,8 @@ export const cleanupTempFile = file => {
     } catch {}
 };
 
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 const fetchJson = async (url, opts = {}) => {
     const res = await fetch(url, {
@@ -28,9 +29,9 @@ const fetchJson = async (url, opts = {}) => {
         signal: opts.signal || AbortSignal.timeout(opts.timeout || 20000),
         headers: {
             'user-agent': UA,
-            'accept': 'application/json, text/plain, */*',
-            ...(opts.headers || {}),
-        },
+            accept: 'application/json, text/plain, */*',
+            ...(opts.headers || {})
+        }
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
@@ -42,14 +43,14 @@ const fetchText = async (url, opts = {}) => {
         signal: opts.signal || AbortSignal.timeout(opts.timeout || 20000),
         headers: {
             'user-agent': UA,
-            ...(opts.headers || {}),
-        },
+            ...(opts.headers || {})
+        }
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return {
         text: await res.text(),
         headers: res.headers,
-        status: res.status,
+        status: res.status
     };
 };
 
@@ -82,79 +83,94 @@ const requestFollow = (url, headers, redirectsLeft, onResponse, onError) => {
     return req;
 };
 
-const streamDownload = (url, headers, outputFile, onProgress) => new Promise((resolve, reject) => {
-    let inactivityTimer;
-    let activeReq;
-    const resetInactivity = () => {
-        clearTimeout(inactivityTimer);
-        inactivityTimer = setTimeout(() => activeReq?.destroy(new Error('Connection stalled (120s no data).')), 120000);
-    };
-    resetInactivity();
+const streamDownload = (url, headers, outputFile, onProgress) =>
+    new Promise((resolve, reject) => {
+        let inactivityTimer;
+        let activeReq;
+        const resetInactivity = () => {
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(
+                () => activeReq?.destroy(new Error('Connection stalled (120s no data).')),
+                120000
+            );
+        };
+        resetInactivity();
 
-    const finish = error => {
-        clearTimeout(inactivityTimer);
-        error ? reject(error) : resolve();
-    };
+        const finish = error => {
+            clearTimeout(inactivityTimer);
+            error ? reject(error) : resolve();
+        };
 
-    activeReq = requestFollow(url, headers, 5, res => {
-        if (res.statusCode < 200 || res.statusCode >= 300) {
-            res.destroy();
-            return finish(new Error(`Invalid source (HTTP ${res.statusCode})`));
+        activeReq = requestFollow(
+            url,
+            headers,
+            5,
+            res => {
+                if (res.statusCode < 200 || res.statusCode >= 300) {
+                    res.destroy();
+                    return finish(new Error(`Invalid source (HTTP ${res.statusCode})`));
+                }
+
+                const contentType = (res.headers['content-type'] || '').toLowerCase();
+                if (contentType.includes('text/html') || contentType.includes('application/json')) {
+                    res.destroy();
+                    return finish(new Error(`Invalid source (response ${contentType || 'unknown'}, not a media file)`));
+                }
+
+                const total = parseInt(res.headers['content-length'] || '0', 10);
+                if (total > MAX_FILE_SIZE) {
+                    res.destroy();
+                    return finish(new Error(`File too large (${(total / 1024 / 1024).toFixed(1)}MB). Limit is 15MB.`));
+                }
+
+                let loaded = 0;
+                const writer = fs.createWriteStream(outputFile);
+
+                res.on('data', chunk => {
+                    resetInactivity();
+                    loaded += chunk.length;
+                    if (loaded > MAX_FILE_SIZE) {
+                        res.destroy(new Error('File too large. Max 15MB.'));
+                        return;
+                    }
+                    if (onProgress && total > 0) {
+                        onProgress(Math.min(99, Math.round((loaded / total) * 100)));
+                    }
+                });
+
+                pipeline(res, writer)
+                    .then(() => finish())
+                    .catch(error => {
+                        writer.destroy();
+                        finish(error);
+                    });
+            },
+            finish
+        );
+    }).then(() => {
+        if (!fs.existsSync(outputFile) || fs.statSync(outputFile).size <= 0) {
+            throw new Error('Failed to download file: empty result.');
         }
-
-        const contentType = (res.headers['content-type'] || '').toLowerCase();
-        if (contentType.includes('text/html') || contentType.includes('application/json')) {
-            res.destroy();
-            return finish(new Error(`Invalid source (response ${contentType || 'unknown'}, not a media file)`));
-        }
-
-        const total = parseInt(res.headers['content-length'] || '0', 10);
-        if (total > MAX_FILE_SIZE) {
-            res.destroy();
-            return finish(new Error(`File too large (${(total / 1024 / 1024).toFixed(1)}MB). Limit is 15MB.`));
-        }
-
-        let loaded = 0;
-        const writer = fs.createWriteStream(outputFile);
-
-        res.on('data', chunk => {
-            resetInactivity();
-            loaded += chunk.length;
-            if (loaded > MAX_FILE_SIZE) {
-                res.destroy(new Error('File too large. Max 15MB.'));
-                return;
-            }
-            if (onProgress && total > 0) {
-                onProgress(Math.min(99, Math.round((loaded / total) * 100)));
-            }
-        });
-
-        pipeline(res, writer)
-            .then(() => finish())
-            .catch(error => { writer.destroy(); finish(error); });
-    }, finish);
-}).then(() => {
-    if (!fs.existsSync(outputFile) || fs.statSync(outputFile).size <= 0) {
-        throw new Error('Failed to download file: empty result.');
-    }
-    return fs.statSync(outputFile).size;
-});
-
-const probeMedia = file => new Promise((resolve, reject) => {
-    ffmpeg.ffprobe(file, (err, data) => {
-        if (err) return reject(new Error('Downloaded file is corrupted or not valid media.'));
-        resolve(data);
+        return fs.statSync(outputFile).size;
     });
-});
 
-const remuxFaststart = (inputFile, outputFile) => new Promise((resolve, reject) => {
-    ffmpeg(inputFile)
-        .outputOptions(['-c copy', '-movflags +faststart'])
-        .format('mp4')
-        .on('error', error => reject(error))
-        .on('end', () => resolve())
-        .save(outputFile);
-});
+const probeMedia = file =>
+    new Promise((resolve, reject) => {
+        ffmpeg.ffprobe(file, (err, data) => {
+            if (err) return reject(new Error('Downloaded file is corrupted or not valid media.'));
+            resolve(data);
+        });
+    });
+
+const remuxFaststart = (inputFile, outputFile) =>
+    new Promise((resolve, reject) => {
+        ffmpeg(inputFile)
+            .outputOptions(['-c copy', '-movflags +faststart'])
+            .format('mp4')
+            .on('error', error => reject(error))
+            .on('end', () => resolve())
+            .save(outputFile);
+    });
 
 const SAVETUBE_KEY_HEX = 'C5D58EF67A7584E4A29F6C35BBC4EB12';
 
@@ -180,7 +196,7 @@ async function savetubeDownload(videoUrl, type = 'audio', quality = '128') {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ url: videoUrl }),
-        timeout: 15000,
+        timeout: 15000
     });
     if (!infoRes.status) throw new Error(infoRes.message || 'Failed to get video info');
     const info = decryptSavetube(infoRes.data);
@@ -190,9 +206,9 @@ async function savetubeDownload(videoUrl, type = 'audio', quality = '128') {
         body: JSON.stringify({
             downloadType: type,
             quality,
-            key: info.key,
+            key: info.key
         }),
-        timeout: 20000,
+        timeout: 20000
     });
     const downloadUrl = dlRes.data?.downloadUrl || '';
     if (!downloadUrl) throw new Error('Savetube returned empty download URL');
@@ -202,7 +218,7 @@ async function savetubeDownload(videoUrl, type = 'audio', quality = '128') {
         duration: info.durationLabel,
         downloadUrl,
         type,
-        backend: 'savetube',
+        backend: 'savetube'
     };
 }
 
@@ -222,10 +238,10 @@ async function ytmp3IngDownload(videoUrl) {
             'content-type': `multipart/form-data; boundary=${boundary}`,
             'x-csrftoken': csrf,
             cookie,
-            'user-agent': UA,
+            'user-agent': UA
         },
         body,
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(20000)
     });
     if (!res.ok) throw new Error(`ytmp3.ing HTTP ${res.status}`);
     const data = await res.json();
@@ -235,7 +251,7 @@ async function ytmp3IngDownload(videoUrl) {
         title: data.filename || 'Unknown',
         downloadUrl,
         format: 'mp3',
-        backend: 'ytmp3ing',
+        backend: 'ytmp3ing'
     };
 }
 
@@ -252,7 +268,7 @@ const jakyInfo = async (youtubeUrl, format, quality) => {
     const res = await fetch(apiUrl, {
         method: 'GET',
         headers: { 'x-jaky-key': nextJakyKey(), 'user-agent': UA },
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(30000)
     });
     const body = await res.json();
     if (!body || body.status !== true || !body.result?.downloadUrl) {
@@ -262,23 +278,26 @@ const jakyInfo = async (youtubeUrl, format, quality) => {
         title: body.result.title,
         thumbnail: body.result.thumbnail || null,
         downloadUrl: body.result.downloadUrl,
-        backend: 'jaky',
+        backend: 'jaky'
     };
 };
 
 async function youtubeHtmlSearch(query) {
-    const { text: html } = await fetchText('https://www.youtube.com/results?' + new URLSearchParams({ search_query: query }), {
-        timeout: 15000,
-        headers: { 'accept-language': 'en-US,en;q=0.9' },
-    });
+    const { text: html } = await fetchText(
+        'https://www.youtube.com/results?' + new URLSearchParams({ search_query: query }),
+        {
+            timeout: 15000,
+            headers: { 'accept-language': 'en-US,en;q=0.9' }
+        }
+    );
     const match =
         html?.match(/var ytInitialData = (\{[\s\S]*?\});/) ||
         html?.match(/var ytInitialData\s*=\s*(\{[\s\S]*?\});\s*var/);
     if (!match) throw new Error('Failed to parse YouTube search data');
     const json = JSON.parse(match[1]);
     const contents =
-        json.contents?.twoColumnSearchResultsRenderer?.primaryContents
-            ?.sectionListRenderer?.contents?.[0]?.itemSectionRenderer?.contents;
+        json.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents?.[0]
+            ?.itemSectionRenderer?.contents;
     if (!contents) return [];
     return contents
         .filter(c => c.videoRenderer)
@@ -290,7 +309,7 @@ async function youtubeHtmlSearch(query) {
                 title: d.title?.runs?.[0]?.text || '',
                 author: d.ownerText?.runs?.[0]?.text || '',
                 duration: d.lengthText?.simpleText || '',
-                thumbnail: `https://i.ytimg.com/vi/${d.videoId}/hqdefault.jpg`,
+                thumbnail: `https://i.ytimg.com/vi/${d.videoId}/hqdefault.jpg`
             };
         });
 }
@@ -305,7 +324,7 @@ async function resolveVideoMeta(query) {
             title: 'YouTube',
             author: 'YouTube',
             duration: '-',
-            thumbnail: vidId ? `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg` : '',
+            thumbnail: vidId ? `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg` : ''
         };
     }
 
@@ -325,7 +344,7 @@ async function resolveVideoMeta(query) {
         title: video.title,
         author: video.author?.name || 'YouTube',
         duration: video.timestamp || '-',
-        thumbnail: video.thumbnail,
+        thumbnail: video.thumbnail
     };
 }
 
@@ -416,7 +435,9 @@ export const ytDownload = async (youtubeUrl, formatReq = 'mp4', onProgress) => {
         }
         return { title, thumbnail, format: 'mp4', url: finalMp4, size, isTempFile: true, backend: link.backend };
     } catch (error) {
-        try { logger.error(`[ytDownload] ${error.message}`); } catch {}
+        try {
+            logger.error(`[ytDownload] ${error.message}`);
+        } catch {}
         cleanupTempFile(rawFile);
         cleanupTempFile(finalMp4);
         cleanupTempFile(finalMp3);
@@ -437,7 +458,7 @@ export const ytHandler = {
                     timestamp: v.duration,
                     views: null,
                     author: v.author,
-                    thumbnail: v.thumbnail,
+                    thumbnail: v.thumbnail
                 }));
             }
         } catch (e) {
@@ -452,7 +473,7 @@ export const ytHandler = {
             timestamp: v.timestamp,
             views: v.views,
             author: v.author.name,
-            thumbnail: v.thumbnail,
+            thumbnail: v.thumbnail
         }));
     },
 
@@ -468,9 +489,9 @@ export const ytHandler = {
             size: downloadResult.size,
             sourceVideo: video.url,
             isTempFile: downloadResult.isTempFile,
-            backend: downloadResult.backend,
+            backend: downloadResult.backend
         };
-    },
+    }
 };
 
 export { savetubeDownload, ytmp3IngDownload, youtubeHtmlSearch, resolveVideoMeta };

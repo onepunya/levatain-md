@@ -2,7 +2,9 @@ import fs from 'fs';
 import chalk from 'chalk';
 import { config } from '../config.js';
 
-try { fs.mkdirSync('./logs', { recursive: true }); } catch {}
+try {
+    fs.mkdirSync('./logs', { recursive: true });
+} catch {}
 
 const RING_LIMIT = 30;
 const LOG_FILE = './logs/bot.log';
@@ -11,18 +13,24 @@ const LOG_BACKUPS = 3;
 export const recentCommands = [];
 export const recentLogs = [];
 
-const time = () => new Date().toLocaleString('id-ID', {
-    timeZone: config.timezone,
-    hour12: false,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit'
-});
+const time = () =>
+    new Date().toLocaleString('id-ID', {
+        timeZone: config.timezone,
+        hour12: false,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
 
-const clean = (value) => String(value ?? '')
-    .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
-    .replace(/[\r\t]+/g, ' ')
-    .replace(/\n+/g, ' ')
-    .trim();
+const clean = value =>
+    String(value ?? '')
+        .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
+        .replace(/[\r\t]+/g, ' ')
+        .replace(/\n+/g, ' ')
+        .trim();
 
 const pushRing = (arr, item) => {
     arr.unshift(item);
@@ -33,7 +41,9 @@ function rotateLogIfNeeded(nextBytes) {
     try {
         if (!fs.existsSync(LOG_FILE) || fs.statSync(LOG_FILE).size + nextBytes <= MAX_LOG_BYTES) return;
         const oldest = `${LOG_FILE}.${LOG_BACKUPS}`;
-        try { fs.unlinkSync(oldest); } catch {}
+        try {
+            fs.unlinkSync(oldest);
+        } catch {}
         for (let i = LOG_BACKUPS - 1; i >= 1; i--) {
             const from = `${LOG_FILE}.${i}`;
             const to = `${LOG_FILE}.${i + 1}`;
@@ -56,7 +66,7 @@ const LEVEL_STYLE = {
     SUCCESS: { label: 'SUCCESS', color: chalk.green },
     WARN: { label: 'WARN   ', color: chalk.yellow },
     ERROR: { label: 'ERROR  ', color: chalk.red },
-    DEBUG: { label: 'DEBUG  ', color: chalk.gray },
+    DEBUG: { label: 'DEBUG  ', color: chalk.gray }
 };
 
 const log = (level, rawMessage) => {
@@ -67,29 +77,37 @@ const log = (level, rawMessage) => {
     pushRing(recentLogs, { level, msg: message, time: time() });
 };
 
-const shortId = (id) => {
-    const local = String(id || '?').split('@')[0].slice(0, 32);
+const shortId = id => {
+    const local = String(id || '?')
+        .split('@')[0]
+        .slice(0, 32);
     return local.length > 4 ? local.replace(/\d(?=\d{4})/g, '•') : local.slice(0, 15);
 };
 
 export const logger = {
-    info: (message) => log('INFO', message),
-    success: (message) => log('SUCCESS', message),
-    warn: (message) => log('WARN', message),
-    error: (message) => log('ERROR', message),
-    debug: (message) => { if (config.debug) log('DEBUG', message); },
+    info: message => log('INFO', message),
+    success: message => log('SUCCESS', message),
+    warn: message => log('WARN', message),
+    error: message => log('ERROR', message),
+    debug: message => {
+        if (config.debug) log('DEBUG', message);
+    },
 
     pairing: (code, label = 'PAIRING CODE') => {
         const safeCode = clean(code);
         const safeLabel = clean(label).slice(0, 32) || 'PAIRING CODE';
         const stamp = chalk.cyan(`[${time()}]`);
-        console.log(`\n${stamp} ${chalk.magenta.bold(`╭─ ${safeLabel} ─╮`)}\n${chalk.magenta('             ')}${chalk.bgMagenta.white.bold(`  ${safeCode}  `)}\n${chalk.magenta('             ╰────────────────╯')}\n`);
+        console.log(
+            `\n${stamp} ${chalk.magenta.bold(`╭─ ${safeLabel} ─╮`)}\n${chalk.magenta('             ')}${chalk.bgMagenta.white.bold(`  ${safeCode}  `)}\n${chalk.magenta('             ╰────────────────╯')}\n`
+        );
     },
 
     cmd: (sender, cmd) => {
         const short = shortId(sender);
         const command = clean(cmd).slice(0, 120);
-        console.log(`${chalk.cyan(`[${time()}]`)} ${chalk.magenta('EXEC   ')} => ${chalk.bgMagenta.black(` ${command} `)} by ${chalk.yellow(short)}`);
+        console.log(
+            `${chalk.cyan(`[${time()}]`)} ${chalk.magenta('EXEC   ')} => ${chalk.bgMagenta.black(` ${command} `)} by ${chalk.yellow(short)}`
+        );
         writeLog('CMD', `${command} by ${short}`);
         pushRing(recentCommands, { cmd: command, sender: short, time: time() });
         pushRing(recentLogs, { level: 'CMD', msg: `${command} — ${short}`, time: time() });
@@ -97,13 +115,17 @@ export const logger = {
 
     chat: (sender, text, { isGroup = false, groupName = '' } = {}) => {
         const short = shortId(sender);
-        const raw = String(text || '').replace(/\s+/g, ' ').trim();
+        const raw = String(text || '')
+            .replace(/\s+/g, ' ')
+            .trim();
         const snippet = config.dashboard.logChatContent
             ? clean(raw).slice(0, 80)
             : `[message hidden · ${raw.length} chars]`;
         const where = isGroup ? ` @ ${clean(groupName || 'group').slice(0, 40)}` : '';
-        console.log(`${chalk.cyan(`[${time()}]`)} ${chalk.blueBright('CHAT   ')} => ${chalk.yellow(short)}${chalk.gray(where)}: ${snippet}`);
+        console.log(
+            `${chalk.cyan(`[${time()}]`)} ${chalk.blueBright('CHAT   ')} => ${chalk.yellow(short)}${chalk.gray(where)}: ${snippet}`
+        );
         writeLog('CHAT', `${short}${where}: ${snippet}`);
         pushRing(recentLogs, { level: 'CHAT', msg: `${short}${where}: ${snippet}`, time: time() });
-    },
+    }
 };

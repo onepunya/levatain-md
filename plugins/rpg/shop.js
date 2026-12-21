@@ -1,10 +1,5 @@
 import { plugin } from '../../src/core/plugin.js';
-import {
-    getCharacter,
-    t,
-    buildShopText,
-    formatAether,
-} from '../../src/rpg/index.js';
+import { getCharacter, t, buildShopText, formatAether } from '../../src/rpg/index.js';
 
 export default plugin('shop', 'toko', 'store')
     .in('rpg')
@@ -28,11 +23,13 @@ export default plugin('shop', 'toko', 'store')
         const text = [
             t('shop_title', lang),
             `━━━━━━━━━━━━━━━━`,
-            lang === 'en' ? `Your Aether: *${formatAether(char.aether)}*` : `Aether kamu: *${formatAether(char.aether)}*`,
+            lang === 'en'
+                ? `Your Aether: *${formatAether(char.aether)}*`
+                : `Aether kamu: *${formatAether(char.aether)}*`,
             ``,
             buildShopText(lang),
             `━━━━━━━━━━━━━━━━`,
-            t('shop_footer', lang),
+            t('shop_footer', lang)
         ].join('\n');
 
         await reply(text);

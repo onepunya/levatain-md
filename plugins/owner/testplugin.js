@@ -23,7 +23,9 @@ export default plugin('testplugin', 'tesplugin', 'plugintest')
         const only = args.filter(arg => !FLAGS.has(arg));
 
         if (flags.has('show') && (!only.length || only.includes('all'))) {
-            return reply('ℹ️ `show` harus dipakai dengan filter biar chat tidak banjir.\nContoh: *.testplugin play show* atau *.testplugin tools show*');
+            return reply(
+                'ℹ️ `show` harus dipakai dengan filter biar chat tidak banjir.\nContoh: *.testplugin play show* atau *.testplugin tools show*'
+            );
         }
 
         const { error } = loadInputs();
@@ -47,11 +49,13 @@ export default plugin('testplugin', 'tesplugin', 'plugintest')
                         lastNote = Date.now();
                         await reply(`⏳ ${index}/${total} · lagi tes: ${spec.key}`);
                     }
-                },
+                }
             });
 
             if (!report.results.length) {
-                const hint = only.length ? `Tidak ada command/kategori yang cocok dengan: ${only.join(', ')}` : 'Tidak ada entri di test/plugin-inputs.json';
+                const hint = only.length
+                    ? `Tidak ada command/kategori yang cocok dengan: ${only.join(', ')}`
+                    : 'Tidak ada entri di test/plugin-inputs.json';
                 return reply(`❓ ${hint}`);
             }
 

@@ -7,7 +7,7 @@ import {
     formatAether,
     MONSTERS,
     MONSTER_LIST,
-    GUILD_CREATE_COST,
+    GUILD_CREATE_COST
 } from '../../src/rpg/index.js';
 import { config } from '../../src/config.js';
 
@@ -17,12 +17,12 @@ export default plugin('rpg')
     .prefixOnly()
     .signal('User asks about RPG system or wants RPG info', ['.rpg', 'apa itu rpg', 'how does rpg work'])
     .run(async (sock, { reply }) => {
-        const classLines = CLASS_LIST.map((id) => {
+        const classLines = CLASS_LIST.map(id => {
             const c = CLASSES[id];
             return `  ${c.emoji} *${c.name.en}*`;
         }).join('\n');
 
-        const monLines = MONSTER_LIST.map((id) => {
+        const monLines = MONSTER_LIST.map(id => {
             const m = MONSTERS[id];
             return `  ${m.emoji} *${id}* Lv${m.minLevel}–${m.maxLevel}`;
         }).join('\n');
@@ -48,7 +48,7 @@ export default plugin('rpg')
             `*.shop* *.buy* *.sell* *.pay* *.give*`,
             `*.quest* *.party* *.guild* *.lb* *.bank* *.judi*`,
             ``,
-            `_Phase 1–5 complete_`,
+            `_Phase 1–5 complete_`
         ].join('\n');
 
         await reply(text);

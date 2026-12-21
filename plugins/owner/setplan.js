@@ -25,17 +25,13 @@ export default plugin('setplan')
     .ownerOnly()
     .prefixOnly()
     .signal('Owner sets user limit plan', ['.setplan @user basic', '.setplan 628xxx pro'])
-    .run(async (sock, {
-        message,
-        body,
-        mentionedJid,
-        gdb,
-        reply
-    }) => {
+    .run(async (sock, { message, body, mentionedJid, gdb, reply }) => {
         const parts = (body || '').trim().split(/\s+/).slice(1);
         const planKey = (parts.find(p => PLANS[p.toLowerCase()]) || '').toLowerCase();
         if (!planKey || !PLANS[planKey]) {
-            return reply(`❌ Invalid plan.\nOptions: ${Object.keys(PLANS).join(', ')}\nExample: *.setplan @user basic*`);
+            return reply(
+                `❌ Invalid plan.\nOptions: ${Object.keys(PLANS).join(', ')}\nExample: *.setplan @user basic*`
+            );
         }
 
         let targetId = null;
@@ -73,7 +69,7 @@ export default plugin('setplan')
                 plan: 'free',
                 planExpiry: 0,
                 limitUsed: 0,
-                lastLimitReset: 0,
+                lastLimitReset: 0
             };
             keys = [targetId];
         }
@@ -94,8 +90,8 @@ export default plugin('setplan')
                 `Max limit: *${info.max}*`,
                 `Expires: ${info.planLeft > 0 ? new Date(info.planExpiry).toLocaleString('en-US') : 'permanent'}`,
                 ``,
-                buildLimitCard(info, primary.username || primary.name || tag),
+                buildLimitCard(info, primary.username || primary.name || tag)
             ].join('\n'),
-            mentions: [targetId],
+            mentions: [targetId]
         });
     });

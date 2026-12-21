@@ -21,7 +21,7 @@ function recentKey(from, query) {
 
 function pickRandom(list, count, recent = []) {
     const seen = new Set(recent);
-    let pool = list.filter((it) => !seen.has(it.id));
+    let pool = list.filter(it => !seen.has(it.id));
     if (pool.length < count) pool = list.slice();
     for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -43,7 +43,7 @@ async function fetchPool(zc, query) {
     if (!result.items?.length && page > 1) {
         result = await zc.searchFull({ query, page: 1, limit: POOL_SIZE, enrich: false });
     }
-    return { items: (result.items || []).filter((it) => it?.id), matchedTag: result.matchedTag };
+    return { items: (result.items || []).filter(it => it?.id), matchedTag: result.matchedTag };
 }
 
 function withTimeout(promise, ms, label) {
@@ -60,7 +60,7 @@ const USAGE = [
     '• *.zc endfield* _(3 gambar acak)_',
     '• *.zc genshin impact -n 5* _(jumlah gambar, maks 5)_',
     '• *.zc raiden shogun -f* _(file resolusi asli sebagai dokumen, lebih lama)_',
-    '• *.zc 4012345* _(ambil gambar dari ID)_',
+    '• *.zc 4012345* _(ambil gambar dari ID)_'
 ].join('\n');
 
 export function parseInput(input) {
@@ -96,12 +96,9 @@ function buildCaption(item, index, query) {
 
     const title = query ? `Zerochan: "${query}"` : item.primary || `Zerochan #${item.id}`;
     const tags = (item.tags || []).slice(0, MAX_TAGS).join(', ');
-    return [
-        `🎴 *${title}*`,
-        `🆔 ${item.id}${meta ? ` • ${meta}` : ''}`,
-        tags ? `🏷️ ${tags}` : '',
-        item.pageUrl,
-    ].filter(Boolean).join('\n');
+    return [`🎴 *${title}*`, `🆔 ${item.id}${meta ? ` • ${meta}` : ''}`, tags ? `🏷️ ${tags}` : '', item.pageUrl]
+        .filter(Boolean)
+        .join('\n');
 }
 
 async function fetchImage(zc, source, asDocument) {
@@ -120,20 +117,10 @@ export default plugin('zerochan', 'zc')
     .cooldown(15)
     .ai({
         trigger: 'User asks to search or send anime images from Zerochan',
-        examples: [
-            'zerochan endfield',
-            'zc genshin impact',
-            'cariin gambar anime raiden shogun di zerochan',
-        ],
-        args: { query: 'Zerochan search keyword or image ID' },
+        examples: ['zerochan endfield', 'zc genshin impact', 'cariin gambar anime raiden shogun di zerochan'],
+        args: { query: 'Zerochan search keyword or image ID' }
     })
-    .run(async (sock, {
-        body,
-        raw,
-        from,
-        reply,
-        typing,
-    }) => {
+    .run(async (sock, { body, raw, from, reply, typing }) => {
         const { query, count, asDocument } = parseInput(getArgs(body));
         if (!query) return reply(USAGE);
 
@@ -150,7 +137,7 @@ export default plugin('zerochan', 'zc')
             } else {
                 const pool = await fetchPool(zc, query);
                 items = pickRandom(pool.items, count, recentSent.get(recentKey(from, query)));
-                if (items.length && pool.matchedTag) {                
+                if (items.length && pool.matchedTag) {
                 }
             }
             if (!items.length) throw new Error(`Tidak ada gambar untuk "${query}".`);
@@ -174,7 +161,11 @@ export default plugin('zerochan', 'zc')
                         ? { document: img.buffer, mimetype: img.mimetype, fileName: img.fileName, caption }
                         : { image: img.buffer, mimetype: img.mimetype, caption };
 
-                    await withTimeout(sock.sendMessage(from, payload, { quoted: raw }), SEND_TIMEOUT_MS, 'Kirim gambar');
+                    await withTimeout(
+                        sock.sendMessage(from, payload, { quoted: raw }),
+                        SEND_TIMEOUT_MS,
+                        'Kirim gambar'
+                    );
                     sent++;
                     sentIds.push(item.id);
                 } catch (e) {

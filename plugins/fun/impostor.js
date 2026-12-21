@@ -14,21 +14,11 @@ export default plugin('impostor', 'wordwolf')
             'impostor start',
             'impostor vote @person',
             'impostor status',
-            'impostor mykata',
+            'impostor mykata'
         ],
-        args: { text: 'Subcommands: create, join, start, vote, status, cancel, mykata' },
+        args: { text: 'Subcommands: create, join, start, vote, status, cancel, mykata' }
     })
-    .run(async (sock, {
-        body,
-        from,
-        primaryId,
-        pushname,
-        gdb,
-        mentionedJid,
-        isOwner,
-        isGroup,
-        reply
-    }) => {
+    .run(async (sock, { body, from, primaryId, pushname, gdb, mentionedJid, isOwner, isGroup, reply }) => {
         const args = body.trim().split(/\s+/);
         const sub = (args[1] || '').toLowerCase();
 
@@ -61,7 +51,8 @@ export default plugin('impostor', 'wordwolf')
         const game = games.get(from);
 
         if (!sub || sub === 'help' || sub === 'menu') {
-            return reply(`🕵️ *IMPOSTOR (Word Wolf)*\n\n` +
+            return reply(
+                `🕵️ *IMPOSTOR (Word Wolf)*\n\n` +
                     `*.impostor create* — create a new lobby\n` +
                     `*.impostor join* — join the lobby\n` +
                     `*.impostor start* — start the game (host, min. 3 players)\n` +
@@ -69,7 +60,8 @@ export default plugin('impostor', 'wordwolf')
                     `*.impostor status* — check the game status\n` +
                     `*.impostor cancel* — cancel the game (host/owner)\n` +
                     `*.impostor mykata* — check your secret word (MUST be done via DM to the bot)\n\n` +
-                    `_How to play: everyone gets the same word, except for 1 impostor with a different word. Get your word by DMing the bot first and typing .impostor mykata. Discuss without saying the word directly, then vote on who you suspect is the impostor._`);
+                    `_How to play: everyone gets the same word, except for 1 impostor with a different word. Get your word by DMing the bot first and typing .impostor mykata. Discuss without saying the word directly, then vote on who you suspect is the impostor._`
+            );
         }
 
         if (sub === 'status') {
@@ -95,12 +87,14 @@ export default plugin('impostor', 'wordwolf')
                 hostId: primaryId,
                 players: [{ id: primaryId, name: myName }],
                 votes: {},
-                timer: null,
+                timer: null
             });
 
-            return reply(`🕵️ *Impostor lobby created by ${myName}!*\n\n` +
+            return reply(
+                `🕵️ *Impostor lobby created by ${myName}!*\n\n` +
                     `Type *.impostor join* to join.\n` +
-                    `Need at least 3 players; host types *.impostor start* when ready.`);
+                    `Need at least 3 players; host types *.impostor start* when ready.`
+            );
         }
 
         if (!game) {
@@ -112,7 +106,13 @@ export default plugin('impostor', 'wordwolf')
             if (game.players.some(p => p.id === primaryId)) return reply(msg('impostor.lobby'));
 
             game.players.push({ id: primaryId, name: myName });
-            return reply(msg('done.joined_game', { name: myName, n: game.players.length, players: game.players.map(p => p.name).join(', ') }));
+            return reply(
+                msg('done.joined_game', {
+                    name: myName,
+                    n: game.players.length,
+                    players: game.players.map(p => p.name).join(', ')
+                })
+            );
         }
 
         if (sub === 'start' || sub === 'mulai') {
@@ -149,7 +149,9 @@ export default plugin('impostor', 'wordwolf')
             const targetJid = mentionedJid?.[0];
             if (!targetJid) return reply(msg('impostor.vote_tag'));
 
-            const cleanTarget = targetJid.includes('@') ? targetJid.split(':')[0] : `${targetJid.split(':')[0]}@s.whatsapp.net`;
+            const cleanTarget = targetJid.includes('@')
+                ? targetJid.split(':')[0]
+                : `${targetJid.split(':')[0]}@s.whatsapp.net`;
             const targetNum = cleanTarget.split('@')[0];
             const targetPlayer = game.players.find(p => p.id.split('@')[0] === targetNum);
 
@@ -158,7 +160,9 @@ export default plugin('impostor', 'wordwolf')
 
             game.votes[primaryId] = targetPlayer.id;
 
-            await reply(msg('done.vote', { name: myName, n: Object.keys(game.votes).length, total: game.players.length }));
+            await reply(
+                msg('done.vote', { name: myName, n: Object.keys(game.votes).length, total: game.players.length })
+            );
 
             if (Object.keys(game.votes).length >= game.players.length) {
                 await finalizeVote(sock, from);
@@ -169,7 +173,19 @@ export default plugin('impostor', 'wordwolf')
         return reply(msg('impostor.unknown_sub'));
     });
 
-const GROUP_ONLY_SUBS = new Set(['buat', 'create', 'gabung', 'join', 'mulai', 'start', 'vote', 'batal', 'stop', 'cancel', 'status']);
+const GROUP_ONLY_SUBS = new Set([
+    'buat',
+    'create',
+    'gabung',
+    'join',
+    'mulai',
+    'start',
+    'vote',
+    'batal',
+    'stop',
+    'cancel',
+    'status'
+]);
 
 const WORD_PAIRS = [
     ['Kucing', 'Anjing'],
@@ -196,7 +212,7 @@ const WORD_PAIRS = [
     ['Payung', 'Jas Hujan'],
     ['Gunung', 'Bukit'],
     ['Dompet', 'Tas'],
-    ['Kucing', 'Kelinci'],
+    ['Kucing', 'Kelinci']
 ];
 
 const DISKUSI_MS = 3 * 60_000;
@@ -231,13 +247,11 @@ function resetGame(from) {
 async function revealAndEnd(sock, from, game, resultText) {
     clearTimers(game);
 
-    const list = game.players
-        .map(p => `${p.isImpostor ? '🕵️' : '🙂'} ${p.name} — _${p.word}_`)
-        .join('\n');
+    const list = game.players.map(p => `${p.isImpostor ? '🕵️' : '🙂'} ${p.name} — _${p.word}_`).join('\n');
 
     await sendTo(sock, from, {
         text: `${resultText}\n\n📜 *Reveal:*\n${list}\n\nMajority word: *${game.majorityWord}*\nImpostor word: *${game.impostorWord}*\n\nType *.impostor create* to play again.`,
-        mentions: game.players.map(p => p.id),
+        mentions: game.players.map(p => p.id)
     });
 
     games.delete(from);
@@ -256,7 +270,7 @@ async function startVotingPhase(sock, from) {
             `🗳️ *Discussion time is up! Time to vote.*\n\n` +
             `Type *.impostor vote @user* to vote who you think is the impostor.\n` +
             `Voting closes in 2 minutes or when everyone has voted.`,
-        mentions: game.players.map(p => p.id),
+        mentions: game.players.map(p => p.id)
     });
 
     game.timer = setTimeout(() => finalizeVote(sock, from), VOTE_MS);
@@ -288,8 +302,18 @@ async function finalizeVote(sock, from) {
     const eliminated = game.players.find(p => p.id === eliminatedId);
 
     if (eliminated?.isImpostor) {
-        return revealAndEnd(sock, from, game, `🎉 *${eliminated.name}* got voted out and turned out to be the IMPOSTOR!\n\n*Villagers win!* 👏`);
+        return revealAndEnd(
+            sock,
+            from,
+            game,
+            `🎉 *${eliminated.name}* got voted out and turned out to be the IMPOSTOR!\n\n*Villagers win!* 👏`
+        );
     } else {
-        return revealAndEnd(sock, from, game, `😈 *${eliminated?.name || '???'}* got voted out, but was NOT the impostor!\n\n*Impostor wins!*`);
+        return revealAndEnd(
+            sock,
+            from,
+            game,
+            `😈 *${eliminated?.name || '???'}* got voted out, but was NOT the impostor!\n\n*Impostor wins!*`
+        );
     }
 }

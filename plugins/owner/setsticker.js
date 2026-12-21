@@ -7,14 +7,11 @@ export default plugin('setsticker', 'stikercmd')
     .desc('Register a sticker as a command trigger. Reply to a sticker + command name, or "remove" to unregister.')
     .prefixOnly()
     .ownerOnly()
-    .signal('register a sticker as a bot command', ['.setsticker nightcore (reply sticker)', '.setsticker remove (reply sticker)'])
-    .run(async (sock, {
-        message,
-        gdb,
-        saveDb,
-        body,
-        reply
-    }) => {
+    .signal('register a sticker as a bot command', [
+        '.setsticker nightcore (reply sticker)',
+        '.setsticker remove (reply sticker)'
+    ])
+    .run(async (sock, { message, gdb, saveDb, body, reply }) => {
         const quoted = message.quoted;
         const stickerMsg = quoted?.raw?.message?.stickerMessage;
 

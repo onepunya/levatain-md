@@ -1,11 +1,5 @@
 import { plugin } from '../../src/core/plugin.js';
-import {
-    getCharacter,
-    persist,
-    t,
-    buyItem,
-    formatAether,
-} from '../../src/rpg/index.js';
+import { getCharacter, persist, t, buyItem, formatAether } from '../../src/rpg/index.js';
 
 export default plugin('buy', 'beli')
     .in('rpg')
@@ -42,7 +36,7 @@ export default plugin('buy', 'beli')
                 INVALID: t('item_not_found', lang),
                 NOT_FOR_SALE: t('not_for_sale', lang),
                 NO_MONEY: t('no_money', lang, formatAether(result.need), formatAether(result.have)),
-                FULL: t('inv_full', lang),
+                FULL: t('inv_full', lang)
             };
             return reply(map[result.reason] || `❌ ${result.reason}`);
         }

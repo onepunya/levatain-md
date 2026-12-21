@@ -5,13 +5,30 @@ const MAX_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
 const TIMEOUT_MS = 15_000;
 const PAGE_CHARS = 6000;
-let lookup = (host) => dns.lookup(host, { all: true });
-export const setResolver = (fn) => { lookup = fn || ((host) => dns.lookup(host, { all: true })); };
+const lookup = host => dns.lookup(host, { all: true });
 
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const TEXT_TYPES = /^(text\/|application\/(json|xml|xhtml\+xml|rss\+xml|atom\+xml|ld\+json))/i;
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', laquo: '«', raquo: '»', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', copy: '©' };
+const ENTITIES = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+    nbsp: ' ',
+    ndash: '–',
+    mdash: '—',
+    hellip: '…',
+    laquo: '«',
+    raquo: '»',
+    rsquo: '’',
+    lsquo: '‘',
+    rdquo: '”',
+    ldquo: '“',
+    copy: '©'
+};
 
 export function decodeEntities(text) {
     return String(text || '')
@@ -33,12 +50,23 @@ function ipv4ToInt(ip) {
 }
 
 const V4_PRIVATE = [
-    ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
-    ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4],
+    ['0.0.0.0', 8],
+    ['10.0.0.0', 8],
+    ['100.64.0.0', 10],
+    ['127.0.0.0', 8],
+    ['169.254.0.0', 16],
+    ['172.16.0.0', 12],
+    ['192.0.0.0', 24],
+    ['192.168.0.0', 16],
+    ['198.18.0.0', 15],
+    ['224.0.0.0', 4],
+    ['240.0.0.0', 4]
 ];
 
 export function isPrivateIp(ip) {
-    const addr = String(ip || '').trim().toLowerCase();
+    const addr = String(ip || '')
+        .trim()
+        .toLowerCase();
     if (net.isIPv4(addr)) {
         const n = ipv4ToInt(addr);
         return V4_PRIVATE.some(([base, bits]) => {
@@ -71,7 +99,13 @@ export async function assertPublicUrl(rawUrl) {
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only http/https URLs are allowed.');
     if (url.username || url.password) throw new Error('URLs with credentials are not allowed.');
     const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-    if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+    if (
+        !host ||
+        host === 'localhost' ||
+        host.endsWith('.localhost') ||
+        host.endsWith('.local') ||
+        host.endsWith('.internal')
+    ) {
         throw new Error('Local addresses are blocked.');
     }
     if (net.isIP(host)) {
@@ -105,17 +139,25 @@ async function readLimited(res, max) {
     return Buffer.concat(chunks);
 }
 
-export async function safeFetch(rawUrl, { method = 'GET', headers = {}, body, maxBytes = MAX_BYTES, timeoutMs = TIMEOUT_MS } = {}) {
+export async function safeFetch(
+    rawUrl,
+    { method = 'GET', headers = {}, body, maxBytes = MAX_BYTES, timeoutMs = TIMEOUT_MS } = {}
+) {
     let url = await assertPublicUrl(rawUrl);
     let currentMethod = method;
     let currentBody = body;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
         const res = await fetch(url, {
             method: currentMethod,
-            headers: { 'user-agent': UA, accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5', 'accept-language': 'id,en;q=0.8', ...headers },
+            headers: {
+                'user-agent': UA,
+                accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.5',
+                'accept-language': 'id,en;q=0.8',
+                ...headers
+            },
             body: currentBody,
             redirect: 'manual',
-            signal: AbortSignal.timeout(timeoutMs),
+            signal: AbortSignal.timeout(timeoutMs)
         });
         if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
             url = await assertPublicUrl(new URL(res.headers.get('location'), url).href);
@@ -135,8 +177,23 @@ export async function safeFetch(rawUrl, { method = 'GET', headers = {}, body, ma
     throw new Error('Too many redirects.');
 }
 
-const DROP_BLOCKS = ['script', 'style', 'noscript', 'svg', 'template', 'canvas', 'form', 'nav', 'footer', 'header', 'aside', 'button', 'select'];
-const BLOCK_TAGS = 'p|div|section|article|main|li|ul|ol|tr|table|h[1-6]|br|hr|blockquote|pre|figure|figcaption|dt|dd|details|summary';
+const DROP_BLOCKS = [
+    'script',
+    'style',
+    'noscript',
+    'svg',
+    'template',
+    'canvas',
+    'form',
+    'nav',
+    'footer',
+    'header',
+    'aside',
+    'button',
+    'select'
+];
+const BLOCK_TAGS =
+    'p|div|section|article|main|li|ul|ol|tr|table|h[1-6]|br|hr|blockquote|pre|figure|figcaption|dt|dd|details|summary';
 
 export function htmlToText(html) {
     let s = String(html || '');
@@ -150,7 +207,10 @@ export function htmlToText(html) {
         if (body) s = body[1];
     }
     s = s.replace(/<a\b[^>]*href=["']([^"'#][^"']*)["'][^>]*>([\s\S]*?)<\/a\s*>/gi, (_, href, label) => {
-        const text = label.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        const text = label
+            .replace(/<[^>]+>/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
         if (!text) return '';
         return /^https?:\/\//i.test(href) && text.length < 90 ? `${text} (${href})` : text;
     });
@@ -166,14 +226,20 @@ export function htmlToText(html) {
 export function extractPageAssets(html, baseUrl = '') {
     const src = String(html || '');
     let base;
-    try { base = baseUrl ? new URL(baseUrl) : null; } catch { base = null; }
-    const abs = (href) => {
+    try {
+        base = baseUrl ? new URL(baseUrl) : null;
+    } catch {
+        base = null;
+    }
+    const abs = href => {
         try {
             if (!href || /^(javascript|mailto|tel|data|blob):/i.test(href)) return '';
             const u = base ? new URL(href, base) : new URL(href);
             if (!['http:', 'https:'].includes(u.protocol)) return '';
             return u.href;
-        } catch { return ''; }
+        } catch {
+            return '';
+        }
     };
 
     const links = [];
@@ -184,14 +250,18 @@ export function extractPageAssets(html, baseUrl = '') {
         const href = abs(decodeEntities(m[1]));
         if (!href || linkSeen.has(href)) continue;
         linkSeen.add(href);
-        const label = decodeEntities(m[2].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 80);
+        const label = decodeEntities(m[2].replace(/<[^>]+>/g, ' '))
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 80);
         links.push({ url: href, title: label });
     }
 
     const IMG_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|svg)(\?|$)/i;
     const VID_EXT = /\.(mp4|webm|mkv|mov|m4v|ogv)(\?|$)/i;
     const AUD_EXT = /\.(mp3|ogg|opus|wav|m4a|aac|flac)(\?|$)/i;
-    const FILE_EXT = /\.(pdf|zip|rar|7z|tar|gz|doc|docx|xls|xlsx|ppt|pptx|csv|txt|json|xml|apk|exe|dmg|iso|rtf|odt)(\?|$)/i;
+    const FILE_EXT =
+        /\.(pdf|zip|rar|7z|tar|gz|doc|docx|xls|xlsx|ppt|pptx|csv|txt|json|xml|apk|exe|dmg|iso|rtf|odt)(\?|$)/i;
 
     const images = [];
     const videos = [];
@@ -209,19 +279,23 @@ export function extractPageAssets(html, baseUrl = '') {
     const imgRe = /<img\b([^>]*)>/gi;
     while ((m = imgRe.exec(src)) && images.length < 40) {
         const attrs = m[1] || '';
-        const get = (name) => {
+        const get = name => {
             const mm = new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(attrs);
             return mm ? mm[1] : '';
         };
         const alt = get('alt');
         const srcset = get('srcset');
         if (srcset) {
-            const last = srcset.split(',').map(s => s.trim().split(/\s+/)[0]).filter(Boolean).pop();
+            const last = srcset
+                .split(',')
+                .map(s => s.trim().split(/\s+/)[0])
+                .filter(Boolean)
+                .pop();
             if (last) push(images, last, { alt: decodeEntities(alt).slice(0, 80), kind: 'image' });
         }
         push(images, get('src') || get('data-src') || get('data-original') || get('data-full'), {
             alt: decodeEntities(alt).slice(0, 80),
-            kind: 'image',
+            kind: 'image'
         });
     }
     const mediaTagRe = /<(video|audio)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
@@ -246,7 +320,7 @@ export function extractPageAssets(html, baseUrl = '') {
     const embedRe = /<(?:embed|object|iframe)\b([^>]*)>/gi;
     while ((m = embedRe.exec(src)) && files.length < 30) {
         const attrs = m[1] || '';
-        const get = (name) => {
+        const get = name => {
             const mm = new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(attrs);
             return mm ? mm[1] : '';
         };
@@ -254,7 +328,8 @@ export function extractPageAssets(html, baseUrl = '') {
         if (!u) continue;
         if (VID_EXT.test(u)) push(videos, u, { kind: 'video' });
         else if (AUD_EXT.test(u)) push(audio, u, { kind: 'audio' });
-        else if (FILE_EXT.test(u) || IMG_EXT.test(u)) push(FILE_EXT.test(u) ? files : images, u, { kind: FILE_EXT.test(u) ? 'file' : 'image' });
+        else if (FILE_EXT.test(u) || IMG_EXT.test(u))
+            push(FILE_EXT.test(u) ? files : images, u, { kind: FILE_EXT.test(u) ? 'file' : 'image' });
     }
     for (const l of links) {
         const u = l.url;
@@ -278,7 +353,7 @@ export function extractPageAssets(html, baseUrl = '') {
         images: images.slice(0, 40),
         videos: videos.slice(0, 20),
         audio: audio.slice(0, 20),
-        files: files.slice(0, 30),
+        files: files.slice(0, 30)
     };
 }
 
@@ -312,11 +387,11 @@ export async function readPage(rawUrl, offset = 0, { links = false, images = fal
         images: showMedia ? assets.images : [],
         videos: showMedia ? assets.videos : [],
         audio: showMedia ? assets.audio : [],
-        files: showMedia ? assets.files : [],
+        files: showMedia ? assets.files : []
     };
 }
 
-const unwrapDdg = (href) => {
+const unwrapDdg = href => {
     const h = decodeEntities(href);
     const m = /[?&]uddg=([^&]+)/.exec(h);
     if (m) {
@@ -327,12 +402,19 @@ const unwrapDdg = (href) => {
     return h.startsWith('//') ? `https:${h}` : h;
 };
 
-const stripTags = (s) => decodeEntities(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+const stripTags = s =>
+    decodeEntities(String(s || '').replace(/<[^>]+>/g, ' '))
+        .replace(/\s+/g, ' ')
+        .trim();
 
 export function parseDdgHtml(html) {
     const out = [];
     const re = /<a\b[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-    const snippets = [...String(html).matchAll(/<(?:a|div|td)\b[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|div|td)>/gi)].map(m => stripTags(m[1]));
+    const snippets = [
+        ...String(html).matchAll(
+            /<(?:a|div|td)\b[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|div|td)>/gi
+        )
+    ].map(m => stripTags(m[1]));
     let i = 0;
     for (const m of String(html).matchAll(re)) {
         const url = unwrapDdg(m[1]);
@@ -348,10 +430,14 @@ export function parseDdgHtml(html) {
 
 export function parseDdgLite(html) {
     const out = [];
-    const links = [...String(html).matchAll(/<a\b([^>]*\bclass=['"][^'"]*result-link[^'"]*['"][^>]*)>([\s\S]*?)<\/a>/gi)]
+    const links = [
+        ...String(html).matchAll(/<a\b([^>]*\bclass=['"][^'"]*result-link[^'"]*['"][^>]*)>([\s\S]*?)<\/a>/gi)
+    ]
         .map(m => ({ href: /\bhref=['"]([^'"]+)['"]/i.exec(m[1])?.[1], title: m[2] }))
         .filter(l => l.href);
-    const snippets = [...String(html).matchAll(/<td\b[^>]*class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/gi)].map(m => stripTags(m[1]));
+    const snippets = [...String(html).matchAll(/<td\b[^>]*class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/gi)].map(
+        m => stripTags(m[1])
+    );
     links.forEach((l, i) => {
         const url = unwrapDdg(l.href);
         if (/^https?:\/\//i.test(url)) out.push({ title: stripTags(l.title), url, snippet: snippets[i] || '' });
@@ -359,7 +445,7 @@ export function parseDdgLite(html) {
     return out;
 }
 
-const unwrapBing = (href) => {
+const unwrapBing = href => {
     const h = decodeEntities(href);
     const m = /[?&]u=a1([^&]+)/.exec(h);
     if (m) {
@@ -388,34 +474,37 @@ export function parseBing(html) {
 const PROVIDERS = [
     {
         name: 'duckduckgo',
-        run: async (q) => {
+        run: async q => {
             const res = await safeFetch('https://html.duckduckgo.com/html/', {
                 method: 'POST',
                 headers: { 'content-type': 'application/x-www-form-urlencoded' },
-                body: new URLSearchParams({ q, kl: 'wt-wt' }).toString(),
+                body: new URLSearchParams({ q, kl: 'wt-wt' }).toString()
             });
             return parseDdgHtml(res.text);
-        },
+        }
     },
     {
         name: 'duckduckgo-lite',
-        run: async (q) => {
+        run: async q => {
             const res = await safeFetch('https://lite.duckduckgo.com/lite/', {
                 method: 'POST',
                 headers: { 'content-type': 'application/x-www-form-urlencoded' },
-                body: new URLSearchParams({ q }).toString(),
+                body: new URLSearchParams({ q }).toString()
             });
             return parseDdgLite(res.text);
-        },
+        }
     },
     {
         name: 'bing',
-        run: async (q) => parseBing((await safeFetch(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=id`)).text),
-    },
+        run: async q =>
+            parseBing((await safeFetch(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=id`)).text)
+    }
 ];
 
 export async function webSearch(query, limit = 6) {
-    const q = String(query || '').trim().slice(0, 300);
+    const q = String(query || '')
+        .trim()
+        .slice(0, 300);
     if (!q) throw new Error('Query required. Example: web_search harga bitcoin hari ini');
     const errors = [];
     for (const p of PROVIDERS) {

@@ -8,12 +8,7 @@ export default plugin('reload', 'maintenance', 'ban', 'unban')
     .desc('System commands for owner')
     .showAllAliases()
     .ownerOnly()
-    .run(async (sock, {
-        command,
-        mentionedJid,
-        gdb,
-        reply
-    }) => {
+    .run(async (sock, { command, mentionedJid, gdb, reply }) => {
         if (command === 'reload') {
             const result = await reloadPlugins();
             return reply(msg('done.reload', { ok: result.ok, fail: result.fail }));
@@ -36,14 +31,14 @@ export default plugin('reload', 'maintenance', 'ban', 'unban')
 
             const num = targetJid.split('@')[0];
             const altForm = targetJid.includes('@lid') ? `${num}@s.whatsapp.net` : `${num}@lid`;
-            const foundId = db.users[targetJid] ? targetJid : (db.users[altForm] ? altForm : null);
+            const foundId = db.users[targetJid] ? targetJid : db.users[altForm] ? altForm : null;
 
             if (!foundId) return reply(msg('fail.user_not_found'));
             db.users[foundId].banned = command === 'ban';
             await saveDb();
             await reply({
                 text: command === 'ban' ? msg('done.ban', { num }) : msg('done.unban', { num }),
-                mentions: [targetJid],
+                mentions: [targetJid]
             });
         }
     });

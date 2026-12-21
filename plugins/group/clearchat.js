@@ -9,9 +9,14 @@ export default plugin('clearchat', 'cleargc')
     .signal('User asks to clear/delete group chat history', ['clearchat', 'bersihkan chat group ini'])
     .run(async (sock, { raw, from, reply }) => {
         try {
-            await sock.chatModify({
-                clear: { messages: [{ id: raw.key.id, fromMe: Boolean(raw.key.fromMe), timestamp: raw.messageTimestamp }] },
-            }, from);
+            await sock.chatModify(
+                {
+                    clear: {
+                        messages: [{ id: raw.key.id, fromMe: Boolean(raw.key.fromMe), timestamp: raw.messageTimestamp }]
+                    }
+                },
+                from
+            );
             await reply('🧹 Group chat history cleared (bot side).');
         } catch (e) {
             await reply(msg('fail.clearchat', { msg: e.message }));

@@ -5,12 +5,7 @@ export default plugin('memory', 'aiclear')
     .in('ai')
     .desc('View or clear AI memory')
     .showAllAliases()
-    .run(async (sock, {
-        body,
-        primaryId,
-        pushname,
-        reply
-    }) => {
+    .run(async (sock, { body, primaryId, pushname, reply }) => {
         const args = body.split(' ').slice(1).join(' ').trim().toLowerCase();
 
         if (['clear', 'reset', 'hapus', 'delete'].includes(args) || body.toLowerCase().startsWith('aiclear')) {

@@ -57,7 +57,9 @@ async function resolveOwnerLid(sock) {
         const lid = await sock.signalRepository?.lidMapping?.getLIDForPN?.(ownerJid);
 
         if (!lid) {
-            logger.warn('Owner LID belum tersedia dari mapping WhatsApp. Pastikan OWNER_NUMBER benar; log identitas disamarkan untuk keamanan.');
+            logger.warn(
+                'Owner LID belum tersedia dari mapping WhatsApp. Pastikan OWNER_NUMBER benar; log identitas disamarkan untuk keamanan.'
+            );
             return;
         }
 
@@ -78,7 +80,10 @@ function reconnectPlan(code) {
 
     retryCount++;
     if (retryCount > MAX_FAST_RETRIES) {
-        return { delay: 5000, warn: `Failed to connect ${retryCount}x in a row (code: ${code}), continuing with plain reconnect without deleting the session...` };
+        return {
+            delay: 5000,
+            warn: `Failed to connect ${retryCount}x in a row (code: ${code}), continuing with plain reconnect without deleting the session...`
+        };
     }
 
     const delay = Math.min(retryCount * 3000, 15_000);
@@ -137,8 +142,8 @@ export async function start() {
         keepAliveIntervalMs: 30_000,
         syncFullHistory: false,
         markOnlineOnConnect: false,
-        cachedGroupMetadata: async (jid) => readGroupMetaCache(jid),
-        getMessage: async (key) => getCachedMessage(key)
+        cachedGroupMetadata: async jid => readGroupMetaCache(jid),
+        getMessage: async key => getCachedMessage(key)
     });
 
     global.sock = sock;

@@ -10,7 +10,7 @@ export default plugin('tiktokprofile', 'ttprofile', 'ttstalk')
     .ai({
         trigger: 'User asks to check/stalk a TikTok profile by username',
         examples: ['ttprofile jokowi', 'check tiktok profile @user', 'stalk tiktok user'],
-        args: { username: 'TikTok username without @' },
+        args: { username: 'TikTok username without @' }
     })
     .run(async (sock, { body, reply, typing }) => {
         const username = getArgs(body).replace('@', '').trim();
@@ -55,11 +55,12 @@ async function fetchTikmatrixProfile(username) {
     const url = `https://user.tikmatrix.com/?username=${encodeURIComponent(username)}`;
 
     const headers = new Headers({
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
         'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
-        'Connection': 'keep-alive',
-        'Referer': 'https://user.tikmatrix.com/',
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
+        Connection: 'keep-alive',
+        Referer: 'https://user.tikmatrix.com/',
+        'User-Agent':
+            'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
         'sec-ch-ua': '"Chromium";v="137", "Not/A)Brand";v="24"',
         'sec-ch-ua-platform': '"Android"'
     });
@@ -71,7 +72,7 @@ async function fetchTikmatrixProfile(username) {
 
 function parseHTMLtoJSON(html) {
     const $ = cheerio.load(html);
-    const parseNumber = (text) => parseInt(text.replace(/,/g, '')) || 0;
+    const parseNumber = text => parseInt(text.replace(/,/g, '')) || 0;
 
     let createdAt = 'N/A';
     $('.detail-item').each((i, el) => {

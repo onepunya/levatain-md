@@ -4,12 +4,7 @@ import { speechmaApi } from './speechma.js';
 
 const NAGA_KEY = config.tts.nagaApiKey;
 const NAGA_TTS_URL = 'https://api.naga.ac/v1/audio/speech';
-
-// Model ':free' sudah deprecated di Naga. Bisa di-override lewat NAGA_TTS_MODEL di .env
-// (satu model, atau beberapa dipisah koma → dicoba berurutan).
-const NAGA_TTS_MODELS = (
-    process.env.NAGA_TTS_MODEL || 'eleven-multilingual-v2,tts-1'
-)
+const NAGA_TTS_MODELS = (process.env.NAGA_TTS_MODEL || 'eleven-multilingual-v2,tts-1')
     .split(',')
     .map(m => m.trim())
     .filter(Boolean);
@@ -30,10 +25,6 @@ function getDynamicInstructions(text) {
 }
 
 export const voiceApi = {
-    /**
-     * Speechma TTS (primary) – full auto captcha + rate-limit handling
-     * voice example: 'ai-id-id-meditation-f' (Rina Indonesian)
-     */
     speechma: async (text, voice) => {
         return speechmaApi.tts(text, { voice });
     },
@@ -65,9 +56,9 @@ export const voiceApi = {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${NAGA_KEY}`,
+                    Authorization: `Bearer ${NAGA_KEY}`
                 },
-                body: JSON.stringify({ model, voice, input: text, instructions: innya, speed: 1.0 }),
+                body: JSON.stringify({ model, voice, input: text, instructions: innya, speed: 1.0 })
             });
         } catch (e) {
             throw new Error(`Naga TTS is unreachable: ${e.message}`);
@@ -105,11 +96,6 @@ export const voiceApi = {
         return buffer;
     },
 
-    /**
-     * Main entry point used by the bot.
-     * Priority: Speechma → Naga → ElevenLabs
-     * Auto fallback + rate-limit aware
-     */
     generateVoiceNote: async (text, voice = 'Shimmer') => {
         if (!speechmaApi.isBlocked()) {
             try {
@@ -123,16 +109,14 @@ export const voiceApi = {
                     speechmaApi.tts(text, { voice: speechmaVoice, maxRetries: 5 }),
                     new Promise((_, rej) =>
                         setTimeout(() => rej(new Error(`Speechma timeout ${timeoutMs}ms`)), timeoutMs)
-                    ),
+                    )
                 ]);
                 return result;
             } catch (e) {
                 logger.warn(`[tts] Speechma failed (${e.message}), trying Naga...`);
             }
         } else {
-            logger.warn(
-                `[tts] Speechma currently rate-limited (${speechmaApi.blockedSeconds()}s left), skipping`
-            );
+            logger.warn(`[tts] Speechma currently rate-limited (${speechmaApi.blockedSeconds()}s left), skipping`);
         }
 
         try {
@@ -142,5 +126,5 @@ export const voiceApi = {
         }
 
         return await voiceApi.elevenlabs(text);
-    },
+    }
 };

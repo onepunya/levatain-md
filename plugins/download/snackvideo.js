@@ -9,15 +9,9 @@ export default plugin('snackvideo')
     .ai({
         trigger: 'User asks to download a SnackVideo with a URL',
         examples: ['snackvideo https://sck.io/p/xxx', 'download snack ini'],
-        args: { url: 'SnackVideo URL' },
+        args: { url: 'SnackVideo URL' }
     })
-    .run(async (sock, {
-        body,
-        raw,
-        from,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, raw, from, reply, typing }) => {
         const url = getArgs(body);
         if (!url) return reply(msg('need.url.snack'));
 
@@ -34,10 +28,11 @@ export default plugin('snackvideo')
             const response = await fetch('https://dvsnackvideo.com/download.php', {
                 method: 'POST',
                 headers: {
-                    'accept': '*/*',
-                    'origin': 'https://dvsnackvideo.com',
-                    'referer': 'https://dvsnackvideo.com/id/',
-                    'user-agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36'
+                    accept: '*/*',
+                    origin: 'https://dvsnackvideo.com',
+                    referer: 'https://dvsnackvideo.com/id/',
+                    'user-agent':
+                        'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36'
                 },
                 body: formData
             });
@@ -50,7 +45,7 @@ export default plugin('snackvideo')
             const hdMatch = html.match(/data-url="([^"]+)"[^>]*>Download Without Watermark \[HD\]/i);
             const normalMatch = html.match(/data-url="([^"]+)"[^>]*>Download Without Watermark</i);
 
-            let videoUrl = hdMatch ? hdMatch[1] : (normalMatch ? normalMatch[1] : null);
+            let videoUrl = hdMatch ? hdMatch[1] : normalMatch ? normalMatch[1] : null;
 
             if (!videoUrl) {
                 throw new Error('Failed to find video link on the page.');
@@ -58,11 +53,15 @@ export default plugin('snackvideo')
 
             videoUrl = videoUrl.replace(/&amp;/g, '&');
 
-            await sendAnyMedia(sock, from, { url: videoUrl, type: 'video' }, {
-                caption: '🍿 *SnackVideo Downloader*',
-                quoted: raw,
-            });
-
+            await sendAnyMedia(
+                sock,
+                from,
+                { url: videoUrl, type: 'video' },
+                {
+                    caption: '🍿 *SnackVideo Downloader*',
+                    quoted: raw
+                }
+            );
         } catch (e) {
             await reply(msg('fail.generic', { msg: e.message }));
         }

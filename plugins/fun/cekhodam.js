@@ -28,7 +28,7 @@ function normalizeName(name) {
 
 function formatKhodam(ownerLabel, data, isOwner = true) {
     const abilities = Array.isArray(data.abilities)
-        ? data.abilities.map((a) => `• ${a}`).join('\n')
+        ? data.abilities.map(a => `• ${a}`).join('\n')
         : `• ${data.abilities || '-'}`;
 
     const who = isOwner ? 'Your' : `*${ownerLabel}*'s`;
@@ -47,7 +47,7 @@ function formatKhodam(ownerLabel, data, isOwner = true) {
         `🧠 *Personality*`,
         data.personality || '-',
         ``,
-        `_Assigned · ${data.assignedAt ? new Date(data.assignedAt).toLocaleString('en-GB', { timeZone: 'Asia/Jakarta' }) : 'just now'}_`,
+        `_Assigned · ${data.assignedAt ? new Date(data.assignedAt).toLocaleString('en-GB', { timeZone: 'Asia/Jakarta' }) : 'just now'}_`
     ].join('\n');
 }
 
@@ -68,33 +68,50 @@ function validatePayload(obj) {
     const name = String(obj.name || '').trim();
     if (name.length < 3 || name.length > 80) return null;
     const abilities = Array.isArray(obj.abilities)
-        ? obj.abilities.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
+        ? obj.abilities
+              .map(x => String(x).trim())
+              .filter(Boolean)
+              .slice(0, 5)
         : [];
     if (!abilities.length) return null;
     let rarity = String(obj.rarity || 'Rare').trim();
-    if (!RARITIES.some((r) => r.toLowerCase() === rarity.toLowerCase())) {
+    if (!RARITIES.some(r => r.toLowerCase() === rarity.toLowerCase())) {
         rarity = 'Chaotic';
     } else {
-        rarity = RARITIES.find((r) => r.toLowerCase() === rarity.toLowerCase());
+        rarity = RARITIES.find(r => r.toLowerCase() === rarity.toLowerCase());
     }
     return {
         name,
-        emoji: String(obj.emoji || '👻').trim().slice(0, 8) || '👻',
+        emoji:
+            String(obj.emoji || '👻')
+                .trim()
+                .slice(0, 8) || '👻',
         rarity,
-        lore: String(obj.lore || '').trim().slice(0, 400) || 'A being beyond mortal comprehension.',
+        lore:
+            String(obj.lore || '')
+                .trim()
+                .slice(0, 400) || 'A being beyond mortal comprehension.',
         abilities,
-        personality: String(obj.personality || '').trim().slice(0, 220) || 'Unstable and unpredictable.',
+        personality:
+            String(obj.personality || '')
+                .trim()
+                .slice(0, 220) || 'Unstable and unpredictable.'
     };
 }
 
 async function generateUniqueKhodam(taken) {
     const exclude = taken.slice(0, MAX_TAKEN_IN_PROMPT);
     const excludeBlock = exclude.length
-        ? `These names are ALREADY TAKEN — never reuse or lightly paraphrase them:\n${exclude.map((n) => `- ${n}`).join('\n')}`
+        ? `These names are ALREADY TAKEN — never reuse or lightly paraphrase them:\n${exclude.map(n => `- ${n}`).join('\n')}`
         : 'No names taken yet.';
 
     const system = [
-    'Ciptakan pendamping spiritual yang ABSURD bernama "khodam" untuk bot WhatsApp komedi.', 'Gaya: kacau, ala meme, humor surealis. Campurkan objek sehari-hari, hewan, pekerjaan, budaya internet, makanan, dan mitologi.', 'Nama harus unik, mencolok, dan konyol (3–8 kata). Contoh nuansa (JANGAN ditiru): "Helmet Ojek Online Berjiwa Poet", "Tuyul Gen Z Stockbit Trader", "Kucing Oren Rank Mythic".', 'Balas HANYA dengan JSON yang valid, tanpa markdown, tanpa blok kode:', '{"name":"...","emoji":"satu emoji","rarity":"Common|Uncommon|Rare|Epic|Legendary|Mythic|Cursed|Chaotic","lore":"2-3 kalimat pendek","abilities":["...","...","..."],"personality":"1-2 kalimat pendek"}', 'Kemampuan harus lucu namun spesifik (apa dampaknya bagi pemilik). Lore menjelaskan asal-usul. Teks bahasa Inggris lebih disukai; nama boleh mencampur bahasa demi unsur komedi',
+        'Ciptakan pendamping spiritual yang ABSURD bernama "khodam" untuk bot WhatsApp komedi.',
+        'Gaya: kacau, ala meme, humor surealis. Campurkan objek sehari-hari, hewan, pekerjaan, budaya internet, makanan, dan mitologi.',
+        'Nama harus unik, mencolok, dan konyol (3–8 kata). Contoh nuansa (JANGAN ditiru): "Helmet Ojek Online Berjiwa Poet", "Tuyul Gen Z Stockbit Trader", "Kucing Oren Rank Mythic".',
+        'Balas HANYA dengan JSON yang valid, tanpa markdown, tanpa blok kode:',
+        '{"name":"...","emoji":"satu emoji","rarity":"Common|Uncommon|Rare|Epic|Legendary|Mythic|Cursed|Chaotic","lore":"2-3 kalimat pendek","abilities":["...","...","..."],"personality":"1-2 kalimat pendek"}',
+        'Kemampuan harus lucu namun spesifik (apa dampaknya bagi pemilik). Lore menjelaskan asal-usul. Teks bahasa Inggris lebih disukai; nama boleh mencampur bahasa demi unsur komedi'
     ].join(' ');
 
     let lastErr = null;
@@ -104,11 +121,7 @@ async function generateUniqueKhodam(taken) {
                 ? ''
                 : ` CRITICAL: previous name collided or was invalid. Invent something COMPLETELY different and weirder.`;
 
-        const user = [
-            `Invent one brand-new khodam.${extra}`,
-            excludeBlock,
-            'Return JSON only.',
-        ].join('\n');
+        const user = [`Invent one brand-new khodam.${extra}`, excludeBlock, 'Return JSON only.'].join('\n');
 
         const raw = await api.chatAI([{ role: 'user', content: user }], system);
         const parsed = validatePayload(parseJson(raw));
@@ -145,17 +158,9 @@ export default plugin('cekhodam', 'khodam', 'mykhodam')
         'cek khodam saya',
         'cekhodam',
         'what is my khodam',
-        'my khodam',
+        'my khodam'
     ])
-    .run(async (sock, {
-        primaryId,
-        gdb,
-        pushname,
-        message,
-        mentionedJid,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { primaryId, gdb, pushname, message, mentionedJid, reply, typing }) => {
         const targetId = resolveTargetId(message, mentionedJid, primaryId);
         const isSelf = targetId === primaryId || targetId?.split('@')[0] === primaryId?.split('@')[0];
 
@@ -169,14 +174,14 @@ export default plugin('cekhodam', 'khodam', 'mykhodam')
         if (targetUser.khodam?.name) {
             return reply({
                 text: formatKhodam(ownerLabel, targetUser.khodam, isSelf),
-                mentions: isSelf ? [] : [targetId],
+                mentions: isSelf ? [] : [targetId]
             });
         }
 
         if (!isSelf) {
             return reply({
                 text: `❌ *${ownerLabel}* has no khodam yet.\nThey must run *.cekhodam* themselves to summon one.`,
-                mentions: [targetId],
+                mentions: [targetId]
             });
         }
 
@@ -196,7 +201,7 @@ export default plugin('cekhodam', 'khodam', 'mykhodam')
 
             const record = {
                 ...generated,
-                assignedAt: Date.now(),
+                assignedAt: Date.now()
             };
 
             targetUser.khodam = record;

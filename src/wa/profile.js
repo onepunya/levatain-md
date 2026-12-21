@@ -8,7 +8,7 @@ export async function getAbout(sock, jid, max) {
         const res = await sock.fetchStatus(jid);
         const entry = Array.isArray(res) ? res[0] : res;
         const status = entry?.status;
-        return clean(typeof status === 'string' ? status : status?.status ?? entry?.statusText, max);
+        return clean(typeof status === 'string' ? status : (status?.status ?? entry?.statusText), max);
     } catch {
         return null;
     }
@@ -30,7 +30,7 @@ export async function getBusiness(sock, jid) {
             description: clean(biz.description, 220),
             category: biz.category || biz.business_category || null,
             email: biz.email || null,
-            website: biz.website || null,
+            website: biz.website || null
         };
     } catch {
         return null;

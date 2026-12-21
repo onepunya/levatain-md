@@ -6,7 +6,13 @@ export const DEFAULT_FORWARD_ORIGIN = 'META_AI';
 export const WEBUI_MAX_PAYLOAD_BYTES = 64 * 1024;
 export const generateWebuiMessageId = () => '3EB0' + randomBytes(18).toString('hex').toUpperCase();
 
-export function buildWebuiMessage({ html, title = 'WebUI', botJid = DEFAULT_BOT_JID, forwardOrigin = DEFAULT_FORWARD_ORIGIN, responseId } = {}) {
+export function buildWebuiMessage({
+    html,
+    title = 'WebUI',
+    botJid = DEFAULT_BOT_JID,
+    forwardOrigin = DEFAULT_FORWARD_ORIGIN,
+    responseId
+} = {}) {
     if (typeof html !== 'string' || html.length === 0) {
         throw new TypeError('buildWebuiMessage: "html" must be a non-empty string');
     }
@@ -18,20 +24,36 @@ export function buildWebuiMessage({ html, title = 'WebUI', botJid = DEFAULT_BOT_
     const uuid = responseId || randomUUID();
     const unifiedResponse = {
         response_id: uuid,
-        sections: [{ view_model: { primitive: { __typename: WEBUI_PRIMITIVE_TYPENAME, payload: html, trusted_sources: [] }, __typename: 'GenAISingleLayoutViewModel' } }]
+        sections: [
+            {
+                view_model: {
+                    primitive: { __typename: WEBUI_PRIMITIVE_TYPENAME, payload: html, trusted_sources: [] },
+                    __typename: 'GenAISingleLayoutViewModel'
+                }
+            }
+        ]
     };
 
     const base64Data = Buffer.from(JSON.stringify(unifiedResponse), 'utf-8').toString('base64');
 
     return {
-        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2, botMetadata: { botResponseId: uuid } },
+        messageContextInfo: {
+            deviceListMetadata: {},
+            deviceListMetadataVersion: 2,
+            botMetadata: { botResponseId: uuid }
+        },
         botForwardedMessage: {
             message: {
                 richResponseMessage: {
                     messageType: 'AI_RICH_RESPONSE_TYPE_STANDARD',
                     submessages: [{ messageType: 'AI_RICH_RESPONSE_TEXT', messageText: title }],
                     unifiedResponse: { data: base64Data },
-                    contextInfo: { forwardingScore: 1, isForwarded: true, forwardedAiBotMessageInfo: { botJid }, forwardOrigin }
+                    contextInfo: {
+                        forwardingScore: 1,
+                        isForwarded: true,
+                        forwardedAiBotMessageInfo: { botJid },
+                        forwardOrigin
+                    }
                 }
             }
         }

@@ -11,14 +11,9 @@ export default plugin('rvo', 'readviewonce', 'readvo', 'viewonce')
         'open this view once',
         'rvo',
         'read view once',
-        'open once-viewed message',
+        'open once-viewed message'
     ])
-    .run(async (sock, {
-        message,
-        raw,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { message, raw, reply, typing }) => {
         const result = await downloadMedia(raw, message.quoted, ['image', 'video', 'audio']);
 
         if (!result) {

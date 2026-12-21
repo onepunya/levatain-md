@@ -13,11 +13,13 @@ export default plugin('mode')
 
         if (!arg || !VALID.includes(arg)) {
             const current = gdb.settings.mode || 'public';
-            return reply(`*Current bot mode:*\n${LABELS[current]}\n\n`
-                    + `Change with:\n`
-                    + `• .mode public\n`
-                    + `• .mode group\n`
-                    + `• .mode private`);
+            return reply(
+                `*Current bot mode:*\n${LABELS[current]}\n\n` +
+                    `Change with:\n` +
+                    `• .mode public\n` +
+                    `• .mode group\n` +
+                    `• .mode private`
+            );
         }
 
         gdb.settings.mode = arg;
@@ -29,5 +31,5 @@ const VALID = ['public', 'group', 'private'];
 const LABELS = {
     public: '🌐 *Public* — bot responds to all chats (DM & group)',
     group: '👥 *Group Only* — bot only responds in groups',
-    private: '🔒 *Private* — bot only responds to the owner',
+    private: '🔒 *Private* — bot only responds to the owner'
 };

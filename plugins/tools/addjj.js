@@ -13,13 +13,7 @@ export default plugin('addjj', 'addtemplate', 'jjadd')
     .prefixOnly()
     .ownerOnly()
     .signal('Owner wants to add a new JJ template from a reference video', ['tambah template jj', 'add jj template'])
-    .run(async (sock, {
-        body,
-        raw,
-        message,
-        reply,
-        typing
-    }) => {
+    .run(async (sock, { body, raw, message, reply, typing }) => {
         const name = String(getArgs(body) || '').trim();
         if (!name) {
             return reply(msg('jj.add_usage'));
@@ -44,15 +38,17 @@ export default plugin('addjj', 'addtemplate', 'jjadd')
                 maxSeconds: MAX_SECONDS
             });
 
-            await reply(msg('jj.add_done', {
-                name: template.name,
-                id: template.id,
-                duration: analysis.duration.toFixed(1),
-                slots: analysis.slots,
-                segments: analysis.segments,
-                bpm: analysis.bpm,
-                method: analysis.method
-            }));
+            await reply(
+                msg('jj.add_done', {
+                    name: template.name,
+                    id: template.id,
+                    duration: analysis.duration.toFixed(1),
+                    slots: analysis.slots,
+                    segments: analysis.segments,
+                    bpm: analysis.bpm,
+                    method: analysis.method
+                })
+            );
         } catch (e) {
             const hint = /opencv|numpy/i.test(e.message)
                 ? '\n\nInstall: `pkg install opencv-python` or `pip install opencv-python-headless numpy`'

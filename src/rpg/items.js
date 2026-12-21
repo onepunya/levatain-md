@@ -4,7 +4,7 @@ export const RARITY = {
     common: { en: 'Common', id: 'Biasa', color: '⬜' },
     uncommon: { en: 'Uncommon', id: 'Tidak Biasa', color: '🟩' },
     rare: { en: 'Rare', id: 'Langka', color: '🟦' },
-    epic: { en: 'Epic', id: 'Epik', color: '🟪' },
+    epic: { en: 'Epic', id: 'Epik', color: '🟪' }
 };
 
 export const ITEMS = {
@@ -19,7 +19,7 @@ export const ITEMS = {
         stats: { str: 3, dex: 1 },
         sell: 20,
         dropFrom: ['slime', 'wolf'],
-        dropChance: 0.18,
+        dropChance: 0.18
     },
     iron_sword: {
         id: 'iron_sword',
@@ -32,7 +32,7 @@ export const ITEMS = {
         stats: { str: 8, dex: 2 },
         sell: 80,
         dropFrom: ['goblin', 'skeleton'],
-        dropChance: 0.12,
+        dropChance: 0.12
     },
     steel_blade: {
         id: 'steel_blade',
@@ -45,7 +45,7 @@ export const ITEMS = {
         stats: { str: 15, dex: 4, crt: 2 },
         sell: 250,
         dropFrom: ['orc', 'skeleton'],
-        dropChance: 0.08,
+        dropChance: 0.08
     },
     dragon_fang: {
         id: 'dragon_fang',
@@ -58,7 +58,7 @@ export const ITEMS = {
         stats: { str: 28, dex: 8, crt: 5 },
         sell: 800,
         dropFrom: ['wyvern', 'demon', 'dragon'],
-        dropChance: 0.05,
+        dropChance: 0.05
     },
     apprentice_staff: {
         id: 'apprentice_staff',
@@ -71,7 +71,7 @@ export const ITEMS = {
         stats: { int: 4, dex: 1 },
         sell: 20,
         dropFrom: ['slime', 'wolf'],
-        dropChance: 0.15,
+        dropChance: 0.15
     },
     arcane_rod: {
         id: 'arcane_rod',
@@ -84,7 +84,7 @@ export const ITEMS = {
         stats: { int: 14, dex: 3 },
         sell: 220,
         dropFrom: ['goblin', 'skeleton', 'orc'],
-        dropChance: 0.09,
+        dropChance: 0.09
     },
     hunter_bow: {
         id: 'hunter_bow',
@@ -97,7 +97,7 @@ export const ITEMS = {
         stats: { agi: 6, dex: 5, crt: 2 },
         sell: 70,
         dropFrom: ['wolf', 'goblin'],
-        dropChance: 0.12,
+        dropChance: 0.12
     },
     leather_vest: {
         id: 'leather_vest',
@@ -110,7 +110,7 @@ export const ITEMS = {
         stats: { vit: 4, agi: 1 },
         sell: 25,
         dropFrom: ['slime', 'wolf'],
-        dropChance: 0.16,
+        dropChance: 0.16
     },
     chain_mail: {
         id: 'chain_mail',
@@ -123,7 +123,7 @@ export const ITEMS = {
         stats: { vit: 10, str: 2 },
         sell: 100,
         dropFrom: ['goblin', 'skeleton'],
-        dropChance: 0.11,
+        dropChance: 0.11
     },
     knight_plate: {
         id: 'knight_plate',
@@ -136,7 +136,7 @@ export const ITEMS = {
         stats: { vit: 18, str: 4 },
         sell: 300,
         dropFrom: ['orc', 'wyvern'],
-        dropChance: 0.07,
+        dropChance: 0.07
     },
     shadow_cloak: {
         id: 'shadow_cloak',
@@ -149,7 +149,7 @@ export const ITEMS = {
         stats: { vit: 12, agi: 10, crt: 4 },
         sell: 700,
         dropFrom: ['demon', 'dragon', 'wyvern'],
-        dropChance: 0.05,
+        dropChance: 0.05
     },
     copper_ring: {
         id: 'copper_ring',
@@ -162,7 +162,7 @@ export const ITEMS = {
         stats: { crt: 2, dex: 1 },
         sell: 15,
         dropFrom: ['slime', 'wolf', 'goblin'],
-        dropChance: 0.14,
+        dropChance: 0.14
     },
     power_amulet: {
         id: 'power_amulet',
@@ -175,7 +175,7 @@ export const ITEMS = {
         stats: { str: 4, int: 4 },
         sell: 90,
         dropFrom: ['goblin', 'skeleton'],
-        dropChance: 0.1,
+        dropChance: 0.1
     },
     crit_charm: {
         id: 'crit_charm',
@@ -188,7 +188,7 @@ export const ITEMS = {
         stats: { crt: 8, agi: 3 },
         sell: 280,
         dropFrom: ['orc', 'skeleton', 'wyvern'],
-        dropChance: 0.07,
+        dropChance: 0.07
     },
     aether_crystal: {
         id: 'aether_crystal',
@@ -201,8 +201,8 @@ export const ITEMS = {
         stats: {},
         sell: 40,
         dropFrom: ['wolf', 'goblin', 'skeleton', 'orc', 'wyvern', 'demon', 'dragon'],
-        dropChance: 0.2,
-    },
+        dropChance: 0.2
+    }
 };
 
 export const ITEM_LIST = Object.keys(ITEMS);

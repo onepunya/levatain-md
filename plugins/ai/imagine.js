@@ -10,7 +10,7 @@ export default plugin('imagine', 'genimg')
     .ai({
         trigger: 'User asks to generate an image from text or wants an illustration',
         examples: ['imagine cat astronaut', 'buatkan gambar naga biru'],
-        args: { prompt: 'Description of the image to generate' },
+        args: { prompt: 'Description of the image to generate' }
     })
     .run(async (sock, { body, reply, typing }) => {
         const prompt = getArgs(body);

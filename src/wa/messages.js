@@ -1,6 +1,4 @@
-
 const M = {
-
     'need.media': '❌ Send or reply to a media first.',
     'need.media_full': '❌ Send or reply to a media first.\nSupports: image, video, audio, sticker, document.',
     'need.image': '❌ Send or reply to an image first.',
@@ -34,11 +32,12 @@ const M = {
     'need.names': '❌ Provide names (comma-separated) or tag people.',
     'need.names_min2': '❌ Provide at least 2 different names/people.',
     'need.command': '❌ Provide a command name.\nExample: *.setsticker nightcore*',
-    'need.sticker_reply':'❌ Reply to the sticker to register.\nExample: *.setsticker nightcore*',
+    'need.sticker_reply': '❌ Reply to the sticker to register.\nExample: *.setsticker nightcore*',
     'need.gname': '❌ Example: *.setgname New Group Name*',
     'need.gdesc': '❌ Example: *.setgdesc New group description*',
     'need.imagine': '❌ Enter a prompt!\nExample: *.imagine blue dragon in the night sky*',
-    'need.editimage': '❌ Wrong format!\nExample: *.editimage put black glasses on the face*\n\nReply/send the image first.',
+    'need.editimage':
+        '❌ Wrong format!\nExample: *.editimage put black glasses on the face*\n\nReply/send the image first.',
     'need.viewonce': '❌ Reply to a *View Once* message (image / video / audio) first.',
     'need.html': '📝 Send HTML code after the command, or reply to a message containing HTML.',
     'need.chat': '🤖 Send your question!\nExample: *.ai who is Einstein?*\n\n💡 Or just chat without a prefix.',
@@ -65,7 +64,7 @@ const M = {
     'fail.profile': '❌ Profile @{user} not found or blocked.',
     'fail.cmd_missing': '❌ Command "{arg}" not found. Check *.menu*.',
     'fail.feature_off': '❌ This feature is not configured.',
-    'fail.feature_magic':'❌ Feature not configured (MAGICHOUR_KEY_* missing in .env).',
+    'fail.feature_magic': '❌ Feature not configured (MAGICHOUR_KEY_* missing in .env).',
     'fail.media_large': '❌ File too large (limit {mb}MB).',
     'fail.panel_big': '❌ Panel is too large.',
     'fail.group_data': '❌ Group data not found.',
@@ -113,7 +112,7 @@ const M = {
     'wait.plugin_test': '🧪 Running {count} plugin tests with real input, this can take a few minutes...',
     'done.sticker_cmd': '✅ This sticker now triggers *.{cmd}*\nSend it again to run the command.',
     'done.sticker_set': '✅ This sticker now triggers *.{cmd}*\nSend it again anytime to run the command.',
-    'done.sticker_unset':'🗑️ This sticker was removed from triggers.',
+    'done.sticker_unset': '🗑️ This sticker was removed from triggers.',
     'done.invite': '✅ Successfully invited @{num}',
     'done.upload': '✅ *{label} uploaded!*\n\n🔗 *URL:*\n{url}',
     'done.viewonce': '✅ *View Once unlocked*\n_(you can view it again)_',
@@ -137,7 +136,8 @@ const M = {
     'wait.download_threads': '⏳ Downloading Threads media...',
     'wait.download_snack': '⏳ Extracting video from SnackVideo...',
     'wait.video_info': '⏳ Getting video info...',
-    'jj.menu': '🎬 *JJ Video Templates*\n\n{list}\n\nReply with a template number (or use `.jj <number>`).\nType *cancel* to stop.',
+    'jj.menu':
+        '🎬 *JJ Video Templates*\n\n{list}\n\nReply with a template number (or use `.jj <number>`).\nType *cancel* to stop.',
     'jj.menu_empty': '🎬 No JJ templates yet.\nOwner can add one with `.addjj <name>` (reply to a reference video).',
     'jj.bad_template': '❌ Template not found. Reply with a number from the list.',
     'jj.ask_media_first': '🎬 *{name}* selected. The song is included.\nSend photo/video *1* of *{total}*.',
@@ -145,11 +145,13 @@ const M = {
     'jj.rendering': '⏳ All set! Rendering your JJ video...',
     'jj.done': '✅ JJ video ready. Template: *{name}*',
     'jj.timeout': '⌛ JJ session expired. Type .jj to start again.',
-    'jj.add_usage': '📌 Usage: reply to a JJ reference *video* with:\n`.addjj <template_name>`\n\nExample: `.addjj zoomwarp`',
+    'jj.add_usage':
+        '📌 Usage: reply to a JJ reference *video* with:\n`.addjj <template_name>`\n\nExample: `.addjj zoomwarp`',
     'jj.add_need_video': '❌ Reply to / send a *video* as the JJ reference (audio + cuts will be analyzed).',
     'jj.add_too_large': '❌ Video too large (max {max}).',
     'jj.add_analyzing': '⏳ Analyzing reference for *{name}*…\nExtracting audio, detecting beats & scene cuts.',
-    'jj.add_done': '✅ Template saved: *{name}* (`{id}`)\n• Duration: {duration}s\n• Slots: {slots}\n• Segments: {segments}\n• BPM: ~{bpm}\n• Analysis: {method}\n\nUse `.jj {id}` or `.jj` to render.',
+    'jj.add_done':
+        '✅ Template saved: *{name}* (`{id}`)\n• Duration: {duration}s\n• Slots: {slots}\n• Segments: {segments}\n• BPM: ~{bpm}\n• Analysis: {method}\n\nUse `.jj {id}` or `.jj` to render.',
     'wait.removebg': '⏳ Removing background...',
     'wait.upscale': '⏳ Upscaling image...',
     'wait.upload': '⏳ Uploading...',
@@ -207,12 +209,14 @@ const M = {
     'group.promote': '✅ {tag} promoted to admin.',
     'group.demote': '✅ {tag} demoted from admin.',
     'group.kick': '✅ {tag} removed.',
-    'group.add_privacy': '⚠️ Cannot add directly (user privacy). Send this link manually:\nhttps://chat.whatsapp.com/{code}',
+    'group.add_privacy':
+        '⚠️ Cannot add directly (user privacy). Send this link manually:\nhttps://chat.whatsapp.com/{code}',
     'game.open_panel': 'Tap download to open the game panel',
     'eval.workspace': '💻 *Workspace Terminal*\nCwd: `{cwd}`\n\nExamples: `.exec ls`, `.exec cd folder`',
     'eval.cwd': '📁 Cwd: `{cwd}`',
     'owner.mode_status': '*Current bot mode:*\n{mode}\n\n',
-    'lang.usage': '🌐 *Bot language (AI replies)*\nCodes: `en` `id`\n\n• `.lang en` — English\n• `.lang id` — Indonesian\n• `.lang` — show current',
+    'lang.usage':
+        '🌐 *Bot language (AI replies)*\nCodes: `en` `id`\n\n• `.lang en` — English\n• `.lang id` — Indonesian\n• `.lang` — show current',
     'lang.current': '🌐 AI language: *{lang}*',
     'lang.set': '✅ AI language set to *{lang}*.',
     'lang.invalid': '❌ Unsupported. Use: en, id',
@@ -226,8 +230,7 @@ const M = {
 
     'lang.pick': '🌐 Please choose your language first.',
     'lang.set_en': '✅ Language set to *English*. You can chat with the AI now.',
-    'lang.set_id': '✅ Bahasa diset ke *Indonesia*. Silakan chat dengan AI.',
-
+    'lang.set_id': '✅ Bahasa diset ke *Indonesia*. Silakan chat dengan AI.'
 };
 
 export function msg(key, vars = {}) {
@@ -240,4 +243,3 @@ export function msg(key, vars = {}) {
 }
 
 export const MSG = M;
-export default msg;

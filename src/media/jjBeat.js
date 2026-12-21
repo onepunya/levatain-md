@@ -6,20 +6,39 @@ const DT = HOP / SAMPLE_RATE;
 const MIN_BPM = 60;
 const MAX_BPM = 200;
 
-const decode = (file, seconds) => new Promise((resolve, reject) => {
-    const child = spawn('ffmpeg', ['-v', 'error', '-t', String(seconds), '-i', file, '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 'f32le', '-'], { stdio: ['ignore', 'pipe', 'ignore'] });
-    const chunks = [];
-    child.stdout.on('data', chunk => chunks.push(chunk));
-    child.on('error', reject);
-    child.on('close', code => {
-        if (code !== 0) return reject(new Error('Audio decode failed.'));
-        const buffer = Buffer.concat(chunks);
-        const usable = buffer.length - (buffer.length % 4);
-        resolve(new Float32Array(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + usable)));
+const decode = (file, seconds) =>
+    new Promise((resolve, reject) => {
+        const child = spawn(
+            'ffmpeg',
+            [
+                '-v',
+                'error',
+                '-t',
+                String(seconds),
+                '-i',
+                file,
+                '-ac',
+                '1',
+                '-ar',
+                String(SAMPLE_RATE),
+                '-f',
+                'f32le',
+                '-'
+            ],
+            { stdio: ['ignore', 'pipe', 'ignore'] }
+        );
+        const chunks = [];
+        child.stdout.on('data', chunk => chunks.push(chunk));
+        child.on('error', reject);
+        child.on('close', code => {
+            if (code !== 0) return reject(new Error('Audio decode failed.'));
+            const buffer = Buffer.concat(chunks);
+            const usable = buffer.length - (buffer.length % 4);
+            resolve(new Float32Array(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + usable)));
+        });
     });
-});
 
-const fluxOf = (energy) => {
+const fluxOf = energy => {
     const out = new Float64Array(energy.length);
     for (let f = 3; f < energy.length; f += 1) {
         const prev = (energy[f - 1] + energy[f - 2] + energy[f - 3]) / 3;
@@ -28,9 +47,9 @@ const fluxOf = (energy) => {
     return out;
 };
 
-const onsetEnvelope = (samples) => {
+const onsetEnvelope = samples => {
     const frames = Math.floor(samples.length / HOP);
-    const alpha = 1 - Math.exp(-2 * Math.PI * 160 / SAMPLE_RATE);
+    const alpha = 1 - Math.exp((-2 * Math.PI * 160) / SAMPLE_RATE);
     const full = new Float64Array(frames);
     const low = new Float64Array(frames);
     let y = 0;
@@ -68,7 +87,7 @@ const onsetEnvelope = (samples) => {
     return onset;
 };
 
-const tempoCandidate = (onset) => {
+const tempoCandidate = onset => {
     const minLag = Math.floor(60 / MAX_BPM / DT);
     const maxLag = Math.ceil(60 / MIN_BPM / DT);
     const ac = new Float64Array(maxLag + 2);
@@ -95,12 +114,12 @@ const tempoCandidate = (onset) => {
     const mid = ac[best];
     const right = ac[best + 1];
     const denom = left - 2 * mid + right;
-    const shift = denom < 0 ? 0.5 * (left - right) / denom : 0;
+    const shift = denom < 0 ? (0.5 * (left - right)) / denom : 0;
     return (best + Math.max(-0.5, Math.min(0.5, shift))) * DT;
 };
 
 const combSearch = (onset, seconds, periods) => {
-    const peak = (time) => {
+    const peak = time => {
         const index = time / DT;
         const f = Math.floor(index);
         return Math.max(onset[f] || 0, onset[f + 1] || 0);

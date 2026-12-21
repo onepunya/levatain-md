@@ -13,11 +13,11 @@ import {
     generateLevelUpImage,
     MONSTERS,
     MONSTER_LIST,
-    getItem,
+    getItem
 } from '../../src/rpg/index.js';
 
 function sleep(ms) {
-    return new Promise((r) => setTimeout(r, ms));
+    return new Promise(r => setTimeout(r, ms));
 }
 
 export default plugin('hunt', 'berburu', 'battle', 'fight')
@@ -25,12 +25,7 @@ export default plugin('hunt', 'berburu', 'battle', 'fight')
     .desc('Hunt monsters for EXP and Aether')
     .prefixOnly()
     .cooldown(3)
-    .signal('User wants to hunt monsters or battle in RPG', [
-        '.hunt',
-        '.hunt slime',
-        '.berburu',
-        '.battle wolf',
-    ])
+    .signal('User wants to hunt monsters or battle in RPG', ['.hunt', '.hunt slime', '.berburu', '.battle wolf'])
     .run(async (sock, { raw, from, primaryId, gdb, body, reply }) => {
         const user = gdb.users[primaryId];
         if (!user) return;
@@ -59,18 +54,18 @@ export default plugin('hunt', 'berburu', 'battle', 'fight')
         const preferred = (parts[0] || '').toLowerCase() || null;
 
         if (preferred && !MONSTER_LIST.includes(preferred)) {
-            const list = MONSTER_LIST.map((id) => {
+            const list = MONSTER_LIST.map(id => {
                 const m = MONSTERS[id];
                 return `  ${m.emoji} *${id}* (Lv ${m.minLevel}–${m.maxLevel})`;
             }).join('\n');
-            return reply([
+            return reply(
+                [
                     lang === 'en' ? '*Available monsters:*' : '*Monster tersedia:*',
                     list,
                     '',
-                    lang === 'en'
-                        ? 'Usage: *.hunt* or *.hunt <monster>*'
-                        : 'Cara: *.hunt* atau *.hunt <monster>*',
-                ].join('\n'));
+                    lang === 'en' ? 'Usage: *.hunt* or *.hunt <monster>*' : 'Cara: *.hunt* atau *.hunt <monster>*'
+                ].join('\n')
+            );
         }
 
         setHunting(primaryId, true);
@@ -98,7 +93,10 @@ export default plugin('hunt', 'berburu', 'battle', 'fight')
             const sampleTurns = Math.min(result.turns, 4);
             for (let i = 1; i <= sampleTurns; i++) {
                 const pct = 25 + Math.floor((i / sampleTurns) * 55);
-                const pHp = Math.max(0, result.playerHpMax - Math.floor((result.playerHpMax - result.playerHpLeft) * (i / sampleTurns)));
+                const pHp = Math.max(
+                    0,
+                    result.playerHpMax - Math.floor((result.playerHpMax - result.playerHpLeft) * (i / sampleTurns))
+                );
                 const mHp = Math.max(0, mon.hp - Math.floor(mon.hp * (i / sampleTurns) * (result.won ? 1 : 0.7)));
                 await bar.update(t('hunt_fighting', lang, i, pHp, mHp), pct);
                 await sleep(900);
@@ -115,7 +113,7 @@ export default plugin('hunt', 'berburu', 'battle', 'fight')
                     monName,
                     result.expGain,
                     formatAether(result.aetherGain),
-                    result.turns,
+                    result.turns
                 );
             } else if (result.fled) {
                 finalText = t('hunt_flee', lang, mon.emoji, monName, result.expGain);
@@ -124,7 +122,7 @@ export default plugin('hunt', 'berburu', 'battle', 'fight')
             }
 
             if (result.drops?.length) {
-                const dropNames = result.drops.map((id) => {
+                const dropNames = result.drops.map(id => {
                     const it = getItem(id);
                     if (!it) return id;
                     return `${it.emoji} ${it.name[lang] || it.name.en}`;
@@ -142,14 +140,13 @@ export default plugin('hunt', 'berburu', 'battle', 'fight')
                 try {
                     const img = await generateLevelUpImage(char, {
                         oldLevel: result.levelResult.oldLevel,
-                        newLevel: result.levelResult.newLevel,
+                        newLevel: result.levelResult.newLevel
                     });
                     await reply({
                         image: img,
-                        caption: t('level_up_caption', lang, result.levelResult.oldLevel, result.levelResult.newLevel),
+                        caption: t('level_up_caption', lang, result.levelResult.oldLevel, result.levelResult.newLevel)
                     });
-                } catch {
-                }
+                } catch {}
             }
         } catch (e) {
             try {

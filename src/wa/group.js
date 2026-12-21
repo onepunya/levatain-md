@@ -14,7 +14,7 @@ export const addMember = (sock, groupId, jid) => updateParticipant(sock, groupId
 export const MEMBER_ACTIONS = {
     kick: { run: kick, done: 'removed.' },
     promote: { run: promote, done: 'promoted to admin.' },
-    demote: { run: demote, done: 'demoted from admin.' },
+    demote: { run: demote, done: 'demoted from admin.' }
 };
 
 export const inviteLink = async (sock, groupId) => `https://chat.whatsapp.com/${await sock.groupInviteCode(groupId)}`;

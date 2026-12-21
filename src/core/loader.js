@@ -7,7 +7,7 @@ const PLUGIN_DIR = './plugins';
 
 export function getAllFiles(dir) {
     try {
-        return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
             const path = `${dir}/${entry.name}`;
             if (entry.isDirectory()) return getAllFiles(path);
             return entry.name.endsWith('.js') ? [path] : [];
@@ -66,7 +66,9 @@ async function importPlugins({ bustCache = false } = {}) {
 
 export async function loadPlugins() {
     const counters = await importPlugins();
-    logger.info(`Plugins: ${counters.ok} loaded${counters.fail ? `, ${counters.fail} failed` : ''} | Commands: ${plugins.size}`);
+    logger.info(
+        `Plugins: ${counters.ok} loaded${counters.fail ? `, ${counters.fail} failed` : ''} | Commands: ${plugins.size}`
+    );
     return counters;
 }
 

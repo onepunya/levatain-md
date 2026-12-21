@@ -11,7 +11,7 @@ export function plugin(...cmds) {
         isGroup: false,
         botAdmin: false,
         cooldown: undefined,
-        ai: undefined,
+        ai: undefined
     };
 
     const api = {
@@ -59,7 +59,7 @@ export function plugin(...cmds) {
         signal(trigger, examples = []) {
             state.ai = {
                 trigger: String(trigger || ''),
-                examples: Array.isArray(examples) ? examples : [examples].filter(Boolean),
+                examples: Array.isArray(examples) ? examples : [examples].filter(Boolean)
             };
             return api;
         },
@@ -67,7 +67,7 @@ export function plugin(...cmds) {
             state.ai = {
                 trigger: String(obj.trigger || ''),
                 examples: Array.isArray(obj.examples) ? obj.examples : [],
-                args: obj.args,
+                args: obj.args
             };
             return api;
         },
@@ -86,7 +86,7 @@ export function plugin(...cmds) {
                 tag: state.tag,
                 desc: state.desc,
                 aliasOnly: state.aliasOnly,
-                run: guarded,
+                run: guarded
             };
             if (state.isOwner) iface.isOwner = true;
             if (state.isAdmin) iface.isAdmin = true;
@@ -96,13 +96,11 @@ export function plugin(...cmds) {
 
             return {
                 meta: {
-                    interface: iface,
-                },
+                    interface: iface
+                }
             };
-        },
+        }
     };
 
     return api;
 }
-
-export default plugin;

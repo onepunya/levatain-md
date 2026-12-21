@@ -8,7 +8,7 @@ import {
     CLASS_LIST,
     t,
     pickLang,
-    safeCharName,
+    safeCharName
 } from '../../src/rpg/index.js';
 
 export default plugin('start', 'create', 'buatkarakter')
@@ -19,7 +19,7 @@ export default plugin('start', 'create', 'buatkarakter')
     .signal('User wants to create RPG character or start the game', [
         '.start swordman id',
         '.start mage en',
-        '.create archer id',
+        '.create archer id'
     ])
     .run(async (sock, { primaryId, gdb, pushname, body, reply }) => {
         const user = gdb.users[primaryId];
@@ -39,12 +39,13 @@ export default plugin('start', 'create', 'buatkarakter')
         const langRaw = parts[1];
 
         if (!classRaw || !CLASS_LIST.includes(classRaw)) {
-            const list = CLASS_LIST.map((id) => {
+            const list = CLASS_LIST.map(id => {
                 const c = CLASSES[id];
                 return `  ${c.emoji} *.start ${id} id*  /  *.start ${id} en*`;
             }).join('\n');
 
-            return reply([
+            return reply(
+                [
                     `⚔️ *Create Character / Buat Karakter*`,
                     ``,
                     `Format: *.start <class> <lang>*`,
@@ -56,8 +57,9 @@ export default plugin('start', 'create', 'buatkarakter')
                     ``,
                     `Example:`,
                     `*.start swordman id*`,
-                    `*.start mage en*`,
-                ].join('\n'));
+                    `*.start mage en*`
+                ].join('\n')
+            );
         }
 
         const lang = pickLang(langRaw);

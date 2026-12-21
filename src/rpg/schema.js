@@ -1,6 +1,6 @@
 export const CURRENCY = {
     name: 'Aether',
-    symbol: 'Æ',
+    symbol: 'Æ'
 };
 
 export const CLASSES = {
@@ -10,9 +10,9 @@ export const CLASSES = {
         emoji: '⚔️',
         desc: {
             en: 'Balanced melee fighter. Strong physical attacks.',
-            id: 'Pejuang jarak dekat yang seimbang. Serangan fisik kuat.',
+            id: 'Pejuang jarak dekat yang seimbang. Serangan fisik kuat.'
         },
-        baseStats: { str: 12, agi: 8, vit: 10, int: 4, dex: 7, crt: 5 },
+        baseStats: { str: 12, agi: 8, vit: 10, int: 4, dex: 7, crt: 5 }
     },
     mage: {
         id: 'mage',
@@ -20,9 +20,9 @@ export const CLASSES = {
         emoji: '🔮',
         desc: {
             en: 'Master of elemental magic. High intelligence.',
-            id: 'Ahli sihir elemen. Kecerdasan tinggi.',
+            id: 'Ahli sihir elemen. Kecerdasan tinggi.'
         },
-        baseStats: { str: 4, agi: 6, vit: 6, int: 14, dex: 8, crt: 6 },
+        baseStats: { str: 4, agi: 6, vit: 6, int: 14, dex: 8, crt: 6 }
     },
     archer: {
         id: 'archer',
@@ -30,9 +30,9 @@ export const CLASSES = {
         emoji: '🏹',
         desc: {
             en: 'Ranged specialist. High agility and critical.',
-            id: 'Spesialis jarak jauh. Agility dan critical tinggi.',
+            id: 'Spesialis jarak jauh. Agility dan critical tinggi.'
         },
-        baseStats: { str: 7, agi: 12, vit: 7, int: 5, dex: 11, crt: 9 },
+        baseStats: { str: 7, agi: 12, vit: 7, int: 5, dex: 11, crt: 9 }
     },
     guardian: {
         id: 'guardian',
@@ -40,10 +40,10 @@ export const CLASSES = {
         emoji: '🛡️',
         desc: {
             en: 'Sturdy tank. High vitality and defense.',
-            id: 'Tank kokoh. Vitality dan pertahanan tinggi.',
+            id: 'Tank kokoh. Vitality dan pertahanan tinggi.'
         },
-        baseStats: { str: 9, agi: 5, vit: 14, int: 4, dex: 5, crt: 4 },
-    },
+        baseStats: { str: 9, agi: 5, vit: 14, int: 4, dex: 5, crt: 4 }
+    }
 };
 
 export const CLASS_LIST = Object.keys(CLASSES);
@@ -77,6 +77,6 @@ export function createCharacterSchema({ classId, lang = 'id', name = 'Adventurer
         quests: {},
         partyId: null,
         guildId: null,
-        lastHunt: 0,
+        lastHunt: 0
     };
 }

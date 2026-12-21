@@ -1,8 +1,26 @@
 const FUNCS = {
-    sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil, trunc: Math.trunc,
-    sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
-    log: Math.log10, log10: Math.log10, log2: Math.log2, ln: Math.log, exp: Math.exp, pow: Math.pow,
-    min: Math.min, max: Math.max, sign: Math.sign,
+    sqrt: Math.sqrt,
+    cbrt: Math.cbrt,
+    abs: Math.abs,
+    round: Math.round,
+    floor: Math.floor,
+    ceil: Math.ceil,
+    trunc: Math.trunc,
+    sin: Math.sin,
+    cos: Math.cos,
+    tan: Math.tan,
+    asin: Math.asin,
+    acos: Math.acos,
+    atan: Math.atan,
+    log: Math.log10,
+    log10: Math.log10,
+    log2: Math.log2,
+    ln: Math.log,
+    exp: Math.exp,
+    pow: Math.pow,
+    min: Math.min,
+    max: Math.max,
+    sign: Math.sign
 };
 const CONSTS = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
 const MAX_LEN = 300;
@@ -28,16 +46,18 @@ function tokenize(src) {
 }
 
 export function calculate(input) {
-    const src = String(input || '').trim().replace(/(\d+(?:\.\d+)?)\s*%\s*(?:dari|of)\s+/gi, '($1/100)*');
+    const src = String(input || '')
+        .trim()
+        .replace(/(\d+(?:\.\d+)?)\s*%\s*(?:dari|of)\s+/gi, '($1/100)*');
     if (!src) throw new Error('Expression required. Example: calc (12500 * 3) / 4 + sqrt(81)');
     if (src.length > MAX_LEN) throw new Error('Expression too long.');
     const tokens = tokenize(src);
     let i = 0;
     const peek = () => tokens[i];
     const take = () => tokens[i++];
-    const isOp = (v) => peek()?.t === 'op' && peek().v === v;
+    const isOp = v => peek()?.t === 'op' && peek().v === v;
 
-    const expr = (d) => {
+    const expr = d => {
         if (d > MAX_DEPTH) throw new Error('Expression too deeply nested.');
         let left = term(d);
         while (isOp('+') || isOp('-')) {
@@ -47,7 +67,7 @@ export function calculate(input) {
         }
         return left;
     };
-    const term = (d) => {
+    const term = d => {
         let left = unary(d);
         while (isOp('*') || isOp('/') || isOp('%')) {
             const op = take().v;
@@ -57,12 +77,18 @@ export function calculate(input) {
         }
         return left;
     };
-    const unary = (d) => {
-        if (isOp('-')) { take(); return -unary(d); }
-        if (isOp('+')) { take(); return unary(d); }
+    const unary = d => {
+        if (isOp('-')) {
+            take();
+            return -unary(d);
+        }
+        if (isOp('+')) {
+            take();
+            return unary(d);
+        }
         return power(d);
     };
-    const power = (d) => {
+    const power = d => {
         const base = atom(d);
         if (isOp('^') || isOp('**')) {
             take();
@@ -70,7 +96,7 @@ export function calculate(input) {
         }
         return base;
     };
-    const atom = (d) => {
+    const atom = d => {
         const tok = take();
         if (!tok) throw new Error('Unexpected end of expression.');
         if (tok.t === 'num') return tok.v;
@@ -79,7 +105,8 @@ export function calculate(input) {
                 take();
                 const args = [];
                 if (!isOp(')')) {
-                    do args.push(expr(d + 1)); while (isOp(',') && take());
+                    do args.push(expr(d + 1));
+                    while (isOp(',') && take());
                 }
                 if (!isOp(')')) throw new Error('Missing closing parenthesis.');
                 take();
