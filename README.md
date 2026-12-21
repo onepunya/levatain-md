@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://github.com/onepunya/levatain-md/tree/main" alt="Levatain-MD Banner" width="100%">
+  <img src="https://raw.githubusercontent.com/onepunya/onepunya/refs/heads/main/sc.jpg" alt="Levatain-MD Banner" width="100%">
 </p>
 
 # Levatain-MD
